@@ -24,7 +24,7 @@ import { detectPlatform } from "./platform";
 const isMac = () => detectPlatform() === "mac";
 
 /** Follow a drag from a pointer press, calling `move` with how far it has gone in points. (Ctrl+Z goes back to before the drag.) */
-export function dragFrom(e: ReactPointerEvent, scale: number, move: (dx: number, dy: number) => void): void {
+export function dragFrom(e: ReactPointerEvent, scale: number, move: (dx: number, dy: number, ev: PointerEvent) => void, end?: () => void): void {
   if (e.button !== 0) return;
   e.preventDefault();
   e.stopPropagation();
@@ -33,11 +33,12 @@ export function dragFrom(e: ReactPointerEvent, scale: number, move: (dx: number,
   el.setPointerCapture(e.pointerId);
   const sx = e.clientX;
   const sy = e.clientY;
-  const onMove = (ev: PointerEvent) => move((ev.clientX - sx) / scale, (ev.clientY - sy) / scale);
+  const onMove = (ev: PointerEvent) => move((ev.clientX - sx) / scale, (ev.clientY - sy) / scale, ev);
   const onUp = () => {
     el.removeEventListener("pointermove", onMove);
     el.removeEventListener("pointerup", onUp);
     el.removeEventListener("pointercancel", onUp);
+    end?.();
     noteDragEnd();
   };
   el.addEventListener("pointermove", onMove);

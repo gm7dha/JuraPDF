@@ -80,7 +80,7 @@
   takes just one by `optionOf`) / list (v0.20, an option list, `several` = multi-select; `hasChoices`) / signature (v0.21, a text field retyped `/FT /Sig`,
   no background; FormLayer's `SignBox` → `signInto` sets `signBox` in the store and opens the Sign window, whose signature lands
   in the box via `signInBox`/`fitInBox`) / date (`dateFormat`, a text field with Acrobat's AFDate_FormatEx/KeystrokeEx actions; `dateFormatIn`,
-  `writeDate`, `readDate`, `dateForBox` in src/model/forms.ts; FormLayer adds a calendar and writes typed dates the box's way); any kind can be `required` (v0.20: the Required flag; FormLayer gives an empty one a red edge, `.needed`); `FieldDraft.tsx`, `startField`/`fieldDragTo` in addActions.ts,
+  `writeDate`, `readDate`, `dateForBox` in src/model/forms.ts; FormLayer adds a calendar and writes typed dates the box's way); any kind can be `required` (v0.20: the Required flag; FormLayer gives an empty one a red edge, `.needed`); `FieldDraft.tsx` (v0.22: drags and sizes snap to the page's other form boxes, `snapMove`/`snapSize`/`othersThan` in src/model/snap.ts, pink `.snap-guide` lines, Alt to place freely; `dragFrom` passes the pointer event and calls `end`), `startField`/`fieldDragTo` in addActions.ts,
   key F): written as real AcroForm fields by pdf-lib (`addField` in src/pdf/additions.ts, grey border, white inside), remembered
   in `/JuraPDFItems` like other additions but found by field name, not by a marked span: `removeField` takes the widgets off
   every page and then the field; `pageWithout` drops the widgets (`dropWidgets`). A plain click on one fills it in; the pencil changes it.

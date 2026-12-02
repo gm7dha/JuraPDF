@@ -2037,6 +2037,24 @@ span.bookmark-fold {
   text-overflow: ellipsis;
 }
 
+/* A guide line while a form box lines up with another. */
+.snap-guide {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: #e0457b;
+}
+
+.snap-guide.x {
+  top: 0;
+  width: 1px;
+}
+
+.snap-guide.y {
+  left: 0;
+  height: 1px;
+}
+
 .field-name {
   width: 120px;
   padding: 3px 5px;

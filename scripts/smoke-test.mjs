@@ -1105,6 +1105,38 @@ await step("signing: draw a signature, put it on a page, and use it again", asyn
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("form boxes line up with each other while dragged", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.keyboard.press("Home");
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  const at = { x: p1.x + p1.width * 0.15, y: p1.y + 420 };
+  await page.keyboard.press("f");
+  await page.mouse.click(at.x, at.y);
+  await page.getByLabel("Kind of form box").selectOption("text");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, steps);
+  await page.locator(".draft").waitFor({ state: "detached" });
+  await page.keyboard.press("f");
+  await page.mouse.click(at.x + 3, at.y + 50);
+  const box = await page.locator(".draft.field .field-box").boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2 + 1, { steps: 3 });
+  await page.locator(".snap-guide.x").waitFor();
+  if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-line-up.png" });
+  await page.mouse.up();
+  await page.locator(".snap-guide").waitFor({ state: "detached" });
+  const xs = await page.evaluate(async () => {
+    const s = window.jurapdfStore.getState();
+    return [s.draft.x, s.pdf.sizes[0][0]];
+  });
+  const want = ((at.x - p1.x) / p1.width) * xs[1];
+  expect(Math.abs(xs[0] - want) < 0.6, `the second box should line up with the first: ${xs[0]} vs ${want}`);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("a signature box: added, then signed with the kept signature, which lands in the box", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");
