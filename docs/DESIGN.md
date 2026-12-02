@@ -118,5 +118,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.21 (done)** — **signature boxes**: an unsigned `/FT /Sig` field (made as a pdf-lib text field, then retyped, so
   turned pages place it right; no background, so a signature drawn on the page shows through). In the fill-in layer a
   click opens the Sign window for that box (`signBox` in the store) and the signature lands fitted in it (`fitInBox`).
-- **Next (Tungsten-style)** — a form's tab order and tidying form boxes (align / same size).
+- **v0.22 (done)** — **form boxes line up**: while a form box draft is dragged or sized, `snapMove` / `snapSize`
+  (src/model/snap.ts) snap its edges and middle to the page's other form boxes (pdf.js `formBoxesOn`, less the box being
+  changed) within `SNAP_POINTS` 4 pt, and its size to theirs, with pink guide lines; Alt turns it off.
+- **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — recent files, keeping work in the browser between visits, replying to notes.

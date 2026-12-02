@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.22 — Form boxes line up
+
+- Dragging a form box near another one on the page now lines it up with it: left edges, right edges, middles, tops
+  and bottoms snap together, and a pink line shows what it lined up with.
+- Sizing a form box by its corner makes it the same size as the others when it's close, so a column of boxes comes
+  out neat and even.
+- Hold Alt while dragging to place a box freely, without lining up.
+
 ## v0.21 — Signature boxes
 
 - A new kind of form box, the **signature box** (form box tool, F, then "Signature box"): a place on a form for
