@@ -148,6 +148,10 @@
   PNG/JPG (`insertPictures` in src/pdf/pages.ts: one page each, sized like its neighbours, turned to suit). `exportActions.ts`:
   `savePagesAsPictures` (`pagePicture` in pdfjs.ts at `PICTURE_DPI` 200; several pages in a zip from `makeZip`, src/model/zip.ts,
   stored not squeezed) and `saveWordsAsText` (`pageText`/`documentText`, src/model/textOut.ts). Saving goes through `writeFile`.
+- Phone photos (v0.23): every PNG/JPG goes into a PDF through `embedPicture` (src/pdf/embedPicture.ts). A JPG whose camera
+  note (EXIF Orientation, `jpgOrientation` in src/model/exif.ts) says "turn me" is wrapped in a 1 × 1 Form XObject
+  (`/JuraPDFUpright`, with the shown Width/Height) that draws it through `uprightMatrix`, so it's drawn like any picture and
+  `picturesOn` still finds it; `drawPicture` stands in for pdf-lib's drawImage (which only takes a PDFImage).
 - Reading words in pictures (`src/app/ocrActions.ts`, button "Read words in pictures"): `pageForReading` (pdfjs.ts) draws the page at
   300 dpi with pale colours turned white (`inkOnly`) and lists the page's own level words; `readPicture` (src/pdf/ocr.ts) runs
   Tesseract from `ocr/` (worker, core, eng.traineddata.gz, copied by `ocrFiles` in vite.config.ts); `wordsToAdd` (src/model/ocr.ts)

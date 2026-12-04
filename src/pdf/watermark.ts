@@ -2,7 +2,7 @@
  * Writing a watermark into a PDF, with pdf-lib. Runs in the browser and in
  * Node (for the tests). The layout maths is in src/model/watermark.ts.
  */
-import { EncryptedPDFError, ParseSpeeds, PDFArray, PDFDocument, PDFFont, PDFImage, PDFName, PDFPage, StandardFonts, degrees, rgb, type SaveOptions } from "pdf-lib";
+import { EncryptedPDFError, ParseSpeeds, PDFArray, PDFDocument, PDFFont, PDFName, PDFPage, StandardFonts, degrees, rgb, type SaveOptions } from "pdf-lib";
 
 import {
   angleFor,
@@ -18,6 +18,7 @@ import {
   type PageFrame,
   type WatermarkSettings,
 } from "../model/watermark";
+import { drawPicture, embedPicture, type Embedded } from "./embedPicture";
 
 /** A picture for a picture watermark. */
 export interface WatermarkPicture {
@@ -170,14 +171,14 @@ export async function loadForEditing(bytes: Uint8Array): Promise<PDFDocument> {
 /** What a watermark needs ready before it's written onto pages. */
 interface Ink {
   font?: PDFFont;
-  image?: PDFImage;
+  image?: Embedded;
 }
 
 async function prepare(doc: PDFDocument, s: WatermarkSettings, picture?: WatermarkPicture): Promise<Ink> {
   if (s.kind === "picture") {
     if (!picture) throw new WatermarkProblem("Choose a picture for the watermark first.");
     try {
-      return { image: picture.type === "png" ? await doc.embedPng(picture.bytes) : await doc.embedJpg(picture.bytes) };
+      return { image: await embedPicture(doc, picture) };
     } catch {
       throw new WatermarkProblem(`${picture.name} couldn't be read as a picture. Try a PNG or JPG.`);
     }
@@ -229,7 +230,7 @@ function stampPage(page: PDFPage, s: WatermarkSettings, ink: Ink): void {
       const [r, g, b] = hexToRgb(s.colour);
       page.drawText(s.text.trim(), { x, y, size, font: ink.font, color: rgb(r, g, b), opacity, rotate: degrees(at.angle) });
     } else if (ink.image) {
-      page.drawImage(ink.image, { x, y, width: w, height: h, opacity, rotate: degrees(at.angle) });
+      drawPicture(page, ink.image, { x, y, width: w, height: h, opacity, rotate: degrees(at.angle) });
     }
   }
   arrange(page, contents, s.behind);

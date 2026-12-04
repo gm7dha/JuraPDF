@@ -10,6 +10,7 @@ import { parseContent, splice } from "../model/contentStream";
 import { IDENTITY, fitInside, matrixText, moveMatrix, multiply, placeMatrix, shownBox, type Matrix } from "../model/pictures";
 import { AddProblem, type PictureFile } from "./additions";
 import { frameOf, loadForEditing, saveEdited } from "./watermark";
+import { embedPicture, uprightSize } from "./embedPicture";
 
 /** A picture drawn on a page. */
 export interface PictureSpot {
@@ -58,7 +59,14 @@ function picturesByName(page: PDFPage): Map<string, { w: number; h: number }> {
   for (const [key, value] of xobjects.entries()) {
     const obj = value instanceof PDFRef ? page.doc.context.lookup(value) : value;
     const dict = obj instanceof PDFStream ? obj.dict : obj instanceof PDFDict ? obj : null;
-    if (dict?.get(PDFName.of("Subtype")) !== PDFName.of("Image")) continue;
+    if (!dict) continue;
+    // A photo JuraPDF turned upright is wrapped in a little drawing of its own, but it's still a picture.
+    const upright = uprightSize(dict);
+    if (upright) {
+      out.set(key.decodeText(), upright);
+      continue;
+    }
+    if (dict.get(PDFName.of("Subtype")) !== PDFName.of("Image")) continue;
     const num = (k: string) => (dict.lookupMaybe(PDFName.of(k), PDFNumber)?.asNumber() ?? 0);
     out.set(key.decodeText(), { w: num("Width"), h: num("Height") });
   }
@@ -110,7 +118,7 @@ export async function changePicture(bytes: Uint8Array, page: number, n: number, 
   else {
     let image;
     try {
-      image = change.picture.type === "png" ? await doc.embedPng(change.picture.bytes) : await doc.embedJpg(change.picture.bytes);
+      image = await embedPicture(doc, change.picture);
     } catch {
       throw new AddProblem(`${change.picture.name} couldn't be read as a picture. Try a PNG or JPG.`);
     }

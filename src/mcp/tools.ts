@@ -5,6 +5,7 @@
  * and says what it did. While a JuraPDF tab is connected (Live with Claude) the
  * same tools work on the PDF open there (src/mcp/live.ts).
  */
+import { jpgOrientation, swapsSides } from "../model/exif";
 import { PDFDocument } from "pdf-lib";
 
 import { pagesLabel } from "../model/pages";
@@ -148,7 +149,10 @@ function pixelSize(bytes: Uint8Array, type: "png" | "jpg"): { w: number; h: numb
     const marker = bytes[i + 1];
     const len = (bytes[i + 2] << 8) | bytes[i + 3];
     if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { h: (bytes[i + 5] << 8) | bytes[i + 6], w: (bytes[i + 7] << 8) | bytes[i + 8] };
+      const h = (bytes[i + 5] << 8) | bytes[i + 6];
+      const w = (bytes[i + 7] << 8) | bytes[i + 8];
+      // A phone photo saved on its side shows (and is put in) the other way round.
+      return swapsSides(jpgOrientation(bytes)) ? { w: h, h: w } : { w, h };
     }
     i += 2 + len;
   }
