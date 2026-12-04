@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.23 — Photos stay the right way up
+- Photos from a phone no longer turn on their side once you press Done. Phones save many photos sideways with a note
+  saying which way up they go; JuraPDF now follows that note when it puts the photo into the PDF, so it stays just as
+  you saw it while placing it.
+- The same goes for photos brought in as new pages, used as a watermark, or swapped in for another picture, and for
+  pictures Claude adds.
+
 ## v0.22 — Form boxes line up
 
 - Dragging a form box near another one on the page now lines it up with it: left edges, right edges, middles, tops

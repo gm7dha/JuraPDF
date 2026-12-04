@@ -11,6 +11,7 @@ import { keptBox, ownBox, type Margins, type ShownBox } from "../model/trim";
 import { fromPageSpace, normalRotation, shownSize, toPageSpace } from "../model/watermark";
 import { keptOn, setKept } from "./items";
 import { frameOf, LockedPdf, loadForEditing, saveEdited } from "./watermark";
+import { drawPicture, embedPicture } from "./embedPicture";
 
 /** Something about the request can't be done; the message says why. */
 export class PageProblem extends Error {}
@@ -165,7 +166,7 @@ export async function insertPictures(bytes: Uint8Array, pictures: PictureFile[],
   for (const picture of pictures) {
     let image;
     try {
-      image = picture.type === "png" ? await doc.embedPng(picture.bytes) : await doc.embedJpg(picture.bytes);
+      image = await embedPicture(doc, picture);
     } catch {
       throw new PageProblem(`${picture.name} couldn't be read as a picture. Try a PNG or JPG.`);
     }
@@ -175,7 +176,7 @@ export async function insertPictures(bytes: Uint8Array, pictures: PictureFile[],
     const scale = Math.min(pw / image.width, ph / image.height);
     const iw = image.width * scale;
     const ih = image.height * scale;
-    page.drawImage(image, { x: (pw - iw) / 2, y: (ph - ih) / 2, width: iw, height: ih });
+    drawPicture(page, image, { x: (pw - iw) / 2, y: (ph - ih) / 2, width: iw, height: ih });
   }
   return save(doc);
 }

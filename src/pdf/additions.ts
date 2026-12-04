@@ -39,6 +39,7 @@ import { hexToRgb, toPageSpace, type FontChoice } from "../model/watermark";
 import { pageFont, type PageFont } from "./fonts";
 import { endMark, keptOn, nextId, noteKept, removeMarked, setKept, startMark } from "./items";
 import { FONTS, arrange, existingContents, frameOf, loadForEditing, saveEdited } from "./watermark";
+import { embedPicture } from "./embedPicture";
 
 /** Something stops the words or picture being added; the message says what. */
 export class AddProblem extends Error {}
@@ -182,7 +183,7 @@ async function drawItem(doc: PDFDocument, page: PDFPage, item: AddItem, id: numb
     if (!picture) throw new AddProblem("Choose a picture first.");
     let image;
     try {
-      image = picture.type === "png" ? await doc.embedPng(picture.bytes) : await doc.embedJpg(picture.bytes);
+      image = await embedPicture(doc, picture);
     } catch {
       throw new AddProblem(`${picture.name} couldn't be read as a picture. Try a PNG or JPG.`);
     }

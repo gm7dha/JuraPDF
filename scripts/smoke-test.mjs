@@ -1461,6 +1461,45 @@ await step("a JPG picture with a 'which way up' note isn't turned", async () => 
   expect(left[0] > 200 && left[1] < 80 && top[1] > 200, `the left half is red and the top middle white: ${left} / ${top}`);
 });
 
+// A phone photo saved on its side with a "turn me" note shows upright while it's placed, and must stay so once Done
+// writes it into the PDF (src/pdf/embedPicture.ts).
+await step("a phone photo stays the right way up once added", async () => {
+  const plain = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [400, 200];
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 400, 200);
+    g.fillStyle = "#00f";
+    g.fillRect(0, 0, 200, 200);
+    return c.toDataURL("image/jpeg", 0.95).split(",")[1];
+  });
+  const jpg = Buffer.from(plain, "base64");
+  // Saved with its left half blue, and a note saying "turn a quarter to the right": it shows tall, blue at the top.
+  const exif = Buffer.from("ffe10022457869660000" + "4d4d002a00000008" + "0001" + "011200030000000100060000" + "00000000", "hex");
+  const photo = Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Add a picture" }).click()]);
+  await chooser.setFiles({ name: "Phone photo.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.waitForFunction(() => window.jurapdfStore.getState().placing?.kind === "picture");
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  await page.mouse.click(p1.x + p1.width * 0.75, p1.y + p1.height * 0.5);
+  const shown = await page.locator(".draft-picture").boundingBox();
+  expect(shown.height > shown.width, `the photo shows tall while it's placed: ${shown.width} × ${shown.height}`);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label?.startsWith("add a picture"));
+  await page.waitForFunction(() => !document.querySelector(".draft-picture") && document.querySelector('.page[data-page="1"].drawn'), null, { timeout: 15_000 });
+  await page.waitForTimeout(800);
+  const box = { x: (shown.x - p1.x) / p1.width, y: (shown.y - p1.y) / p1.height, w: shown.width / p1.width, h: shown.height / p1.height };
+  const [top, bottom] = await page.evaluate((b) => {
+    const c = document.querySelector('.page[data-page="1"] canvas');
+    const g = c.getContext("2d");
+    const at = (x, y) => [...g.getImageData(Math.round(c.width * x), Math.round(c.height * y), 1, 1).data].slice(0, 3);
+    return [at(b.x + b.w / 2, b.y + b.h / 4), at(b.x + b.w / 2, b.y + (b.h * 3) / 4)];
+  }, box);
+  expect(top[2] > 200 && top[0] < 80 && bottom[0] > 200, `the photo's top half is blue and its bottom half white: ${top} / ${bottom}`);
+  await page.keyboard.press("Control+z");
+});
+
 if (process.env.SMOKE_SCREENSHOT) {
   await page.screenshot({ path: "smoke.png" });
   console.log("Saved smoke.png");
