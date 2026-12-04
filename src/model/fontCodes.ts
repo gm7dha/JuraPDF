@@ -118,3 +118,19 @@ export function fontLabel(base: string): string {
   const bits = [/bold|black|heavy|semibold/i.test(style) || /bold/i.test(family) ? "bold" : "", /italic|oblique/i.test(style) || /italic/i.test(family) ? "slanted" : ""].filter(Boolean);
   return [words.replace(/\s*(Bold|Italic)\b/g, "").trim() || name, ...bits].join(" ");
 }
+
+/**
+ * A line of words split into pieces: those the font has every letter of
+ * (`own`), and those it doesn't, to be written in another font. Spaces go
+ * with the font when it has a space.
+ */
+export function piecesFor(codes: CodeMap, text: string): { text: string; own: boolean }[] {
+  const out: { text: string; own: boolean }[] = [];
+  for (const ch of text) {
+    const own = codes.has(ch);
+    const last = out[out.length - 1];
+    if (last && last.own === own) last.text += ch;
+    else out.push({ text: ch, own });
+  }
+  return out;
+}

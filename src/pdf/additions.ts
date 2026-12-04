@@ -32,11 +32,13 @@ import {
 } from "pdf-lib";
 
 import { canFill, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, shapeBox, shapeInPage, linesOf, strokePath, wordsHeight, type AddItem, type FieldItem, type InkItem, type PictureItem, type Rect, type ShapeItem, type WordsItem } from "../model/additions";
-import { encodeWith } from "../model/fontCodes";
+import { encodeWith, piecesFor } from "../model/fontCodes";
+import { isLookAlike, partsOf, sameWidthsAs, FAMILIES, type WordsFont } from "../model/lookAlikes";
 import { DATE_FORMATS } from "../model/forms";
 import type { HiddenWord } from "../model/ocr";
-import { hexToRgb, toPageSpace, type FontChoice } from "../model/watermark";
+import { hexToRgb, nearestFont, toPageSpace, type FontChoice } from "../model/watermark";
 import { pageFont, type PageFont } from "./fonts";
+import { embedLookAlike, lacking, loadLookAlike } from "./lookAlikes";
 import { endMark, keptOn, nextId, noteKept, removeMarked, setKept, startMark } from "./items";
 import { FONTS, arrange, existingContents, frameOf, loadForEditing, saveEdited } from "./watermark";
 
@@ -50,10 +52,17 @@ const embedderFor = (font: FontChoice) => {
   return e;
 };
 
-/** How wide words are in a font, in points (for sizing the box they're typed in). */
-export function textWidth(font: FontChoice, text: string, size: number): number {
+/** The built-in font a carried one stands nearest to (the same widths for the Liberation fonts). */
+const builtInFor = (font: WordsFont): FontChoice => {
+  if (!isLookAlike(font)) return font;
+  const { family, bold, italic } = partsOf(font);
+  return sameWidthsAs(font) ?? nearestFont(FAMILIES[family].kind, bold, italic);
+};
+
+/** How wide words are in a font, in points (for sizing the box they're typed in; carried fonts other than Liberation are measured in the browser). */
+export function textWidth(font: WordsFont, text: string, size: number): number {
   try {
-    return embedderFor(font).widthOfTextAtSize(text, size);
+    return embedderFor(builtInFor(font)).widthOfTextAtSize(text, size);
   } catch {
     return text.length * size * 0.55;
   }
@@ -297,16 +306,45 @@ export function removeField(doc: PDFDocument, name: string): boolean {
   return true;
 }
 
-/** How words will be written: in the PDF's own font when it has every letter, or else a built-in one. */
-type WordsInk = { own: PageFont } | { font: PDFFont };
+/**
+ * How words will be written: in the PDF's own font (`own`) for the letters it
+ * has, and in `font` (the chosen built-in or carried font) for the rest.
+ */
+interface WordsInk {
+  own: PageFont | null;
+  font: PDFFont | null;
+}
+
+const BUILT_IN_COVERS = "they cover English and most European letters";
 
 async function wordsInk(doc: PDFDocument, page: PDFPage, item: WordsItem): Promise<WordsInk> {
   const own = item.own ? pageFont(page, item.own.base) : null;
-  if (own && lineStarts(item).every((l) => encodeWith(own.codes, l.text) !== null)) return { own };
-  const bad = unwritable(item.font, item.text);
-  if (bad) throw new AddProblem(`These letters can't be written with the built-in fonts (they cover English and most European letters): ${bad}`);
-  return { font: await doc.embedFont(FONTS[item.font]) };
+  // The letters the PDF's own font can't write.
+  const rest = lineStarts(item)
+    .flatMap((l) => (own ? piecesFor(own.codes, l.text) : [{ text: l.text, own: false }]))
+    .filter((p) => !p.own)
+    .map((p) => p.text)
+    .join("");
+  if (!rest.trim() && own) return { own, font: null };
+  if (isLookAlike(item.font)) {
+    try {
+      const { shapes } = await loadLookAlike(item.font);
+      const bad = lacking(shapes, rest);
+      if (bad) throw new AddProblem(`These letters aren't in ${partsOf(item.font).family.replace(/([a-z])([A-Z])/g, "$1 $2")}: ${bad}`);
+      return { own, font: await embedLookAlike(doc, item.font) };
+    } catch (e) {
+      if (e instanceof AddProblem) throw e;
+      // The font file couldn't be fetched (offline before it was first used): the nearest built-in font stands in.
+    }
+  }
+  const builtIn = builtInFor(item.font);
+  const bad = unwritable(builtIn, rest);
+  if (bad) throw new AddProblem(`These letters can't be written with the built-in fonts (${BUILT_IN_COVERS}): ${bad}`);
+  return { own, font: await doc.embedFont(FONTS[builtIn]) };
 }
+
+/** How far below the line underlines go, and how thick, in letter sizes. */
+export const UNDERLINE = { below: 0.1, thickness: 0.07 };
 
 function drawWords(page: PDFPage, frame: ReturnType<typeof frameOf>, item: WordsItem, ink: WordsInk): Rect {
   const shownH = frame.rotation % 180 ? frame.width : frame.height;
@@ -320,24 +358,33 @@ function drawWords(page: PDFPage, frame: ReturnType<typeof frameOf>, item: Words
   }
   let widest = 0;
   for (const line of lineStarts(item)) {
-    const at = toPageSpace(frame, line.x, shownH - line.y, 0);
-    if ("own" in ink) {
-      const key = PDFName.of(ink.own.key);
-      page.pushOperators(
-        pushGraphicsState(),
-        setFillingRgbColor(r, g, b),
-        beginText(),
-        setFontAndSize(key, item.size),
-        rotateAndSkewTextDegreesAndTranslate(at.angle, 0, 0, at.x, at.y),
-        showText(PDFHexString.of(encodeWith(ink.own.codes, line.text) as string)),
-        endText(),
-        popGraphicsState(),
-      );
-      widest = Math.max(widest, ink.own.widthOf(line.text, item.size));
-    } else {
-      page.drawText(line.text, { x: at.x, y: at.y, size: item.size, font: ink.font, color: rgb(r, g, b), rotate: degrees(at.angle) });
-      widest = Math.max(widest, ink.font.widthOfTextAtSize(line.text, item.size));
+    let along = 0;
+    for (const piece of ink.own ? piecesFor(ink.own.codes, line.text) : [{ text: line.text, own: false }]) {
+      // Each piece starts where the last ended, along the line as shown.
+      const at = toPageSpace(frame, line.x + along, shownH - line.y, 0);
+      if (piece.own && ink.own) {
+        page.pushOperators(
+          pushGraphicsState(),
+          setFillingRgbColor(r, g, b),
+          beginText(),
+          setFontAndSize(PDFName.of(ink.own.key), item.size),
+          rotateAndSkewTextDegreesAndTranslate(at.angle, 0, 0, at.x, at.y),
+          showText(PDFHexString.of(encodeWith(ink.own.codes, piece.text) as string)),
+          endText(),
+          popGraphicsState(),
+        );
+        along += ink.own.widthOf(piece.text, item.size);
+      } else if (ink.font) {
+        page.drawText(piece.text, { x: at.x, y: at.y, size: item.size, font: ink.font, color: rgb(r, g, b), rotate: degrees(at.angle) });
+        along += ink.font.widthOfTextAtSize(piece.text, item.size);
+      }
     }
+    if (item.underline && line.text.trim()) {
+      const thick = Math.max(0.5, item.size * UNDERLINE.thickness);
+      const at = toPageSpace(frame, line.x, shownH - (line.y + item.size * UNDERLINE.below + thick), 0);
+      page.drawRectangle({ x: at.x, y: at.y, width: along, height: thick, color: rgb(r, g, b), rotate: degrees(at.angle) });
+    }
+    widest = Math.max(widest, along);
   }
   const box = { x: item.x, y: item.y, width: Math.max(widest, item.size), height: wordsHeight(item) };
   return item.cover ? unite(box, item.cover) : box;

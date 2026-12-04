@@ -62,7 +62,8 @@ export function HelpDialog() {
       </p>
       <p>
         <strong>Change what's on a page</strong> (the pencil): click a picture to move it, resize it, swap it or delete it, or click some words to retype them (the old ones are
-        covered over, and the new ones are written in the PDF's own font, size and colour when it has the letters). Best for short fixes, as a PDF doesn't move the rest of the line along.
+        covered over, and the new ones are written in the PDF's own font, size and colour; any letters the PDF's font doesn't carry are written in a close look-alike, such as Carlito for
+        Calibri). Underlined words keep their underline, and the <strong>U</strong> button puts one on or takes it off. Best for short fixes, as a PDF doesn't move the rest of the line along.
       </p>
       <p>
         <strong>Read words in pictures</strong> (the button after the arrow): finds the words in a scanned page or a photo, so they can be picked, copied, highlighted and found

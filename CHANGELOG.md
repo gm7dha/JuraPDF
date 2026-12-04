@@ -5,6 +5,18 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.23 — Changed words keep their font and underline
+
+- When you retype words already on a page, the PDF's own font is kept for every letter it has. PDFs often carry only
+  the letters they use, so a new letter used to switch the whole line to Helvetica or Times. Now only the missing
+  letters are written in a close look-alike, so the line still looks the same.
+- JuraPDF now carries free look-alikes of common fonts: Liberation Sans (like Arial), Liberation Serif (like Times
+  New Roman), Liberation Mono (like Courier New), Carlito (like Calibri), Caladea (like Cambria) and Selawik (like
+  Segoe UI), each in plain, bold and slanted. They're in the font list for any words you add, and they can write
+  Greek and Russian letters too. Each one is fetched the first time it's used, then works offline.
+- Underlined words stay underlined when you change them, and a new **U** button by the font list puts a line under
+  any words you add or change, or takes it away.
+
 ## v0.22 — Form boxes line up
 
 - Dragging a form box near another one on the page now lines it up with it: left edges, right edges, middles, tops

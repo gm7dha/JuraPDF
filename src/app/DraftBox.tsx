@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { cleanSize, keepOnPage, linesOf, LINE_HEIGHT, MAX_WORD_SIZE, MIN_WORD_SIZE, SCREEN_FONT, SWATCHES, type OwnFont, type WordsItem } from "../model/additions";
 import { missingLetters } from "../model/fontCodes";
 import { useStore } from "../model/store";
-import { FONT_NAMES, type FontChoice } from "../model/watermark";
+import { isLookAlike, sameWidthsAs, wordsFontName, WORDS_FONT_GROUPS, type WordsFont } from "../model/lookAlikes";
 import { textWidth } from "../pdf/additions";
 import { fontLetters } from "../pdf/fonts";
 import { pageWithout } from "../pdf/items";
@@ -20,6 +20,7 @@ import { FieldDraft } from "./FieldDraft";
 import { InkDraft } from "./InkDraft";
 import { ShapeDraft } from "./ShapeDraft";
 import { detectPlatform } from "./platform";
+import { useScreenFont } from "./screenFonts";
 
 const isMac = () => detectPlatform() === "mac";
 
@@ -55,6 +56,8 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
   useEffect(() => {
     if (isWords) area.current?.focus();
   }, [isWords]);
+  // JuraPDF's own fonts are added to the browser when picked; the box is measured again once one arrives.
+  const fontReady = useScreenFont(draft?.kind === "words" ? draft.font : "Helvetica");
 
   if (!draft || !size) return null;
   const [pw, ph] = size;
@@ -108,7 +111,9 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
     const lines = linesOf(draft.text);
     const font = SCREEN_FONT[draft.font];
     const family = draft.own?.screen ? `"${draft.own.screen}", ${font.family}` : font.family;
-    const widest = Math.max(0, ...draft.text.split("\n").map((l) => (draft.own?.screen ? measure(l, draft.size, family, font.weight, font.style) : textWidth(draft.font, l, draft.size))));
+    // Fonts the browser has (the PDF's own, or carried ones not shaped like a built-in one) are measured there.
+    const onScreen = !!draft.own?.screen || (isLookAlike(draft.font) && !sameWidthsAs(draft.font));
+    const widest = Math.max(0, ...draft.text.split("\n").map((l) => (onScreen ? measure(l, draft.size, family, font.weight, font.style, fontReady) : textWidth(draft.font, l, draft.size))));
     boxW = Math.max(widest + draft.size * 0.6, draft.size * 4);
     boxH = Math.max(1, draft.text.split("\n").length, lines.length) * LINE_HEIGHT * draft.size;
     body = (
@@ -131,6 +136,9 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
           fontSize: draft.size * scale,
           lineHeight: LINE_HEIGHT,
           color: draft.colour,
+          textDecoration: draft.underline ? "underline" : undefined,
+          textDecorationThickness: draft.underline ? "0.07em" : undefined,
+          textUnderlineOffset: draft.underline ? "0.1em" : undefined,
         }}
       />
     );
@@ -199,7 +207,8 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
 
 let measurer: CanvasRenderingContext2D | null = null;
 /** How wide words are in a browser font, in points (for the PDF's own fonts, which pdf.js loaded into the browser). */
-function measure(text: string, size: number, family: string, weight: number, style: string): number {
+/** (`_ready` changes once a font arrives in the browser, so words are measured again in it.) */
+function measure(text: string, size: number, family: string, weight: number, style: string, _ready = 0): number {
   measurer ??= document.createElement("canvas").getContext("2d");
   if (!measurer) return text.length * size * 0.55;
   measurer.font = `${style} ${weight} 100px ${family}`;
@@ -228,15 +237,29 @@ function WordsControls({ draft }: { draft: WordsItem }) {
       <select
         aria-label="Font"
         value={draft.own ? "own" : draft.font}
-        onChange={(e) => (e.target.value === "own" ? updateDraft({ own }, true) : updateDraft({ font: e.target.value as FontChoice, own: undefined }, true))}
+        onChange={(e) => (e.target.value === "own" ? updateDraft({ own }, true) : updateDraft({ font: e.target.value as WordsFont, own: undefined }, true))}
       >
         {own && <option value="own">{own.label} (this PDF's own)</option>}
-        {Object.entries(FONT_NAMES).map(([k, name]) => (
-          <option key={k} value={k}>
-            {name}
-          </option>
+        {WORDS_FONT_GROUPS.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.fonts.map((k) => (
+              <option key={k} value={k}>
+                {wordsFontName(k)}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
+      <button
+        type="button"
+        className={`icon-button small draft-underline${draft.underline ? " active" : ""}`}
+        aria-pressed={!!draft.underline}
+        aria-label="Underline"
+        title={draft.underline ? "Take the line from under the words" : "Put a line under the words"}
+        onClick={() => updateDraft({ underline: !draft.underline || undefined }, true)}
+      >
+        U
+      </button>
       <input
         type="number"
         aria-label="Letter size"
@@ -252,7 +275,7 @@ function WordsControls({ draft }: { draft: WordsItem }) {
       {draft.id !== undefined && <KeptButtons name="words" />}
       {missing && (
         <span className="draft-note" role="note" title={missing === "?" ? "" : `Not in ${own?.label}: ${missing}`}>
-          {missing === "?" ? `Close match: ${FONT_NAMES[draft.font]}` : `Some letters aren't in ${own?.label}: ${FONT_NAMES[draft.font]} will be used`}
+          {missing === "?" ? `Close match: ${wordsFontName(draft.font)}` : `Some letters aren't in ${own?.label}, so those are written in ${wordsFontName(draft.font)}`}
         </span>
       )}
     </>

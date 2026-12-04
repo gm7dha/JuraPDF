@@ -12,7 +12,8 @@
 - Stack: TypeScript (strict, no unused locals or parameters), React 18, Vite 5, Zustand 5. PDFs are read and drawn by
   `pdfjs-dist` (pinned; `src/pdf/pdfjs.ts` is the only file that talks to it). Writing PDFs (watermarks and every edit
   after) uses `pdf-lib` (MIT, pinned), only in `src/pdf/`. Reading words in pictures uses `tesseract.js` 5.1.1 with
-  `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. No other runtime
+  `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. Carried fonts
+  (public/fonts, OFL) are embedded with `@pdf-lib/fontkit` (MIT, pinned), only in `src/pdf/lookAlikes.ts`, loaded on first use. No other runtime
   dependencies, no CDNs: everything works offline.
 - pdf.js's character maps and standard fonts are served from `node_modules` in dev and copied to `dist/pdfjs/` by the
   plugin in `vite.config.ts`. The worker comes from `virtual:pdfjs-worker-url` (`pdfjsWorker` in vite.config.ts): pdf.js's
@@ -139,6 +140,14 @@
   (`RunFont` in `wordRuns`, via `page.commonObjs`); typed in the font pdf.js loaded into the browser (`own.screen`);
   when a letter's missing the nearest built-in font is used (`nearestFont`, 12 fonts incl. slanted). Colours come
   from the drawing (`coloursIn`: paper = commonest colour, ink = furthest from it).
+- Look-alike fonts (v0.23, `src/model/lookAlikes.ts` pure: `FAMILIES`, `LOOK_ALIKES` like "CarlitoBold", `lookAlikeFor` by the
+  PDF's font name, `WordsFont` = built-in `FontChoice` or a look-alike; `src/pdf/lookAlikes.ts` fetches `fonts/<file>` (Node:
+  `readFontsWith`) and embeds with `subset: true`; `src/app/screenFonts.ts` adds them to the browser as "JuraPDF <name>").
+  `wordsInk`/`drawWords` write each line in `piecesFor` pieces: the PDF's own font where it has the letter, `item.font` for the
+  rest; offline before a look-alike was ever fetched, the nearest built-in font stands in. pdf-lib's subsetter garbles fonts
+  whose glyphs have odd byte lengths (it writes a short loca), so Carlito was re-saved with fontTools (`glyf.padding = 4`);
+  `tests/lookAlikes.test.ts` checks every file. `underline` on WordsItem: found by `underlineBelow` (addActions, canvas rows,
+  `underlineIn`), the cover grows to hide the old one, drawn as a filled box `UNDERLINE` below the baseline; U button in DraftBox.
 - Changing what's on a page (pencil, `placing` {kind: "change"}, `startChanging`/`pickToChange` in addActions.ts): a click picks a
   run of words (`wordRuns` in pdfjs.ts; draft = words with `cover`, written by `addWords` as a white box then the words) or a
   picture (`src/pdf/pictures.ts`: `parseContent` (src/model/contentStream.ts) walks the page's instructions tracking q/Q/cm to find

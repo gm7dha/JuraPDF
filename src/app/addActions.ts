@@ -5,6 +5,7 @@
 import {
   additionLabel,
   BASELINE,
+  underlineIn,
   changeLabel,
   DEFAULT_INK,
   DEFAULT_WORDS,
@@ -40,7 +41,8 @@ import { fontLabel } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import { useStore } from "../model/store";
 import { fitInBox } from "../model/signature";
-import { nearestFont, type FontChoice } from "../model/watermark";
+import { lookAlikeFor, type WordsFont } from "../model/lookAlikes";
+import { nearestFont } from "../model/watermark";
 import { AddProblem, addItems, addShapes, changeItem, pictureType } from "../pdf/additions";
 import { keptIn, keptKnown } from "../pdf/items";
 import { changePicture, picturesOn } from "../pdf/pictures";
@@ -50,7 +52,7 @@ import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
 
 /** The last font, size and colour used, so the next words match. */
-let lastWords: { font: FontChoice; size: number; colour: string } = { ...DEFAULT_WORDS };
+let lastWords: { font: WordsFont; size: number; colour: string; underline?: boolean } = { ...DEFAULT_WORDS };
 
 const say = (text: string, kind: "info" | "error" = "info") => useStore.getState().showToast(text, kind);
 
@@ -364,7 +366,7 @@ export function updateDraft(change: Partial<Draft>, step = false): void {
   if (!s.draft) return;
   if (step) markDraft();
   const next = { ...s.draft, ...change } as Draft;
-  if (next.kind === "words" && !next.cover) lastWords = { font: next.font, size: next.size, colour: next.colour };
+  if (next.kind === "words" && !next.cover) lastWords = { font: next.font, size: next.size, colour: next.colour, underline: next.underline };
   if (next.kind === "shape") lastShape[next.shape] = { colour: next.colour, thickness: next.thickness, fill: next.fill, seeThrough: next.seeThrough };
   if (next.kind === "ink") lastInk = { colour: next.colour, thickness: next.thickness, seeThrough: next.seeThrough ?? 0 };
   s.setDraft(next);
@@ -555,11 +557,15 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
   if (useStore.getState().placing?.kind !== "change") return;
   if (run) {
     const family = run.family === "serif" ? "serif" : run.family === "monospace" ? "mono" : "sans";
-    const font = nearestFont(family, !!run.font?.bold, !!run.font?.italic);
+    // Letters the PDF's own font lacks are written in the nearest font JuraPDF carries (e.g. Carlito for Calibri).
+    const font = run.font ? lookAlikeFor(run.font.base, family, run.font.bold, run.font.italic) : nearestFont(family, false, false);
     const size = Math.round(run.size * 100) / 100;
     const pad = Math.max(1, size * 0.08);
     const cover = { x: run.x - pad, y: run.y - pad, width: run.width + pad * 2, height: run.height + pad * 2 };
     const { ink, paper } = coloursIn(page, { x: run.x, y: run.y, width: run.width, height: run.height });
+    const under = underlineBelow(page, run, paper);
+    // The old underline is covered too (it's drawn again with the words).
+    if (under > cover.y + cover.height) cover.height = under + pad - cover.y;
     s.setDraft({
       kind: "words",
       page,
@@ -569,6 +575,7 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
       font,
       size,
       colour: ink,
+      underline: under > 0 || undefined,
       cover,
       coverColour: paper,
       own: run.font ? { base: run.font.base, label: fontLabel(run.font.base), screen: run.font.screen } : undefined,
@@ -595,6 +602,42 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
   s.setDraft({ kind: "existing", page, n: hit.n, x: box.x, y: box.y, width: box.width, height: box.height, from: box, preview: previewOf(page, box) });
   s.setPlacing(null);
   dropHint();
+}
+
+/**
+ * Where a line under some words ends (in points from the page's top), from the
+ * page's drawing, or 0 when they have none.
+ */
+function underlineBelow(page: number, run: Rect & { baseline: number; size: number }, paper: string): number {
+  const canvas = canvasOf(page);
+  const size = useStore.getState().pdf?.sizes[page];
+  const ctx = canvas?.getContext("2d");
+  if (!canvas || !size || !ctx) return 0;
+  const k = canvas.width / size[0];
+  // From just under the line the letters sit on, to well below it; along the middle of the words.
+  const x = Math.max(0, Math.floor((run.x + run.width * 0.05) * k));
+  const w = Math.min(canvas.width - x, Math.floor(run.width * 0.9 * k));
+  const top = Math.max(0, Math.floor((run.baseline + run.size * 0.02) * k));
+  const h = Math.min(canvas.height - top, Math.ceil(run.size * 0.4 * k));
+  if (w < 4 || h < 1) return 0;
+  let px: Uint8ClampedArray;
+  try {
+    px = ctx.getImageData(x, top, w, h).data;
+  } catch {
+    return 0;
+  }
+  const back = [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16));
+  const inked: number[] = [];
+  for (let row = 0; row < h; row++) {
+    let n = 0;
+    for (let col = 0; col < w; col++) {
+      const i = (row * w + col) * 4;
+      if (Math.abs(px[i] - back[0]) + Math.abs(px[i + 1] - back[1]) + Math.abs(px[i + 2] - back[2]) > 120) n++;
+    }
+    inked.push(n / w);
+  }
+  const end = underlineIn(inked);
+  return end < 0 ? 0 : (top + end + 1) / k;
 }
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;

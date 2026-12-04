@@ -121,5 +121,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.22 (done)** — **form boxes line up**: while a form box draft is dragged or sized, `snapMove` / `snapSize`
   (src/model/snap.ts) snap its edges and middle to the page's other form boxes (pdf.js `formBoxesOn`, less the box being
   changed) within `SNAP_POINTS` 4 pt, and its size to theirs, with pink guide lines; Alt turns it off.
+- **v0.23 (done)** — **changed words keep their font and underline**: words are written piece by piece
+  (`piecesFor`), the PDF's own font for letters it has and a carried look-alike (`lookAlikeFor`, src/model/lookAlikes.ts;
+  Liberation Sans/Serif/Mono, Carlito, Caladea, Selawik in public/fonts, embedded as subsets by pdf-lib + fontkit) for
+  the rest. Underlines are found in the page's drawing (`underlineIn`) and drawn again; the U button toggles them.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — recent files, keeping work in the browser between visits, replying to notes.

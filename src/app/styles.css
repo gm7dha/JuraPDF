@@ -1900,6 +1900,14 @@ span.bookmark-fold {
   max-width: 130px;
 }
 
+/* The Underline button: a "U" with a line under it. */
+.draft-underline {
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .draft-note {
   max-width: 260px;
   overflow: hidden;

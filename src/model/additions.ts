@@ -22,6 +22,8 @@ export interface WordsItem {
   size: number;
   /** "#rrggbb". */
   colour: string;
+  /** A line drawn under the words (kept when words that had one are changed). */
+  underline?: boolean;
   /** Changing words already on the page: the old words' box, covered over first (white unless `coverColour`). */
   cover?: Rect;
   /** The colour behind the old words, to cover them with ("#rrggbb"; white if left out). */
@@ -596,4 +598,19 @@ export function readKept(text: string | undefined): Kept[] {
 /** The additions to remember in a page, as text. */
 export function keptText(kept: Kept[]): string {
   return JSON.stringify(kept.map(({ id, item, box }) => ({ id, item: { ...item, id: undefined }, box })));
+}
+
+/**
+ * Whether words have a line under them, from how much of each pixel row
+ * just below them is ink (0 to 1, top row first): a row inked nearly all the
+ * way along is an underline (letters that hang below the line never are).
+ * Gives how many rows down the line ends, or -1 when there's none.
+ */
+export function underlineIn(inked: number[]): number {
+  let end = -1;
+  for (let i = 0; i < inked.length; i++) {
+    if (inked[i] >= 0.8) end = i;
+    else if (end >= 0) break;
+  }
+  return end;
 }

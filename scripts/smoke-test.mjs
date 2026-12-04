@@ -789,6 +789,13 @@ await step("changing words and a picture already on a page", async () => {
   await box.waitFor();
   expect((await box.inputValue()) === "Smoke page 1", `the words to change start as they were: ${await box.inputValue()}`);
   await box.fill("Changed page 1");
+  // A look-alike font JuraPDF carries (fetched when picked), and a line under the words.
+  const carlito = page.waitForResponse((r) => r.url().endsWith("/fonts/Carlito-Regular.ttf") && r.ok());
+  await page.getByRole("combobox", { name: "Font" }).selectOption("Carlito");
+  await carlito;
+  await page.getByRole("button", { name: "Underline" }).click();
+  expect((await page.getByRole("button", { name: "Underline" }).getAttribute("aria-pressed")) === "true", "the Underline button shows it's on");
+  expect(/underline/.test(await box.evaluate((el) => getComputedStyle(el).textDecorationLine)), "the words being typed show their underline");
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-change-words.png" });
   await page.getByRole("button", { name: "Done" }).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "change words on page 1 to “Changed page 1”");
