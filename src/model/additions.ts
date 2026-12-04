@@ -4,6 +4,7 @@
  * top-left corner, like on screen; src/pdf/additions.ts turns them into the
  * page's own space and writes them.
  */
+import { FAMILIES, LOOK_ALIKES, partsOf, screenName, type WordsFont } from "./lookAlikes";
 import { FONT_NAMES, toPageSpace, type FontChoice, type PageFrame } from "./watermark";
 
 /** Words typed onto a page (one or more lines, left-aligned). */
@@ -15,7 +16,8 @@ export interface WordsItem {
   x: number;
   y: number;
   text: string;
-  font: FontChoice;
+  /** The font to write in (where the PDF's own font isn't used): a built-in one or one JuraPDF carries. */
+  font: WordsFont;
   /** Letter size in points. */
   size: number;
   /** "#rrggbb". */
@@ -24,7 +26,7 @@ export interface WordsItem {
   cover?: Rect;
   /** The colour behind the old words, to cover them with ("#rrggbb"; white if left out). */
   coverColour?: string;
-  /** Written in the PDF's own font where it has all the letters (else in `font`, the nearest built-in one). */
+  /** Written in the PDF's own font, letter by letter where it has them (any it lacks are written in `font`, its look-alike). */
   own?: OwnFont;
   /** Which of JuraPDF's own additions on the page this is, when it's being changed. */
   id?: number;
@@ -269,14 +271,24 @@ const SCREEN_FAMILY = {
   mono: '"Courier New", Courier, "Liberation Mono", monospace',
 };
 
-export const BASELINE: Record<FontChoice, number> = Object.fromEntries(ALL_FONTS.map((f) => [f, { sans: 0.947, serif: 0.933, mono: 0.866 }[familyOf(f)]])) as Record<FontChoice, number>;
+type ScreenFont = { family: string; weight: number; style: "normal" | "italic" };
 
-/** The closest screen font to each PDF font, for typing in. */
-export const SCREEN_FONT: Record<FontChoice, { family: string; weight: number; style: "normal" | "italic" }> = Object.fromEntries(
-  ALL_FONTS.map((f) => [f, { family: SCREEN_FAMILY[familyOf(f)], weight: f.includes("Bold") ? 700 : 400, style: /Italic|Oblique/.test(f) ? "italic" : "normal" }]),
-) as Record<FontChoice, { family: string; weight: number; style: "normal" | "italic" }>;
+export const BASELINE: Record<WordsFont, number> = Object.fromEntries([
+  ...ALL_FONTS.map((f) => [f, { sans: 0.947, serif: 0.933, mono: 0.866 }[familyOf(f)]]),
+  ...LOOK_ALIKES.map((f) => [f, FAMILIES[partsOf(f).family].baseline]),
+]) as Record<WordsFont, number>;
 
-export const DEFAULT_WORDS = { font: "Helvetica" as FontChoice, size: 14, colour: "#1f2a37" };
+/** The closest screen font to each PDF font, for typing in (JuraPDF's carried fonts are added to the browser). */
+export const SCREEN_FONT: Record<WordsFont, ScreenFont> = Object.fromEntries([
+  ...ALL_FONTS.map((f) => [f, { family: SCREEN_FAMILY[familyOf(f)], weight: f.includes("Bold") ? 700 : 400, style: /Italic|Oblique/.test(f) ? "italic" : "normal" }]),
+  ...LOOK_ALIKES.map((f) => {
+    const { family, bold, italic } = partsOf(f);
+    const own = FAMILIES[family];
+    return [f, { family: `"${screenName(f)}", "${own.like}", ${SCREEN_FAMILY[own.kind]}`, weight: bold ? 700 : 400, style: italic ? "italic" : "normal" }];
+  }),
+]) as Record<WordsFont, ScreenFont>;
+
+export const DEFAULT_WORDS = { font: "Helvetica" as WordsFont, size: 14, colour: "#1f2a37" };
 export const MIN_WORD_SIZE = 4;
 export const MAX_WORD_SIZE = 300;
 
