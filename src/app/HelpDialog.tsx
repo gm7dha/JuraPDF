@@ -107,7 +107,7 @@ export function HelpDialog() {
       </p>
       <p>
         <strong>Notes</strong> (N): click where a sticky note goes and type a comment. Click a note's icon to read or change it (its colour too), drag it to move it,
-        or delete it. The <strong>Notes</strong> tab in the side panel lists every note, with any replies; Acrobat, Preview and other readers show them too.
+        or delete it. Type in <strong>Write a reply</strong> and press Enter to answer a note; replies show under it as a conversation (the cross by one takes it off). The <strong>Notes</strong> tab in the side panel lists every note, with any replies; Acrobat, Preview and other readers show them too.
       </p>
       <p>
         <strong>Make smaller</strong>: shrinks pictures that are bigger than the pages need and tidies away leftovers, for email or the web. Choose how small: “A little” keeps

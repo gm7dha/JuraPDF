@@ -136,5 +136,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.28 (done)** — **reading comfort**: pages side by side (`layoutPages(…, sideBySide)` gives each page a `shift`
   from the middle; `resolveZoom` fits pairs, `pairSizes`), full screen reading (`fullScreen.ts`: bars hidden, one page
   at a time, the view put back on leaving) and dark pages at night (a CSS filter on the page pictures only).
+- **v0.29 (done)** — **replies to notes**: `replyToNote` (src/pdf/notes.ts) writes a Text note with IRT → the note and
+  RT /R on the same Rect, as Acrobat does; the note window has a reply box and a cross per reply (`removeNote` on the
+  reply's id). Claude's reply_to_note.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
-- **Later** — replying to notes.
+- **Later** — more Tungsten-style form tools.

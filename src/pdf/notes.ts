@@ -41,6 +41,8 @@ interface Found {
   id: string;
   page: number;
   dict: PDFDict;
+  /** Where it's kept in the PDF (notes written straight into a page's list have none). */
+  ref?: PDFRef;
 }
 
 /** Every note in the PDF (Text notes, replies too), with its id: the PDF's own number for it, or "p3a5" (page 3's fifth) when it hasn't one. */
@@ -53,7 +55,7 @@ function allNotes(doc: PDFDocument): Found[] {
       const raw = annots.get(i);
       const dict = annots.lookup(i);
       if (!(dict instanceof PDFDict) || dict.lookup(N("Subtype")) !== N("Text")) continue;
-      out.push({ id: raw instanceof PDFRef ? idOf(raw) : `p${p}a${i}`, page: p, dict });
+      out.push({ id: raw instanceof PDFRef ? idOf(raw) : `p${p}a${i}`, page: p, dict, ref: raw instanceof PDFRef ? raw : undefined });
     }
   });
   return out;
@@ -192,6 +194,43 @@ export async function changeNote(bytes: Uint8Array, id: string, change: NoteChan
   }
   dict.set(N("M"), PDFString.of(pdfDate(now)));
   return saveEdited(doc);
+}
+
+export interface NewReply {
+  text: string;
+  author?: string;
+}
+
+/**
+ * The PDF with a reply to a note: another Text note "in reply to" it (IRT, RT /R), as Acrobat writes them, on the same
+ * spot, so every reader shows it in the note's conversation. Also gives the reply's id.
+ */
+export async function replyToNote(bytes: Uint8Array, id: string, reply: NewReply, now = new Date()): Promise<{ bytes: Uint8Array<ArrayBuffer>; id: string }> {
+  if (!reply.text.trim()) throw new NoteProblem("Type the reply first.");
+  const doc = await loadForEditing(bytes);
+  const { page, dict, ref } = find(doc, id);
+  if (!ref) throw new NoteProblem("This note was written in a way that can't take replies. Add a new note beside it instead.");
+  const when = PDFString.of(pdfDate(now));
+  const answer = doc.context.obj({
+    Type: "Annot",
+    Subtype: "Text",
+    Rect: dict.lookup(N("Rect")) ?? [0, 0, NOTE_SIZE, NOTE_SIZE],
+    Contents: PDFHexString.fromText(reply.text),
+    T: PDFHexString.fromText(reply.author ?? ""),
+    C: dict.lookup(N("C")) ?? [...DEFAULT_NOTE_COLOUR],
+    Name: "Comment",
+    F: FLAGS,
+    M: when,
+    CreationDate: when,
+    NM: PDFString.of(`jurapdf-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`),
+    IRT: ref,
+    RT: "R",
+    Open: false,
+    P: doc.getPage(page).ref,
+  });
+  const answerRef = doc.context.register(answer);
+  doc.getPage(page).node.addAnnot(answerRef);
+  return { bytes: await saveEdited(doc), id: idOf(answerRef) };
 }
 
 /** The PDF without a note, its replies, or the pop-up windows other readers keep for them. */

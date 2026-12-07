@@ -4,7 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 import { colourCss, colourFrom, inReadingOrder, notePlace, noteSummary, notesCount, pdfDate, readPdfDate, whenLabel, withReplies, type Note } from "../src/model/notes";
 import { fromPageSpace, toPageSpace } from "../src/model/watermark";
-import { addNote, addNotes, changeNote, listNotes, NoteProblem, removeNote } from "../src/pdf/notes";
+import { addNote, addNotes, changeNote, listNotes, NoteProblem, removeNote, replyToNote } from "../src/pdf/notes";
 
 async function blank(turn = 0, pages = 2): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -150,6 +150,29 @@ describe("notes in the PDF", () => {
     const after = await removeNote(withReply, b.id);
     expect((await read(after)).map((n) => n.text)).toEqual(["Keep"]);
     expect((await PDFDocument.load(after)).getPage(0).node.Annots()!.size()).toBe(1);
+  });
+
+  it("replies to a note, as a conversation other readers show too", async () => {
+    const first = await addNote(await blank(), { page: 0, x: 40, y: 40, text: "Is this the final price?", author: "Kevin" });
+    const one = await replyToNote(first.bytes, first.id, { text: "Yes, agreed on Monday.", author: "Sam" }, new Date(Date.UTC(2026, 11, 7, 10)));
+    const two = await replyToNote(one.bytes, first.id, { text: "Thanks!", author: "Kevin" }, new Date(Date.UTC(2026, 11, 7, 11)));
+    const [n, ...others] = await read(two.bytes);
+    expect(others).toEqual([]);
+    expect(n.replies.map((r) => [r.author, r.text])).toEqual([
+      ["Sam", "Yes, agreed on Monday."],
+      ["Kevin", "Thanks!"],
+    ]);
+    // pdf.js sees each reply as a comment "in reply to" the note.
+    const doc = await getDocument({ data: two.bytes.slice(), isEvalSupported: false }).promise;
+    const annots = await (await doc.getPage(1)).getAnnotations();
+    const parent = annots.find((a) => a.contentsObj?.str === "Is this the final price?");
+    expect(annots.filter((a) => a.inReplyTo === parent.id && a.replyType === "R")).toHaveLength(2);
+    // Taking a reply away leaves the note and the other reply.
+    const fewer = await removeNote(two.bytes, one.id);
+    expect((await read(fewer))[0].replies.map((r) => r.text)).toEqual(["Thanks!"]);
+    // Taking the note away takes its replies with it.
+    expect(await read(await removeNote(two.bytes, first.id))).toEqual([]);
+    await expect(replyToNote(first.bytes, first.id, { text: "  " })).rejects.toThrow("Type the reply first.");
   });
 
   it("says kindly when a note has gone", async () => {

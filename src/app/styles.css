@@ -3295,3 +3295,44 @@ textarea.form-box {
 :root[data-night-pages] .thumb-picture canvas {
   filter: invert(0.9) hue-rotate(180deg);
 }
+
+/* Replies to a note: a cross to take one away (shown on hover), and a box to write a new one. */
+.note-replies li {
+  position: relative;
+  padding-right: 22px;
+}
+
+.note-reply-delete {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.note-replies li:hover .note-reply-delete,
+.note-reply-delete:focus-visible {
+  opacity: 1;
+}
+
+.note-reply-delete:hover {
+  background: var(--error-soft);
+  color: var(--error-ink);
+}
+
+.note-reply-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.note-reply-row .text-box {
+  flex: 1;
+  min-width: 0;
+}

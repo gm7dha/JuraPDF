@@ -208,8 +208,11 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "read_notes")).toMatch(new RegExp(`^1 note:\\n- ${id}: page 2, 100 from the left and 50 from the top, by Claude, \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC: "Check this\\\\nplease"$`));
     expect(await bad(s, "add_note", { page: 1, words: " " })).toMatch(/some text/);
     expect(await bad(s, "add_note", { page: 1, words: "x", colour: "purple" })).toMatch(/colour must be one of "yellow"/);
+    expect(await ok(s, "reply_to_note", { id, words: "Done" })).toBe("Replied to the note on page 2.");
+    expect(await ok(s, "read_notes")).toMatch(/\n  - reply by Claude, .+ UTC: "Done"$/);
+    expect(await bad(s, "reply_to_note", { id: "1R", words: "x" })).toMatch(/no note "1R"/);
     expect(await bad(s, "delete_note", { id: "1R" })).toMatch(/no note "1R"/);
-    expect(await ok(s, "delete_note", { id })).toBe("Deleted the note on page 2.");
+    expect(await ok(s, "delete_note", { id })).toBe("Deleted the note on page 2 and its 1 reply.");
     expect(await ok(s, "read_notes")).toMatch(/no notes/);
     expect(await ok(s, "tidy_pdf")).toMatch(/^Tidied it/);
     expect(await bad(s, "add_words", { page: 1, words: "Tick ✓" })).toMatch(/✓/);

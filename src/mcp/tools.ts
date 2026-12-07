@@ -22,7 +22,7 @@ import { fillForm, formFields, FormProblem } from "../pdf/forms";
 import { DEFAULT_HEADERS, dateText, hasWords, headersLabel, type HeaderSettings } from "../model/headers";
 import { addHeaders, HeaderProblem, removeHeaders } from "../pdf/headers";
 import { inReadingOrder, NOTE_COLOURS, NOTE_SIZE, readPdfDate } from "../model/notes";
-import { addNote, listNotes, NoteProblem, removeNote } from "../pdf/notes";
+import { addNote, listNotes, NoteProblem, removeNote, replyToNote } from "../pdf/notes";
 import { squeeze } from "../pdf/compress";
 import { AddProblem, addItems, addPicture, addShape, addWords, pictureType } from "../pdf/additions";
 import { moveTo, sameOrder } from "../model/pages";
@@ -40,7 +40,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
 
@@ -452,6 +452,32 @@ export const TOOLS: ToolDef[] = [
         `added a note on page ${page + 1}`,
       );
       return say(`Added a note on page ${page + 1} (its id is ${id}).`);
+    },
+  },
+  {
+    name: "reply_to_note",
+    title: "Reply to a sticky note",
+    description: "Write a reply under a sticky note, by the note's id from read_notes. Replies show as a conversation under the note in JuraPDF, Acrobat and other readers.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The note's id, e.g. \"12R\" (read_notes lists them)." },
+        words: { type: "string", description: "The reply." },
+        author: { type: "string", description: "Whose reply it is (\"Claude\" if left out)." },
+      },
+      required: ["id", "words"],
+    },
+    async run(s, a) {
+      noExtras(a, ["id", "words", "author"], "reply_to_note");
+      const doc = needDoc(s);
+      const id = text(a.id, "id").trim();
+      const words = text(a.words, "words");
+      const author = a.author === undefined ? "Claude" : text(a.author, "author");
+      const notes = listNotes(await PDFDocument.load(doc.bytes, { updateMetadata: false, ignoreEncryption: true }));
+      const note = notes.find((n) => n.id === id);
+      if (!note) throw new InputError(notes.length ? `There's no note ${JSON.stringify(id)}. read_notes lists them: ${notes.map((n) => n.id).join(", ")}.` : "This PDF has no notes.");
+      await change(s, async (bytes) => (await replyToNote(bytes, id, { text: words, author })).bytes, `replied to the note on page ${note.page + 1}`);
+      return say(`Replied to the note on page ${note.page + 1}.`);
     },
   },
   {
