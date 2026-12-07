@@ -461,6 +461,13 @@ export const Icons = {
       <path d="M2 6h16v16" />
     </Svg>
   ),
+  /** Measure: a ruler. */
+  Ruler: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3 16 16 3l5 5L8 21z" />
+      <path d="m7 12 2 2M10 9l2 2M13 6l2 2" />
+    </Svg>
+  ),
   /** Compare two PDFs: two pages side by side with arrows between them. */
   Compare: (p: IconProps) => (
     <Svg {...p}>

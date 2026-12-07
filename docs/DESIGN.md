@@ -201,5 +201,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   FileAttachment notes, form answers via `answerIn`, scripts (Names/JavaScript, JS OpenAction, every AA, JS link actions),
   bookmarks, and covered words; `removeHidden` takes the chosen kinds out and always `dropUnused`). `SanitizeDialog.tsx`
   (More list, dialog "sanitize"). Claude's remove_hidden_info.
+- **v0.46 (done)** — **measure**: `src/model/measure.ts` pure (scales, `realPerPoint`, `pathLength`, `polygonArea`,
+  `measureText`, `snapAngle`, `measureItems` for Add to page); `src/app/measureActions.ts` (its own small zustand store
+  `useMeasure`, scale in localStorage `jurapdf.measureScale`), `MeasureBar.tsx` (bar + `MeasureLayer` SVG over the page),
+  `placing` {kind: "measure"}; PageView sends clicks, moves and double-clicks; key M, Enter, Backspace, Esc.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

@@ -27,6 +27,8 @@ import { inPopup, inTextBox } from "./popupGuard";
 import { PickedWordsBar } from "./PickedWordsBar";
 import { RedactBar } from "./RedactBar";
 import { TrimBar } from "./TrimBar";
+import { MeasureBar } from "./MeasureBar";
+import { finishMeasure, startMeasuring, stopMeasuring, undoPoint } from "./measureActions";
 import { LinkBar } from "./LinkBar";
 import { AloudBar } from "./AloudBar";
 import { startLinking } from "./linkActions";
@@ -67,6 +69,7 @@ export function App() {
           <PickedWordsBar />
           <RedactBar />
           <TrimBar />
+          <MeasureBar />
           <LinkBar />
           <AloudBar />
           {fullScreen && <FullScreenBar />}
@@ -320,6 +323,11 @@ function useShortcuts() {
           startTrimming();
           return;
         }
+        if (key === "m") {
+          e.preventDefault();
+          startMeasuring();
+          return;
+        }
         if (key === "k") {
           e.preventDefault();
           s.openDialog("stamp");
@@ -380,6 +388,9 @@ function useShortcuts() {
       }
       const last = s.pdf.sizes.length - 1;
       if ((e.key === "Delete" || e.key === "Backspace") && s.selected.length) void deleteChosen();
+      else if (s.placing?.kind === "measure" && e.key === "Enter") finishMeasure();
+      else if (s.placing?.kind === "measure" && e.key === "Backspace") undoPoint();
+      else if (e.key === "Escape" && s.placing?.kind === "measure") stopMeasuring();
       else if (e.key === "Escape" && (s.placing || s.draft)) cancelAdding();
       else if (e.key === "Escape" && s.organize) s.setOrganize(false);
       else if (e.key === "Escape" && s.selected.length) s.setSelected([]);

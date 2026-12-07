@@ -3803,3 +3803,55 @@ textarea.form-box {
   border-radius: 4px;
   padding: 6px 8px;
 }
+
+/* Measure tool (v0.46). */
+.measure-bar {
+  flex-wrap: wrap;
+}
+
+.measure-result {
+  min-width: 150px;
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-scale,
+.measure-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.measure-bar select.text-box,
+.measure-bar input.text-box {
+  height: 26px;
+  padding: 0 4px;
+  width: auto;
+}
+
+.measure-custom input.text-box {
+  width: 64px;
+}
+
+.measure-scale select.text-box {
+  width: 84px;
+}
+
+.measure-bar select.measure-unit {
+  width: 60px;
+}
+
+.measure-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.measure-label {
+  font: 600 12px system-ui, sans-serif;
+  fill: #d0302f;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}

@@ -1748,6 +1748,36 @@ await step("page numbering: i for the first page, then 1, 2, in the page box and
   await page.waitForFunction(() => document.querySelector(".thumb-number")?.textContent === "1");
 });
 
+await step("measuring: a distance clicked out on a page, at a scale, then drawn onto the page", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await (await toolButton("Measure")).click();
+  const bar = page.getByRole("toolbar", { name: "Measure" });
+  await bar.waitFor();
+  await bar.getByLabel("Scale").selectOption("1");
+  await bar.getByLabel("Measure in").selectOption("mm");
+  const first = page.locator('.page[data-page="1"]');
+  await first.scrollIntoViewIfNeeded();
+  const box = await first.boundingBox();
+  const scale = await page.evaluate(() => document.querySelector('.page[data-page="1"]').getBoundingClientRect().width / window.jurapdfStore.getState().pdf.sizes[0][0]);
+  // 100 points apart, across: 35.28 mm.
+  await page.mouse.click(box.x + 100, box.y + 400);
+  await page.mouse.click(box.x + 100 + 100 * scale, box.y + 400);
+  const result = await bar.locator(".measure-result").textContent();
+  expect(/^35\.2\d mm$/.test(result), `the distance measured: ${result}`);
+  await bar.getByLabel("Scale").selectOption("50");
+  await bar.getByLabel("Measure in").selectOption("m");
+  const scaled = await bar.locator(".measure-result").textContent();
+  expect(/^1\.76 m$/.test(scaled), `the same distance at 1:50 in metres: ${scaled}`);
+  expect((await first.locator(".measure-layer circle").count()) === 2, "both points shown on the page");
+  await bar.getByRole("button", { name: "Add to page" }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, steps, { timeout: 15_000 });
+  const words = await page.evaluate(async () => (await (await window.jurapdfStore.getState().pdf.doc.getPage(1)).getTextContent()).items.map((i) => i.str).join(" "));
+  expect(/1\.76 m/.test(words), `the measurement written on the page: ${words}`);
+  await bar.getByRole("button", { name: "Done" }).click();
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("files attached to the PDF: dropped on the Files tab, saved out, and taken off", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.getByRole("tab", { name: "Files" }).click();
