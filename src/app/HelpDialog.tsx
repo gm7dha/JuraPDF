@@ -37,7 +37,7 @@ export function HelpDialog() {
       </p>
       <p>
         <strong>Watermark</strong> saves words or a picture into the pages. The <strong>Pages</strong> list in the bar under the top bar turns, moves, deletes, adds and trims pages, brings in pages from another PDF, and
-        saves some pages as a new PDF. Less-used tools (form boxes, headers and footers, black out, compare, make smaller and more) are in the <strong>More</strong> list beside it. They work on the pages picked in the page list, or else the page you're on. <strong>Undo</strong> takes back any change.
+        saves some pages as a new PDF. <strong>Copy pages</strong> puts a copy just after them, and <strong>Split into several PDFs</strong> shares the pages out into new PDFs (every so many pages, or at each bookmark), saved in a zip file. Less-used tools (form boxes, headers and footers, black out, compare, make smaller and more) are in the <strong>More</strong> list beside it. They work on the pages picked in the page list, or else the page you're on. <strong>Undo</strong> takes back any change.
       </p>
       <p>
         <strong>Find words</strong> (the magnifying glass, or Ctrl+F): type some words and every place they're in the PDF is coloured in, with how many there are. Enter goes to the

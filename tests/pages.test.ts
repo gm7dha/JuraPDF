@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { moveBy, moveTo, pagesLabel, pickPages, sameOrder, targetPages } from "../src/model/pages";
-import { PageProblem, addBlankPage, deletePages, extractPages, insertPdf, reorderPages, turnPages } from "../src/pdf/pages";
+import { moveBy, moveTo, pagesLabel, partName, pickPages, sameOrder, splitAt, splitEvery, targetPages } from "../src/model/pages";
+import { PageProblem, addBlankPage, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, reorderPages, turnPages } from "../src/pdf/pages";
 import { keptSizes } from "../src/pdf/watermark";
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
@@ -147,5 +147,33 @@ describe("page sizes from the kept PDF", () => {
     // Straight after a delete, too.
     const fewer = await deletePages(bytes, [0, 1]);
     expect(keptSizes(fewer)).toHaveLength(3);
+  });
+});
+
+describe("copying pages and splitting", () => {
+  it("shares pages out into groups", () => {
+    expect(splitEvery(5, 2)).toEqual([[0, 1], [2, 3], [4]]);
+    expect(splitEvery(3, 0)).toEqual([[0], [1], [2]]);
+    expect(splitAt(6, [0, 2, 4, 9])).toEqual([[0, 1], [2, 3], [4, 5]]);
+    expect(splitAt(4, [2])).toEqual([[0, 1], [2, 3]]);
+    expect(partName("Report", 1, 12, [3, 4])).toBe("Report (02, pages 4-5).pdf");
+    expect(partName("Report", 0, 2, [0], "Chapter 1: Start?")).toBe("Report (1 Chapter 1 Start).pdf");
+  });
+
+  it("copies pages in just after them, and splits a PDF", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 1; i <= 4; i++) doc.addPage([300, 300]).drawText(`Page ${i}`, { x: 20, y: 200, size: 20, font });
+    const bytes = await doc.save();
+    const copied = await duplicatePages(bytes, [2, 1]);
+    expect(copied.at).toBe(3);
+    const back = await PDFDocument.load(copied.bytes);
+    expect(back.getPageCount()).toBe(6);
+    const parts = await splitPdf(copied.bytes, splitEvery(6, 4));
+    expect(await Promise.all(parts.map(async (p) => (await PDFDocument.load(p)).getPageCount()))).toEqual([4, 2]);
+    const pdf = await getDocument({ data: parts[0].slice(), isEvalSupported: false, standardFontDataUrl: STANDARD_FONTS }).promise;
+    const words = (await (await pdf.getPage(4)).getTextContent()).items.map((t) => ("str" in t ? t.str : "")).join("");
+    await pdf.destroy();
+    expect(words).toBe("Page 2");
   });
 });

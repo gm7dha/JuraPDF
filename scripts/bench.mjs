@@ -59,7 +59,7 @@ const time = async (name, fn) => {
 const store = (fn, arg) => page.evaluate(fn, arg);
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Add a blank page", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();

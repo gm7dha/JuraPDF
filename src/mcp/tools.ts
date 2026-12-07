@@ -8,7 +8,7 @@
 import { jpgOrientation, swapsSides } from "../model/exif";
 import { PDFDocument } from "pdf-lib";
 
-import { pagesLabel } from "../model/pages";
+import { pagesLabel, partName, splitAt, splitEvery } from "../model/pages";
 import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
 import { parsePageRange } from "../model/printMark";
@@ -18,7 +18,7 @@ import { cleanDetails, DETAIL_FIELDS } from "../model/details";
 import { readDetails, writeDetails } from "../pdf/details";
 import { addLink, LinkProblem, removeLinksIn } from "../pdf/links";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
-import { addBlankPage, blankPdf, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
+import { addBlankPage, blankPdf, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
 import { addWatermark, LockedPdf, WatermarkProblem, type WatermarkPicture } from "../pdf/watermark";
 import { additionLabel, choicesOf, FIELD_SIZE, cleanSize, DEFAULT_WORDS, linesOf, SHAPE_NAMES, SHAPE_STYLE, startingPictureSize, type ShapeKind } from "../model/additions";
@@ -45,7 +45,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages. undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -1056,6 +1056,61 @@ export const TOOLS: ToolDef[] = [
         many === 1 ? "added a blank page" : `added ${many} blank pages`,
       );
       return say(`Added ${plural(many, "blank page")} ${after === 0 ? "at the start" : `after page ${after}`}: ${many === 1 ? `page ${after + 1}` : `pages ${after + 1}-${after + many}`}.`);
+    },
+  },
+  {
+    name: "copy_pages",
+    title: "Copy pages",
+    description: "Put a copy of some pages just after the last of them (e.g. to make a second copy of a form page).",
+    inputSchema: { type: "object", properties: { pages: PAGES }, required: ["pages"] },
+    async run(s, a) {
+      noExtras(a, ["pages"], "copy_pages");
+      const doc = needDoc(s);
+      const pages = pagesOf(a.pages, (await pageFacts(doc.bytes)).length, "pages");
+      let at = 0;
+      await change(s, async (bytes) => {
+        const out = await duplicatePages(bytes, pages);
+        at = out.at;
+        return out.bytes;
+      }, `copied ${pagesLabel(pages)}`);
+      return say(`Copied ${pagesLabel(pages)}: the ${pages.length === 1 ? "copy is page" : "copies are pages"} ${pages.length === 1 ? at + 1 : `${at + 1}-${at + pages.length}`}.`);
+    },
+  },
+  {
+    name: "split_pdf",
+    title: "Split the PDF into several PDFs",
+    description: "Save the PDF as several new PDFs in the JuraPDF folder, every so many pages (\"every\": 1 = one PDF per page) or starting at each of the given pages (\"starts\"). Named \"<filename> (01, pages 1-3).pdf\" and so on. The PDF being worked on doesn't change.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filename: { type: "string", description: "The start of each new PDF's name." },
+        every: { type: "number", description: "Pages in each new PDF." },
+        starts: { description: "Pages that start a new PDF, e.g. [1, 5, 12] (page 1 always starts the first)." },
+        overwrite: { type: "boolean" },
+      },
+      required: ["filename"],
+    },
+    async run(s, a) {
+      noExtras(a, ["filename", "every", "starts", "overwrite"], "split_pdf");
+      const doc = needDoc(s);
+      const folder = needFolder(s);
+      const count = (await pageFacts(doc.bytes)).length;
+      if ((a.every === undefined) === (a.starts === undefined)) throw new InputError("Give either every or starts (one of them).");
+      const groups = a.every !== undefined ? splitEvery(count, num(a.every, "every", { min: 1, max: count, integer: true })) : splitAt(count, pagesOf(a.starts, count, "starts"));
+      if (groups.length < 2) throw new InputError("That makes just one PDF, the same as this one.");
+      if (groups.length > 500) throw new InputError("That would make over 500 PDFs: choose more pages in each.");
+      const base = text(a.filename, "filename").replace(/\.pdf$/i, "");
+      const paths = groups.map((g, i) => folder.pathFor(partName(base, i, groups.length, g), [PDF_EXTENSION], "PDF"));
+      for (const p of paths) checkFree(s, p, a.overwrite);
+      let parts: Uint8Array<ArrayBuffer>[];
+      try {
+        parts = await splitPdf(doc.bytes, groups);
+      } catch (e) {
+        if (e instanceof LockedPdf) throw new InputError("This PDF is locked against changes, so it can't be split.");
+        throw e;
+      }
+      parts.forEach((bytes, i) => writeOut(s, paths[i], bytes));
+      return say(`Split ${plural(count, "page")} into ${groups.length} PDFs in ${folder.root}: ${paths.map((p) => p.split(/[\\/]/).pop()).join(", ")}.`);
     },
   },
   {

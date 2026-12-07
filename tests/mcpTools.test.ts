@@ -258,6 +258,11 @@ describe("files", () => {
     await ok(s, "save_pdf", { filename: "other", overwrite: true });
     expect(await ok(s, "save_pages_as_pdf", { pages: 2, filename: "Just page 2" })).toMatch(/Saved page 2 as Just page 2\.pdf/);
     expect(await pageWords(new Uint8Array(readFileSync(join(dir, "Just page 2.pdf"))), [0])).toEqual(["Report page 3"]);
+    expect(await ok(s, "split_pdf", { filename: "Part", every: 1 })).toMatch(/into 2 PDFs .*Part \(1, page 1\)\.pdf, Part \(2, page 2\)\.pdf\.$/);
+    expect(await pageWords(new Uint8Array(readFileSync(join(dir, "Part (2, page 2).pdf"))), [0])).toEqual(["Report page 3"]);
+    expect(await bad(s, "split_pdf", { filename: "Part", every: 1 })).toMatch(/already a file/);
+    expect(await ok(s, "copy_pages", { pages: 1 })).toBe("Copied page 1: the copy is page 2.");
+    expect(await ok(s, "undo")).toMatch(/copied page 1/);
     expect(await ok(s, "list_pdfs")).toMatch(/- Just page 2\.pdf/);
     expect(await bad(s, "open_pdf", { filename: "missing" })).toMatch(/no file called/);
     writeFileSync(join(dir, "broken.pdf"), "not a PDF");

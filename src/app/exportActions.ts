@@ -7,6 +7,9 @@ import { nameFromFileName } from "../model/pdfFile";
 import { useStore } from "../model/store";
 import { documentText, pageText } from "../model/textOut";
 import { makeZip } from "../model/zip";
+import { partName } from "../model/pages";
+import { splitPdf } from "../pdf/pages";
+import { LockedPdf } from "../pdf/watermark";
 import { pagePicture, pageTextBits } from "../pdf/pdfjs";
 import { safeFileName } from "./download";
 import { writeFile, type FileKind } from "./fileActions";
@@ -73,6 +76,29 @@ export async function saveWordsAsText(): Promise<void> {
     saidSaved("the words", await writeFile(new Blob([text], { type: "text/plain;charset=utf-8" }), `${baseName()}.txt`, KINDS.txt));
   } catch (e) {
     say(`Couldn't save the words: ${e instanceof Error ? e.message : String(e)}`, "error");
+  } finally {
+    busy = false;
+  }
+}
+
+/** Split the PDF into several PDFs (one per group of pages), saved together in a zip file. */
+export async function saveSplit(groups: number[][], titles?: (string | undefined)[]): Promise<boolean> {
+  const s = useStore.getState();
+  if (busy || !s.pdf) return false;
+  if (groups.length < 2) {
+    say("That would make just one PDF, the same as this one. Choose fewer pages in each.", "info");
+    return false;
+  }
+  busy = true;
+  try {
+    const parts = await splitPdf(s.pdf.bytes, groups);
+    const files = parts.map((bytes, i) => ({ name: partName(baseName(), i, parts.length, groups[i], titles?.[i]), bytes }));
+    const saved = await writeFile(new Blob([makeZip(files)], { type: KINDS.zip.mime }), `${baseName()} (split into ${parts.length}).zip`, KINDS.zip);
+    saidSaved(`${parts.length} PDFs in a zip file`, saved);
+    return !!saved;
+  } catch (e) {
+    say(e instanceof LockedPdf ? "This PDF is locked against changes, so it can't be split." : `Couldn't split the PDF: ${e instanceof Error ? e.message : String(e)}`, "error");
+    return false;
   } finally {
     busy = false;
   }

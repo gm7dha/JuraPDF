@@ -102,7 +102,7 @@ const page = await context.newPage();
 const problems = [];
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Add a blank page", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
@@ -1569,6 +1569,25 @@ await step("links on a page go to other pages and open web addresses", async () 
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "link on page 1 to page 2", null, { timeout: 15_000 });
   await page.locator('.page[data-page="1"] .page-link[title="Go to page 2"]').waitFor({ timeout: 10_000 });
+});
+
+await step("copying a page, and splitting the PDF into several PDFs", async () => {
+  const before = await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    s.setSelected([]);
+    s.goToPage(0);
+    return s.pdf.sizes.length;
+  });
+  await (await toolButton("Copy pages")).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().pdf.sizes.length === n + 1, before, { timeout: 15_000 });
+  await (await toolButton("Split into several PDFs")).click();
+  const dialog = page.getByRole("dialog", { name: "Split into several PDFs" });
+  await dialog.getByRole("spinbutton", { name: "Pages in each PDF" }).fill("1");
+  const [zip] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: `Make ${before + 1} PDFs` }).click()]);
+  const zipped = await readFile(await zip.path());
+  expect(zipped.readUInt32LE(0) === 0x04034b50 && zipped.includes("(1, page 1).pdf") && zipped.includes("%PDF-"), `the zip holds the PDFs: ${zip.suggestedFilename()}`);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().pdf.sizes.length === n, before, { timeout: 15_000 });
 });
 
 await step("PDF details: change the title, which is saved in the PDF", async () => {

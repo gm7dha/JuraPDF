@@ -170,7 +170,7 @@
 - Bring in and save out: Bring in (`insertFromFile` → `bringIn` in pageActions.ts, `pickFiles` in fileActions.ts) takes PDFs and
   PNG/JPG (`insertPictures` in src/pdf/pages.ts: one page each, sized like its neighbours, turned to suit). `exportActions.ts`:
   `savePagesAsPictures` (`pagePicture` in pdfjs.ts at `PICTURE_DPI` 200; several pages in a zip from `makeZip`, src/model/zip.ts,
-  stored not squeezed) and `saveWordsAsText` (`pageText`/`documentText`, src/model/textOut.ts). Saving goes through `writeFile`.
+  stored not squeezed), `saveSplit` (v0.35, `SplitDialog.tsx`; `duplicatePages`/`splitPdf` in src/pdf/pages.ts) and `saveWordsAsText` (`pageText`/`documentText`, src/model/textOut.ts). Saving goes through `writeFile`.
 - Phone photos (v0.23): every PNG/JPG goes into a PDF through `embedPicture` (src/pdf/embedPicture.ts). A JPG whose camera
   note (EXIF Orientation, `jpgOrientation` in src/model/exif.ts) says "turn me" is wrapped in a 1 × 1 Form XObject
   (`/JuraPDFUpright`, with the shown Width/Height) that draws it through `uprightMatrix`, so it's drawn like any picture and
@@ -199,7 +199,7 @@
   (`name` on hello/doc/change); `MAX_MESSAGE_BYTES` 150 MB. The session holds a `PdfDoc` {name, bytes}, Claude's own
   undo list and a `label` per change ("turned page 2") that becomes the tab's undo step ("Claude: turned page 2",
   `describeChange`). `tools.ts`: format_guide, live_status, describe_pdf, read_words, list_pdfs, open_pdf, new_pdf,
-  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, add_link, pdf_details, undo —
+  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, undo —
   page numbers from 1 (`pagesOf`), changes through `src/pdf/pages.ts` and `watermark.ts`. `reading.ts` reads words with
   pdf.js's legacy build in Node (the worker imported into the bundle as `globalThis.pdfjsWorker`). `quietStdout.ts` is
   imported first by server.ts so nothing pdf.js prints reaches stdout. In the app: `LiveButton` in the TopBar (with a

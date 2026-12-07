@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.35 — Copy pages, and split a PDF
+- **Copy pages** (in the Pages list): puts a copy of the page you're on, or the pages you've picked, just after
+  them. Handy for a second copy of a form page.
+- **Split into several PDFs** (in the Pages list): every so many pages (1 makes a PDF of each page), or at each
+  bookmark, with each new PDF named after its bookmark. They're saved together in a zip file; this PDF doesn't change.
+- Claude can copy pages and split PDFs too.
+
 ## v0.34.1 — Quicker to start
 - JuraPDF's first download is 40% smaller (about 460 KB instead of 790 KB), so it opens quicker, especially on a
   slow connection. The part that writes font-pack fonts is now only fetched the first time you use one (installed
