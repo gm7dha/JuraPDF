@@ -7,7 +7,8 @@ import { answerFor, answerLabel, DATE_FORMATS, dateForBox, dateFormatIn, fieldLa
 import { fitInBox } from "../src/model/signature";
 import { addItems, changeItem } from "../src/pdf/additions";
 import { keptIn } from "../src/pdf/items";
-import { clearForm, fillForm, flattenForm, formFields, FormProblem } from "../src/pdf/forms";
+import { clearForm, fillForm, flattenForm, formFields, FormProblem, setTabOrder, tabWaysIn } from "../src/pdf/forms";
+import { PDFArray, PDFDict, PDFHexString, PDFName, PDFString } from "pdf-lib";
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
 
@@ -192,6 +193,15 @@ describe("answers in words", () => {
     expect(order.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
   });
 
+  it("goes down each column first when asked", () => {
+    const order = tabOrder([
+      { id: "c", page: 0, x: 200, y: 10, width: 100, height: 20 },
+      { id: "b", page: 0, x: 12, y: 200, width: 100, height: 20 },
+      { id: "a", page: 0, x: 10, y: 100, width: 100, height: 20 },
+    ], "columns");
+    expect(order.map((o) => o.id)).toEqual(["a", "b", "c"]);
+  });
+
   it("sizes typed words to the box", () => {
     expect(fitFontSize({ height: 20, fontSize: 9 })).toBe(9);
     expect(fitFontSize({ height: 20 })).toBe(12);
@@ -363,4 +373,46 @@ describe("new form boxes on turned pages", () => {
       near(at("When"), [100, 120, 120, 22]);
     });
   }
+});
+
+describe("Tab order", () => {
+  async function scrambled(): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([400, 500]);
+    const form = doc.getForm();
+    // Added in a muddled order: right column bottom, left top, right top, left bottom.
+    form.createTextField("rb").addToPage(page, { x: 220, y: 100, width: 120, height: 20 });
+    form.createTextField("lt").addToPage(page, { x: 20, y: 400, width: 120, height: 20 });
+    form.createTextField("rt").addToPage(page, { x: 220, y: 400, width: 120, height: 20 });
+    form.createTextField("lb").addToPage(page, { x: 20, y: 100, width: 120, height: 20 });
+    return doc.save();
+  }
+  async function order(bytes: Uint8Array): Promise<string[]> {
+    const doc = await PDFDocument.load(bytes);
+    const annots = doc.getPages()[0].node.lookup(PDFName.of("Annots"), PDFArray);
+    return annots.asArray().map((r) => {
+      const w = doc.context.lookup(r, PDFDict);
+      const parent = w.lookupMaybe(PDFName.of("Parent"), PDFDict);
+      const t = w.lookup(PDFName.of("T")) ?? parent?.lookup(PDFName.of("T"));
+      return t instanceof PDFString || t instanceof PDFHexString ? t.decodeText() : "?";
+    });
+  }
+
+  it("puts the boxes across, then down", async () => {
+    const bytes = await setTabOrder(await scrambled(), "rows");
+    expect(await order(bytes)).toEqual(["lt", "rt", "lb", "rb"]);
+    expect(await tabWaysIn(bytes)).toEqual(["rows"]);
+  });
+
+  it("puts the boxes down, then across", async () => {
+    const bytes = await setTabOrder(await scrambled(), "columns");
+    expect(await order(bytes)).toEqual(["lt", "lb", "rt", "rb"]);
+    expect(await tabWaysIn(bytes)).toEqual(["columns"]);
+  });
+
+  it("says kindly when there's no form", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    await expect(setTabOrder(await doc.save(), "rows")).rejects.toBeInstanceOf(FormProblem);
+  });
 });

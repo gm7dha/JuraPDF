@@ -4,11 +4,12 @@
  * of the page ("flattening", so they can't be changed any more). Works in the
  * browser and in Node (Claude's tools).
  */
-import { PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFOptionList, PDFRadioGroup, PDFRawStream, PDFSignature, PDFString, PDFTextField, PDFBool, decodePDFRawStream, type PDFField } from "pdf-lib";
+import { PDFArray, PDFCheckBox, PDFDict, PDFNumber, type PDFObject, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFOptionList, PDFRadioGroup, PDFRawStream, PDFSignature, PDFString, PDFTextField, PDFBool, decodePDFRawStream, type PDFField } from "pdf-lib";
 
-import { dateFormatIn, fieldLabel, type Answer, type FormFieldInfo } from "../model/forms";
+import { dateFormatIn, fieldLabel, tabOrder, type Answer, type FormFieldInfo, type TabWay } from "../model/forms";
+import { fromPageSpace, shownSize } from "../model/watermark";
 import { keptOn, setKept } from "./items";
-import { loadForEditing, peekForReading, saveEdited } from "./watermark";
+import { frameOf, loadForEditing, peekForReading, saveEdited } from "./watermark";
 
 /** Something about an answer that can't be done, said kindly. */
 export class FormProblem extends Error {}
@@ -206,4 +207,50 @@ export async function flattenForm(bytes: Uint8Array): Promise<Uint8Array<ArrayBu
     if (kept.some((k) => k.item.kind === "field")) setKept(page, kept.filter((k) => k.item.kind !== "field"));
   });
   return saveEdited(doc);
+}
+
+/**
+ * Set the order Tab goes through the form's boxes on every page: the page's
+ * list of boxes is put in that order (JuraPDF, pdf.js and most readers follow
+ * it) and the page says so (/Tabs /R or /C, which Acrobat follows).
+ */
+export async function setTabOrder(bytes: Uint8Array, way: TabWay): Promise<Uint8Array<ArrayBuffer>> {
+  const doc = await loadForEditing(bytes);
+  let any = false;
+  doc.getPages().forEach((page, p) => {
+    const annots = page.node.lookup(PDFName.of("Annots"));
+    if (!(annots instanceof PDFArray)) return;
+    const frame = frameOf(page);
+    const [, shownH] = shownSize(frame);
+    const slots: number[] = [];
+    const widgets: { raw: PDFObject; page: number; x: number; y: number; width: number; height: number }[] = [];
+    for (let i = 0; i < annots.size(); i++) {
+      const dict = annots.lookup(i);
+      if (!(dict instanceof PDFDict) || dict.lookup(PDFName.of("Subtype")) !== PDFName.of("Widget")) continue;
+      const rect = dict.lookup(PDFName.of("Rect"));
+      if (!(rect instanceof PDFArray) || rect.size() < 4) continue;
+      const [x1, y1, x2, y2] = [0, 1, 2, 3].map((k) => (rect.lookup(k) as PDFNumber).asNumber?.() ?? 0);
+      const a = fromPageSpace(frame, x1, y1);
+      const b = fromPageSpace(frame, x2, y2);
+      slots.push(i);
+      widgets.push({ raw: annots.get(i), page: p, x: Math.min(a.x, b.x), y: shownH - Math.max(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) });
+    }
+    if (!widgets.length) return;
+    any = true;
+    // The boxes go back into the places boxes had in the list, in their new order (anything else stays where it was).
+    tabOrder(widgets, way).forEach((w, k) => annots.set(slots[k], w.raw));
+    page.node.set(PDFName.of("Tabs"), PDFName.of(way === "rows" ? "R" : "C"));
+  });
+  if (!any) throw new FormProblem("This PDF has no form boxes.");
+  return saveEdited(doc);
+}
+
+/** Which way Tab goes on each page that says (from the page's /Tabs), for showing the form the same way. */
+export async function tabWaysIn(bytes: Uint8Array): Promise<(TabWay | undefined)[]> {
+  const doc = await peekForReading(bytes);
+  if (!doc) return [];
+  return doc.getPages().map((page) => {
+    const t = page.node.lookup(PDFName.of("Tabs"));
+    return t === PDFName.of("C") ? "columns" : t === PDFName.of("R") ? "rows" : undefined;
+  });
 }

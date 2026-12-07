@@ -5,6 +5,11 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.30 — Tab order for forms
+- For forms: the **More** list has **Tab order: across, then down** and **Tab order: down, then across**. Pick one and
+  pressing Tab in the form goes from box to box that way, in JuraPDF and in Acrobat, Preview and other readers too.
+- Handy for forms laid out in two columns, where Tab used to jump back and forth across the page.
+
 ## v0.29 — Replies to notes
 - Open a sticky note and there's now a **Write a reply** box under it: type and press Enter, and your reply shows
   under the note with your name and the time, like a conversation.

@@ -90,7 +90,8 @@
   or just typed (the canvas draws the PDF's own appearance). Keys are name + count so focus survives each new version. Leaving a box
   → `fillIn` (`src/app/formActions.ts`, one at a time) → `fillForm` (`src/pdf/forms.ts`, pdf-lib; round buttons may be given by their
   "on" name as pdf.js knows them; several-line boxes get a size that fits, `fitLines`; if pdf-lib can't draw a box, NeedAppearances).
-  `clearForm` / `flattenForm` (ViewBar eraser and padlock, shown when `hasForm`). Claude: read_form, fill_form (`answerFor`).
+  `clearForm` / `flattenForm` (More list, shown when `hasForm`); v0.30 `setTabOrder` / `tabWaysIn` (src/pdf/forms.ts: widgets sorted
+  in /Annots by `tabOrder` rows/columns, /Tabs /R or /C; FormLayer follows it via `tabWayOn`). Claude: read_form, fill_form (`answerFor`).
 - Headers, footers and page numbers (v0.11, `HeadersDialog.tsx`, ViewBar button "Headers and footers"; `src/model/headers.ts`
   pure: six `SLOTS`, codes {page} {pages} {date} {file}, `startAt`, `digits` for Bates numbers, `linesFor`; `src/pdf/headers.ts`):
   drawn between `/JuraPDFHeaders BMC … EMC` (taken off with `removeMarked(page, tag)` before writing again, or by

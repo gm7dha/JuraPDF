@@ -115,13 +115,22 @@ export function sameValue(a: FormValue, b: FormValue): boolean {
   return a === b;
 }
 
+/** Which way Tab goes through a page's form boxes: across then down (rows, like reading), or down then across (columns). */
+export type TabWay = "rows" | "columns";
+
 /**
- * Form boxes in the order Tab goes through them: page by page, top to bottom,
- * then left to right (boxes about level with each other count as one row).
+ * Form boxes in the order Tab goes through them: page by page, then by rows
+ * (top to bottom, left to right in each; boxes about level with each other
+ * count as one row) or by columns (left to right, top to bottom in each).
  */
-export function tabOrder<T extends { page: number; x: number; y: number; height: number }>(boxes: readonly T[]): T[] {
+export function tabOrder<T extends { page: number; x: number; y: number; width?: number; height: number }>(boxes: readonly T[], way: TabWay = "rows"): T[] {
   return [...boxes].sort((a, b) => {
     if (a.page !== b.page) return a.page - b.page;
+    if (way === "columns") {
+      const column = Math.min(a.width ?? a.height, b.width ?? b.height) / 2;
+      if (Math.abs(a.x - b.x) > column) return a.x - b.x;
+      return a.y - b.y;
+    }
     const row = Math.min(a.height, b.height) / 2;
     if (Math.abs(a.y - b.y) > row) return a.y - b.y;
     return a.x - b.x;
