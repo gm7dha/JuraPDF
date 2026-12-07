@@ -1571,6 +1571,19 @@ await step("links on a page go to other pages and open web addresses", async () 
   await page.locator('.page[data-page="1"] .page-link[title="Go to page 2"]').waitFor({ timeout: 10_000 });
 });
 
+await step("PDF details: change the title, which is saved in the PDF", async () => {
+  await (await toolButton("PDF details")).click();
+  const dialog = page.getByRole("dialog", { name: "PDF details" });
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Smoke test title");
+  await dialog.getByRole("button", { name: "Save details" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "change the PDF's details", null, { timeout: 15_000 });
+  const title = await page.evaluate(async () => {
+    const doc = window.jurapdfStore.getState().pdf.doc;
+    return (await doc.getMetadata()).info.Title;
+  });
+  expect(title === "Smoke test title", `pdf.js reads the new title: ${title}`);
+});
+
 await step("reading: pages side by side, full screen, and dark pages at night", async () => {
   await page.evaluate(() => {
     const s = window.jurapdfStore.getState();

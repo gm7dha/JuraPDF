@@ -14,6 +14,8 @@ import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfF
 import { parsePageRange } from "../model/printMark";
 import { PACK_FONTS } from "../model/fontPack";
 import { linkTarget, targetLabel } from "../model/links";
+import { cleanDetails, DETAIL_FIELDS } from "../model/details";
+import { readDetails, writeDetails } from "../pdf/details";
 import { addLink, LinkProblem, removeLinksIn } from "../pdf/links";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
 import { addBlankPage, blankPdf, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
@@ -43,7 +45,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -712,6 +714,40 @@ export const TOOLS: ToolDef[] = [
       const label = additionLabel(item).replace(/^add/, "added");
       await change(s, (bytes) => addWords(bytes, item), label);
       return say(`Added the words to page ${page + 1}, ${Math.round(item.x)} points from the left and ${Math.round(item.y)} from the top.`);
+    },
+  },
+  {
+    name: "pdf_details",
+    title: "Read or change the PDF's details",
+    description:
+      "The PDF's details (its title, author, subject and keywords, as other readers show under Properties, and when and how it was made). Give any of title, author, subject or keywords to change them (\"\" takes one out); give none to just read them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        author: { type: "string" },
+        subject: { type: "string" },
+        keywords: { type: "string", description: "Words to find it by, with commas between." },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["title", "author", "subject", "keywords"], "pdf_details");
+      const doc = needDoc(s);
+      const now = await readDetails(doc.bytes);
+      const given = DETAIL_FIELDS.filter(({ key }) => a[key] !== undefined);
+      if (!given.length) {
+        const lines = [
+          ...DETAIL_FIELDS.map(({ key, label }) => `${label}: ${now[key] || "(none)"}`),
+          now.creator && `Made in: ${now.creator}`,
+          now.producer && `Written by: ${now.producer}`,
+          now.created && `Made on: ${now.created.toISOString().slice(0, 16).replace("T", " ")} UTC`,
+          now.modified && `Last changed: ${now.modified.toISOString().slice(0, 16).replace("T", " ")} UTC`,
+        ].filter(Boolean);
+        return say(lines.join("\n"));
+      }
+      const next = cleanDetails({ ...now, ...Object.fromEntries(given.map(({ key }) => [key, text(a[key], key, "")])) });
+      await change(s, (bytes) => writeDetails(bytes, next), "changed the PDF's details");
+      return say(`Changed the ${given.map(({ label }) => label.toLowerCase()).join(", ")}.`);
     },
   },
   {

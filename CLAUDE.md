@@ -182,6 +182,8 @@
   near, `linksOn` WeakMap per version) puts an `<a>` over each; web links open in a new tab, others call `goToPage`.
   Making links (v0.33): `src/pdf/links.ts` `addLink`/`removeLinksIn`, `linkTarget` (model), `linkActions.ts`/`LinkBar.tsx` (placing {kind: "link"},
   `linkBox` in the store, Ctrl+K, `linkPicked` from PickedWordsBar). Claude: add_link.
+- PDF details (v0.34): `DetailsDialog.tsx` (More list, dialog "details"), `src/pdf/details.ts` (Info dict; XMP /Metadata dropped on write),
+  `src/model/details.ts`. Claude: pdf_details.
 - Find words (`SearchBar.tsx`, `searchActions.ts`, `SearchHits.tsx`; `search` in the store, null when closed): `src/model/search.ts`
   (pure) folds each page's pdf.js text bits (capitals and accents unless Match capitals, curly quotes, dashes, spaces, line
   ends) keeping which bit and letters each folded letter came from, so a hit is a list of pieces (bit, from, to). The words
@@ -196,7 +198,7 @@
   (`name` on hello/doc/change); `MAX_MESSAGE_BYTES` 150 MB. The session holds a `PdfDoc` {name, bytes}, Claude's own
   undo list and a `label` per change ("turned page 2") that becomes the tab's undo step ("Claude: turned page 2",
   `describeChange`). `tools.ts`: format_guide, live_status, describe_pdf, read_words, list_pdfs, open_pdf, new_pdf,
-  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, add_link, undo —
+  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, add_link, pdf_details, undo —
   page numbers from 1 (`pagesOf`), changes through `src/pdf/pages.ts` and `watermark.ts`. `reading.ts` reads words with
   pdf.js's legacy build in Node (the worker imported into the bundle as `globalThis.pdfjsWorker`). `quietStdout.ts` is
   imported first by server.ts so nothing pdf.js prints reaches stdout. In the app: `LiveButton` in the TopBar (with a

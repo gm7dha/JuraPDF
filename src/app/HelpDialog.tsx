@@ -94,6 +94,9 @@ export function HelpDialog() {
         <strong>Tab order: down, then across</strong> set which box Tab goes to next, here and in Acrobat or any other reader.
       </p>
       <p>
+        <strong>PDF details</strong> (in the More list): the PDF's title, author, subject and keywords, which other readers show under Properties, and facts about the file.
+      </p>
+      <p>
         <strong>Headers and footers</strong> (in the More list): page numbers, Bates numbers or words along the top and bottom of the pages. Type{" "}
         {"{page}"} for the page number, {"{pages}"} for the number of pages, {"{date}"} for today's date and {"{file}"} for the file's name, or use the buttons. Open it
         again to change them or take them off.

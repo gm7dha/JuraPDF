@@ -16,6 +16,7 @@ import { WatermarkDialog } from "./WatermarkDialog";
 import { HeadersDialog } from "./HeadersDialog";
 import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
+import { DetailsDialog } from "./DetailsDialog";
 import { StampDialog } from "./StampDialog";
 import { WhatsNewDialog } from "./WhatsNewDialog";
 import { inPopup, inTextBox } from "./popupGuard";
@@ -82,6 +83,7 @@ export function App() {
       {dialog === "headers" && <HeadersDialog />}
       {dialog === "sign" && <SignDialog />}
       {dialog === "compress" && <CompressDialog />}
+      {dialog === "details" && <DetailsDialog />}
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}
       <Toasts />
