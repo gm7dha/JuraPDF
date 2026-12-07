@@ -3,8 +3,9 @@
  * font from the font pack (src/model/fontPack.ts), whose file is fetched the
  * first time it's used and carried in the PDF, cut down to the letters used.
  */
-import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont } from "pdf-lib";
+
+type Fontkit = Parameters<PDFDocument["registerFontkit"]>[0];
 
 import { packFont, type PackFont } from "../model/fontPack";
 import { isStandardFont, type FontChoice } from "../model/watermark";
@@ -40,12 +41,23 @@ export function packFontFile(f: PackFont): Promise<Uint8Array> {
   return p;
 }
 
+/** fontkit (about a megabyte) is only fetched the first time a pack font is written. */
+let kit: Promise<Fontkit> | null = null;
+const fontkit = () => {
+  kit ??= import("@pdf-lib/fontkit").then((m) => ((m as { default?: Fontkit }).default ?? m) as Fontkit);
+  kit.catch(() => (kit = null));
+  return kit;
+};
+
+/** Fetch fontkit now (installed apps do, so pack fonts work offline). */
+export const warmFontkit = (): Promise<unknown> => fontkit().catch(() => undefined);
+
 /** Put a font choice into a PDF, ready to write with. */
 export async function embedFontChoice(doc: PDFDocument, choice: FontChoice): Promise<PDFFont> {
   if (isStandardFont(choice)) return doc.embedFont(FONTS[choice]);
   const pack = packFont(choice);
   if (!pack) return doc.embedFont(FONTS.Helvetica);
-  doc.registerFontkit(fontkit);
+  doc.registerFontkit(await fontkit());
   return doc.embedFont(await packFontFile(pack), { subset: true, customName: pack.family.family.replace(/\s+/g, "") + (pack.style === "Regular" ? "" : `-${pack.style}`) });
 }
 
