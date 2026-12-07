@@ -89,8 +89,9 @@ export function SearchBar() {
           <span className="replace-arrow" aria-hidden="true">↳</span>
           <input
             value={into}
-            placeholder="Replace with (empty takes the words out)"
+            placeholder="Replace with…"
             aria-label="Replace with"
+            title="The new words. Leave it empty to take the words out."
             spellCheck={false}
             onChange={(e) => setReplacement(e.target.value)}
             onKeyDown={(e) => {

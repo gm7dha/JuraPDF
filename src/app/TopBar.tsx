@@ -84,7 +84,7 @@ export function TopBar() {
         </>
       )}
       {pdf && <LiveButton />}
-      <button className="text-button" onClick={() => openDialog("watermark")} disabled={!pdf} title="Add a watermark (words or a picture) to the pages, saved into the PDF">
+      <button className="text-button topbar-watermark" onClick={() => openDialog("watermark")} disabled={!pdf} title="Add a watermark (words or a picture) to the pages, saved into the PDF">
         <Icons.Stamp size={18} /> <span className="button-label">Watermark</span>
       </button>
       <button className="text-button" onClick={() => openDialog("print")} disabled={!pdf} title={`Print, with an "Uncontrolled Document" and your own words as a watermark if you like (${shortcut(platform, "P")})`}>

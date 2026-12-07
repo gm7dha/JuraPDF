@@ -62,6 +62,19 @@ export function HelpDialog() {
         you're on; you can rename (double-click), delete, move bookmarks up and down, put one inside another, and fold them away. They're saved in the PDF, so other PDF readers show them too. Drag the panel's right edge to make it wider or narrower.
       </p>
       <p>
+        <strong>Organize pages</strong> (top of the Pages list) shows every page in a big grid: click to pick (Ctrl or Shift for several), drag to put them in a new order,
+        double-click to read one, and Esc or <strong>Done</strong> to go back. <strong>Page numbering</strong> (also in the Pages list) numbers the pages the way they're
+        printed, such as i, ii, iii and then 1, 2, 3; the page box shows those numbers and you can type one to go there.
+      </p>
+      <p>
+        The <strong>Files</strong> tab (the paper clip) lists files carried inside the PDF, such as the spreadsheet it was made from: save one to your computer, take it off,
+        or drop files on the tab to attach them. <strong>Remove hidden information</strong> (More list) takes out what a PDF carries that doesn't show on its pages, such as
+        its author and other details, notes from other readers, attached files and form answers, before you send it to someone.
+      </p>
+      <p>
+        On a narrow window, the drawing tools that don't fit on the bar are in the <strong>Add</strong> list beside them.
+      </p>
+      <p>
         <strong>Add words</strong> (the T button) and <strong>Add a picture</strong> (the picture button): click on a page where it should go, then type, or drag the picture and its round corner to
         place and size it. <strong>Done</strong> puts it on the page; Esc leaves it off.
       </p>
