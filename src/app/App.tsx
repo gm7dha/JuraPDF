@@ -16,6 +16,7 @@ import { WatermarkDialog } from "./WatermarkDialog";
 import { HeadersDialog } from "./HeadersDialog";
 import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
+import { PageLabelsDialog } from "./PageLabelsDialog";
 import { DetailsDialog } from "./DetailsDialog";
 import { FormBoxesDialog } from "./FormBoxesDialog";
 import { SplitDialog } from "./SplitDialog";
@@ -89,6 +90,7 @@ export function App() {
       {dialog === "sign" && <SignDialog />}
       {dialog === "compress" && <CompressDialog />}
       {dialog === "details" && <DetailsDialog />}
+      {dialog === "pageLabels" && <PageLabelsDialog />}
       {dialog === "formBoxes" && <FormBoxesDialog />}
       {dialog === "split" && <SplitDialog />}
       {dialog === "stamp" && <StampDialog />}

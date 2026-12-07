@@ -184,5 +184,10 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   sit. `changeOn` (src/pdf/additions.ts) now puts a box's answer back after changing it (`answerIn`/`putBack` in
   src/pdf/forms.ts), so typed words and ticks survive in the app's window too. `sameBox` compares items whatever
   their key order.
+- **v0.43 (done)** — **page labels**: `src/model/pageLabels.ts` pure (`LabelRange` from/style/prefix/start, `cleanRanges`,
+  `labelsFor`, `romanOf`, `lettersOf`, `pageFromTyped`, `pageBoxText`); `src/pdf/pageLabels.ts` reads and writes the
+  catalog's /PageLabels number tree (Kids followed). The app shows pdf.js's `getPageLabels()` (`usePageLabels` in
+  `labelActions.ts`, per version) in the ViewBar page box and the page list; `PageLabelsDialog.tsx` (Pages list) changes
+  them. Claude's number_pages; describe_pdf mentions them. Ranges stay by page position when pages move.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

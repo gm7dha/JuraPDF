@@ -180,6 +180,16 @@ describe("reading and changing a PDF", () => {
     expect(await bad(s, "attach_file", { filename: "../secret.txt" })).toMatch(/plain file name/);
     expect(await ok(s, "attach_file", { take_off: "Costs.csv" })).toMatch(/^Took the attached file Costs\.csv off/);
     expect(await bad(s, "attach_file", { take_off: "Costs.csv" })).toMatch(/no attached files/);
+    // Page labels.
+    expect(await ok(s, "number_pages")).toBe("The pages are numbered 1, 2, 3 from the first page.");
+    expect(await ok(s, "number_pages", { ranges: [{ from_page: 1, numbers: "i" }, { from_page: 2, numbers: "1", words_before: "P-", start_at: 5 }] })).toBe(
+      'The pages are numbered:\n- page 1: "i"\n- pages 2–3: "P-5", "P-6"',
+    );
+    expect(await ok(s, "describe_pdf", { words: false })).toMatch(/numbered "i", "P-5", "P-6" in readers/);
+    expect(await bad(s, "number_pages", { ranges: [{ from_page: 9, numbers: "1" }] })).toMatch(/from_page/);
+    expect(await bad(s, "number_pages", { ranges: [{ from_page: 1, numbers: "x" }] })).toMatch(/numbers/);
+    expect(await ok(s, "number_pages", { take_off: true })).toMatch(/^Took off the page numbering/);
+    expect(await ok(s, "number_pages", { take_off: true })).toMatch(/already numbered/);
     expect(await ok(s, "pdf_details", { title: "Report", keywords: "a, b" })).toBe("Changed the title, keywords.");
     expect(await ok(s, "pdf_details")).toMatch(/^Title: Report\nAuthor: \(none\)\nSubject: \(none\)\nKeywords: a, b/);
     expect(await ok(s, "add_picture", { page: 1, picture: "logo.png", x: 400, y: 50 })).toBe("Added logo.png to page 1: 72 × 72 points, its top-left corner 400 points from the left and 50 from the top.");
