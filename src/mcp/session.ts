@@ -26,6 +26,8 @@ export interface LiveLink {
   readonly connected: boolean;
   status(): LiveStatus;
   call(s: Session, tool: string, run: () => Promise<ToolResult>, signal?: AbortSignal): Promise<ToolResult>;
+  /** Show places to black out in the user's tab for them to check (live only). */
+  showMarks?(doc: PdfDoc, marks: { page: number; x: number; y: number; width: number; height: number }[], message: string): Promise<{ shown: number } | { problem: string }>;
 }
 
 export interface SessionSnapshot {

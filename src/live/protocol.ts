@@ -156,14 +156,49 @@ export type AppMessage =
   | { type: "hello"; protocol: 1; app: string; version: number; name: string; file: string }
   | { type: "doc"; version: number; name: string; file: string }
   | { type: "applied"; id: number; version: number }
-  | { type: "refused"; id: number; version: number; reason: RefusedReason; message: string };
+  | { type: "refused"; id: number; version: number; reason: RefusedReason; message: string }
+  /** Claude's black-out marks are on show for the user to check (`shown` places). */
+  | { type: "marked"; id: number; shown: number };
+
+/** A place Claude marked to black out: a page (0 = first) and a box in points from its top-left as shown. */
+export interface LiveMark {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The most marks one message may carry. */
+export const MOST_MARKS = 5000;
 
 /** From the extension to the app. */
 export type ExtensionMessage =
   | { type: "welcome"; protocol: 1; extension: string }
   | { type: "busy"; message: string }
   | { type: "change"; id: number; base: number; name: string; file: string; label: string; replace: boolean }
+  /**
+   * Places to black out, shown as marks for the user to check: nothing is
+   * blacked out until they click "Black out for good" (a person stays in
+   * charge of a change that can't be taken back once saved).
+   */
+  | { type: "marks"; id: number; base: number; marks: LiveMark[]; message: string }
   | { type: "error"; message: string };
+
+const isSize = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1e6;
+
+/** The marks in a message, or null if any is damaged. */
+function marksFrom(v: unknown): LiveMark[] | null {
+  if (!Array.isArray(v) || v.length > MOST_MARKS) return null;
+  const out: LiveMark[] = [];
+  for (const m of v) {
+    if (!m || typeof m !== "object") return null;
+    const r = m as Record<string, unknown>;
+    if (!isInt(r.page) || !isSize(r.x) || !isSize(r.y) || !isSize(r.width) || !isSize(r.height)) return null;
+    out.push({ page: r.page, x: r.x, y: r.y, width: r.width, height: r.height });
+  }
+  return out;
+}
 
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 const isText = (v: unknown, max = MAX_MESSAGE_BYTES): v is string => typeof v === "string" && v.length <= max;
@@ -200,6 +235,9 @@ export function parseAppMessage(text: string): AppMessage | { error: string } {
     case "refused":
       if (!isInt(d.id) || !isInt(d.version) || !["changed", "busy", "invalid"].includes(d.reason as string) || !isText(d.message, SHORT)) return { error: "a damaged reply" };
       return { type: "refused", id: d.id, version: d.version, reason: d.reason as RefusedReason, message: d.message };
+    case "marked":
+      if (!isInt(d.id) || !isInt(d.shown)) return { error: "a damaged reply" };
+      return { type: "marked", id: d.id, shown: d.shown };
     default:
       return { error: "an unknown message" };
   }
@@ -220,6 +258,11 @@ export function parseExtensionMessage(text: string): ExtensionMessage | { error:
     case "change":
       if (!isInt(d.id) || !isInt(d.base) || !isText(d.name, 300) || !isText(d.file) || !isText(d.label, 300) || typeof d.replace !== "boolean") return { error: "a damaged change" };
       return { type: "change", id: d.id, base: d.base, name: d.name, file: d.file, label: d.label, replace: d.replace };
+    case "marks": {
+      const marks = marksFrom(d.marks);
+      if (!isInt(d.id) || !isInt(d.base) || !marks || !isText(d.message, SHORT)) return { error: "damaged marks" };
+      return { type: "marks", id: d.id, base: d.base, marks, message: d.message };
+    }
     default:
       return { error: "an unknown message" };
   }

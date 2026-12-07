@@ -1439,6 +1439,21 @@ if (existsSync(extensionServer)) {
       await page.getByRole("dialog", { name: "Watermark" }).waitFor({ state: "detached" });
       await done("add_watermark", { words: "FROM CLAUDE", pages: 1 });
       await page.locator('.page[data-page="1"] .textLayer span', { hasText: "FROM CLAUDE" }).waitFor({ timeout: 15_000 });
+      // Claude marks words to black out: they show as marks for the user, and nothing changes until they say so.
+      const stepsNow = await get(() => window.jurapdfStore.getState().past.length);
+      const marked = await done("mark_for_black_out", { words: "Smoke page 3" });
+      expect(/Marked 1 place on page 3/.test(marked), `Claude marking words to black out:\n${marked}`);
+      await page.waitForFunction(() => {
+        const s = window.jurapdfStore.getState();
+        return s.marks.length === 1 && s.marks[0].page === 2 && s.placing?.kind === "redact";
+      }, null, { timeout: 15_000 });
+      expect((await get(() => window.jurapdfStore.getState().past.length)) === stepsNow, "Claude's marks not changing the PDF");
+      await page.locator(".toast", { hasText: "Black out for good" }).first().waitFor();
+      await page.evaluate(() => {
+        const s = window.jurapdfStore.getState();
+        s.setMarks([]);
+        s.setPlacing(null);
+      });
       // Disconnect from the badge.
       await page.locator(".live-badge").click();
       await page.locator(".modal button", { hasText: "Disconnect" }).click();

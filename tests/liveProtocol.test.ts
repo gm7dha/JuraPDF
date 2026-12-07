@@ -110,6 +110,11 @@ describe("messages", () => {
     expect(parseExtensionMessage(JSON.stringify({ type: "welcome", protocol: 1, extension: "0.26.1" }))).toEqual({ type: "welcome", protocol: 1, extension: "0.26.1" });
     expect(parseExtensionMessage(JSON.stringify({ type: "change", id: 1, base: 2, name, file, label: "Claude: turned page 2", replace: false }))).toMatchObject({ base: 2, name });
     expect("error" in parseExtensionMessage(JSON.stringify({ type: "change", id: 1, base: 2, name, file, label: "x" }))).toBe(true);
+    const mark = { page: 0, x: 1, y: 2, width: 30, height: 10 };
+    expect(parseExtensionMessage(JSON.stringify({ type: "marks", id: 3, base: 2, marks: [mark], message: "hi" }))).toEqual({ type: "marks", id: 3, base: 2, marks: [mark], message: "hi" });
+    expect("error" in parseExtensionMessage(JSON.stringify({ type: "marks", id: 3, base: 2, marks: [{ ...mark, page: -1 }], message: "" }))).toBe(true);
+    expect("error" in parseExtensionMessage(JSON.stringify({ type: "marks", id: 3, base: 2, marks: "no", message: "" }))).toBe(true);
+    expect(parseAppMessage(JSON.stringify({ type: "marked", id: 3, shown: 1 }))).toEqual({ type: "marked", id: 3, shown: 1 });
     expect("error" in parseExtensionMessage(JSON.stringify({ type: "change", id: 1, base: 2, file, label: "x", replace: false }))).toBe(true);
     expect("error" in parseExtensionMessage(JSON.stringify({ type: "hello" }))).toBe(true);
   });

@@ -162,5 +162,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   `jurapdf.aloudRate`; stops when another PDF opens).
 - **v0.37 (done)** — **several pages on a sheet**: `sheetSize`/`sheetPlaces`/`sheetsOf` (src/model/printMark.ts), `sheetWithMarks`
   (printing.ts) draws each page at the size it takes on the sheet; the Print window's "Pages on each sheet" (1/2/4).
+- **v0.38 (done)** — **Claude marks words to black out**: live only. mark_for_black_out finds words (`pageBoxes` in
+  src/mcp/reading.ts + `findOnPage`/`lettersBox`) or takes boxes and sends them as a `marks` message (protocol.ts);
+  the tab adds them to the black-out marks (`showMarks` in liveLink.ts) and replies `marked`. The user checks them and
+  clicks "Black out for good" themselves, so a person stays in charge of a change that can't be taken back.
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

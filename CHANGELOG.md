@@ -5,6 +5,12 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.38 — Claude can mark words to black out
+- Ask Claude, live, to black out a name, a number or anything else wherever it appears ("black out every mention of
+  John Smith"). Claude finds them and marks them in JuraPDF, with a note saying what it marked.
+- Nothing is blacked out until you've checked the marks and clicked **Black out for good** yourself, because blacking
+  out can't be taken back once the PDF is saved. Drop a mark with its ×, or drag to add more.
+
 ## v0.37 — Print 2 or 4 pages on a sheet
 - The Print window has **Pages on each sheet of paper**: 1 (as it is), 2 smaller (side by side, the paper turned the
   other way) or 4 smaller (two by two). Saves paper for drafts and handouts. The watermark is still on every page,

@@ -202,6 +202,10 @@ export function HelpDialog() {
           Works in Chrome, Edge and Firefox. In Safari, Connect to Claude opens a small <b>JuraPDF ↔ Claude</b> window that passes messages along: allow the pop-up if Safari asks, and keep
           that window open while you work.
         </li>
+        <li>
+          Claude can mark words to black out (for example "black out every mention of John Smith"). The marks show here for you to check: nothing is blacked out until you click{" "}
+          <b>Black out for good</b>.
+        </li>
         <li>The link stays on this computer: only the JuraPDF website can use it, and Claude only reads and saves files in your JuraPDF folder.</li>
       </ul>
       <p className="muted small">

@@ -105,7 +105,9 @@
   them. Marks come from dragging, `markPicked` (picked words) or `markFound` (search hits → `pageTextBoxes` → `lettersBox`). Words that
   aren't level (turned pages) carry `along` (baseline start, turn, length, size; `textBoxFrom`/`runBox` in redact.ts), so their
   letters are boxed where they show and they're written back turned; mirrored words (`usable` false) are left out.
-  Browser only (needs a canvas), so Claude has no black-out tool yet.
+  Browser only (needs a canvas), so Claude only marks (v0.38, mark_for_black_out, live only): a `marks` message (protocol.ts,
+  `LiveBridge.showMarks`, the app's `showMarks` in liveLink.ts, answered `marked`) adds them to `marks` for the user to check
+  and black out for good themselves.
 - Signatures (v0.13, `SignDialog.tsx`, key S, ViewBar "Sign"; `src/model/signature.ts` pure: `inkBounds`, `clearPaper`, `placingSize`,
   kept list in localStorage `jurapdf.signatures` as PNG data links): the PNG (cut to its ink) is placed through `placePicture`
   (addActions) as a ChosenPicture named "Signature"; the PictureItem gets `signature: true` (Undo label "sign page N").
@@ -201,7 +203,7 @@
   (`name` on hello/doc/change); `MAX_MESSAGE_BYTES` 150 MB. The session holds a `PdfDoc` {name, bytes}, Claude's own
   undo list and a `label` per change ("turned page 2") that becomes the tab's undo step ("Claude: turned page 2",
   `describeChange`). `tools.ts`: format_guide, live_status, describe_pdf, read_words, list_pdfs, open_pdf, new_pdf,
-  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, undo —
+  save_pdf, add_watermark, add_words, add_picture, add_shape, add_form_box, read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, mark_for_black_out, undo —
   page numbers from 1 (`pagesOf`), changes through `src/pdf/pages.ts` and `watermark.ts`. `reading.ts` reads words with
   pdf.js's legacy build in Node (the worker imported into the bundle as `globalThis.pdfjsWorker`). `quietStdout.ts` is
   imported first by server.ts so nothing pdf.js prints reaches stdout. In the app: `LiveButton` in the TopBar (with a
