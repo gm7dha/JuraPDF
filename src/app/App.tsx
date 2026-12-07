@@ -30,6 +30,8 @@ import { closeSearch, openSearch, step } from "./searchActions";
 import { stepChange } from "./compareActions";
 import { SidePanel } from "./SidePanel";
 import { TopBar } from "./TopBar";
+import { forgetRecent, openRecent, useRecent } from "./recentFiles";
+import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
 
 export function App() {
@@ -99,7 +101,45 @@ function Welcome() {
           </button>
         </div>
       </div>
+      <RecentList />
     </main>
+  );
+}
+
+/** Recent PDFs on the start screen: one click opens one again where you were. */
+function RecentList() {
+  const recent = useRecent();
+  const opening = useStore((s) => s.opening);
+  if (!recent.length) return null;
+  const now = Date.now();
+  return (
+    <section className="recent-card" aria-label="Recent PDFs">
+      <h2>Recent</h2>
+      <ul className="recent-list">
+        {recent.map((r) => (
+          <li key={r.key}>
+            <button
+              type="button"
+              className="recent-open"
+              disabled={!!opening}
+              onClick={() => void openRecent(r)}
+              title={`Open ${r.name} again${r.page > 0 ? ` at page ${r.page + 1}` : ""}${r.unsaved ? ", with the changes you hadn't saved" : ""}`}
+            >
+              <Icons.Page size={20} />
+              <span className="recent-name">{r.name}</span>
+              <span className="recent-facts">
+                {r.unsaved && <span className="recent-unsaved">Unsaved changes</span>}
+                {r.pages} page{r.pages === 1 ? "" : "s"} · {sizeLabel(r.size)} · {whenLabel(r.at, now)}
+              </span>
+            </button>
+            <button type="button" className="icon-button small recent-forget" onClick={() => void forgetRecent(r.key)} aria-label={`Forget ${r.name}`} title={`Take ${r.name} off this list (the file on your computer isn't touched)`}>
+              <Icons.Cross size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="dialog-hint">Kept in this browser only, so you can carry on where you left off. Turn it off in Settings.</p>
+    </section>
   );
 }
 

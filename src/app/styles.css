@@ -1343,7 +1343,10 @@ span.bookmark-fold {
 /* ------------------------------------------------------------------ JuraPDF: before a PDF is open */
 
 .welcome {
+  grid-row: 2 / -1;
   display: flex;
+  flex-direction: column;
+  gap: 18px;
   align-items: center;
   justify-content: center;
   padding: 24px;
@@ -1383,6 +1386,100 @@ span.bookmark-fold {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+.recent-card {
+  width: min(560px, 100%);
+  padding: 14px 14px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.recent-card h2 {
+  margin: 0 6px 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recent-card .dialog-hint {
+  margin: 6px 6px 0;
+}
+
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+}
+
+.recent-list li:hover {
+  background: var(--subtle);
+}
+
+.recent-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 7px 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.recent-open svg {
+  grid-row: span 2;
+}
+
+.recent-open:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.recent-name {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-facts {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.recent-unsaved {
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.recent-forget {
+  opacity: 0;
+}
+
+.recent-list li:hover .recent-forget,
+.recent-forget:focus-visible {
+  opacity: 1;
 }
 
 .primary-button.big,
@@ -2755,7 +2852,7 @@ textarea.form-box {
 .stamp-preview {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   min-height: 110px;
   padding: 12px;
   border: 1px dashed var(--line);
@@ -2989,4 +3086,18 @@ textarea.form-box {
   border-radius: 2px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
   transition: width 0.15s, height 0.15s;
+}
+
+@media (hover: none) {
+  .recent-forget {
+    opacity: 1;
+  }
+}
+
+.settings-menu .tick-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
 }

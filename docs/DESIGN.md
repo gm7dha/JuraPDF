@@ -124,5 +124,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   changed) within `SNAP_POINTS` 4 pt, and its size to theirs, with pink guide lines; Alt turns it off.
 - **v0.24 (done)** — **new PDF**: the New PDF window (TopBar "New", and the start screen) makes blank pages
   (`blankPdf` in src/pdf/pages.ts; sizes in src/model/newPdf.ts, shared with Claude's new_pdf) and opens them like a file.
+- **v0.25 (done)** — **recent PDFs**: the start screen lists recent PDFs (IndexedDB, `src/app/recentFiles.ts`; rules in
+  `src/model/recent.ts`), each kept with its bytes as they are now, the page being read and whether it has unsaved
+  changes, so closing the tab loses nothing. Settings turns it off or forgets them.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
-- **Later** — recent files, keeping work in the browser between visits, replying to notes.
+- **Later** — replying to notes.

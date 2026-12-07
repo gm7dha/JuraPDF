@@ -144,6 +144,11 @@
   picture (`src/pdf/pictures.ts`: `parseContent` (src/model/contentStream.ts) walks the page's instructions tracking q/Q/cm to find
   each image `Do`; `changePicture` replaces just that command with `q M cm /Name Do Q` (`moveMatrix`/`placeMatrix` in
   src/model/pictures.ts) or nothing; draft kind "existing" with a canvas-cropped preview). Pictures inside forms aren't found.
+- Recent PDFs (v0.25, `src/app/recentFiles.ts`, IndexedDB "jurapdf": stores `recent` (`RecentPdf`, key = lower-case file name)
+  and `recentBytes`; `src/model/recent.ts` pure: `withRecent` keeps `MOST_RECENT` 12 under `MOST_RECENT_BYTES`, `whenLabel`):
+  `keepRecentUpToDate` (main.tsx) notes the open PDF's bytes after each change and its page as reading settles; the start
+  screen's `RecentList` opens one with `openRecent` (unsaved → `savedBytes: null`, then `goToPage`). Settings: localStorage
+  `jurapdf.recent` "off" stops it and forgets them.
 - New PDF (v0.24, `NewPdfDialog.tsx`, TopBar "New" and the start screen; `src/model/newPdf.ts` pure: `PAPER_SIZES`, `newPageSize`,
   `pageCount`, `cleanNewPdf` (localStorage `jurapdf.newPdf`, name not kept); `blankPdf` in src/pdf/pages.ts, also used by Claude's
   new_pdf): `startNewPdf` (fileActions.ts) asks before losing unsaved changes, then opens the bytes through `openFile`.

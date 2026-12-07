@@ -11,6 +11,7 @@ import { Modal } from "./Modal";
 import { detectPlatform, shortcut } from "./platform";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "./theme";
 import { versionIsNew } from "./WhatsNewDialog";
+import { forgetAllRecent, recentIsOn, setRecentOn, useRecent } from "./recentFiles";
 
 export function TopBar() {
   const pdf = useStore((s) => s.pdf);
@@ -114,6 +115,8 @@ export function TopBar() {
 function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<ThemeChoice>(themeChoice);
+  const [keep, setKeep] = useState(recentIsOn);
+  const recent = useRecent();
   // The menu is placed on the page itself (fixed), so the top bar's edge can't cut it off.
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   useEffect(() => {
@@ -140,7 +143,7 @@ function SettingsMenu() {
         }}
         aria-label="Settings"
         aria-expanded={open}
-        title="Settings: light or dark"
+        title="Settings: light or dark, recent PDFs"
       >
         <Icons.Settings />
       </button>
@@ -172,6 +175,23 @@ function SettingsMenu() {
             ))}
           </div>
           <p className="dialog-hint">The pages themselves always show as they'll print.</p>
+          <div className="field-label">Recent PDFs</div>
+          <label className="tick-line" title="Keep a copy of the PDFs you open in this browser, so the start screen can open them again where you left off, even with changes you hadn't saved">
+            <input
+              type="checkbox"
+              checked={keep}
+              onChange={(e) => {
+                setRecentOn(e.target.checked);
+                setKeep(e.target.checked);
+              }}
+            />
+            Remember recent PDFs in this browser
+          </label>
+          {recent.length > 0 && (
+            <button type="button" className="text-button small" onClick={() => void forgetAllRecent()} title="Take every PDF off the Recent list (the files on your computer aren't touched)">
+              Forget {recent.length} recent PDF{recent.length === 1 ? "" : "s"}
+            </button>
+          )}
         </div>
       )}
     </div>
