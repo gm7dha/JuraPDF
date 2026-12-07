@@ -3406,3 +3406,116 @@ textarea.form-box {
   flex: 1;
   min-width: 0;
 }
+
+/* ------------------------------------------------------------------ change form boxes */
+
+.form-boxes-pick-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.form-boxes-pick-all .text-button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.form-boxes-count {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.form-boxes-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.form-boxes-list li {
+  display: flex;
+  align-items: center;
+  padding: 2px 8px;
+}
+
+.form-boxes-list li:hover {
+  background: var(--line-2);
+}
+
+.form-boxes-list label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.form-box-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-box-kind {
+  margin-left: auto;
+  padding-right: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.form-boxes-list .text-button {
+  height: 24px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.form-boxes-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.form-boxes-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.form-boxes-row > span,
+.form-boxes-size > span {
+  font-size: 13px;
+  margin-right: 4px;
+}
+
+.form-boxes-row > span:not(:first-child) {
+  margin-left: 12px;
+}
+
+.form-boxes-row .text-button.compact {
+  margin-left: 0;
+}
+
+.form-boxes-size {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 12px;
+}
+
+.form-boxes-size select {
+  height: 28px;
+}
+
+.text-button.danger:hover:not(:disabled) {
+  background: rgba(209, 55, 58, 0.12);
+  border-color: #d1373a;
+  color: #d1373a;
+}

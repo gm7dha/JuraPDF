@@ -86,6 +86,8 @@
   key F): written as real AcroForm fields by pdf-lib (`addField` in src/pdf/additions.ts, grey border, white inside), remembered
   in `/JuraPDFItems` like other additions but found by field name, not by a marked span: `removeField` takes the widgets off
   every page and then the field; `pageWithout` drops the widgets (`dropWidgets`). A plain click on one fills it in; the pencil changes it.
+  v0.39: several at once in the "Change form boxes" window (`FormBoxesDialog.tsx`, `src/model/formBoxes.ts` pure, `changeItems`
+  writes a list of changes in one go; ids stay the same through changes, so ticks survive each new version).
 - Filling in forms (v0.10): `FormLayer.tsx` (in each PageSlot while near) lays an input / textarea / tick button / select over each
   box `formBoxes` (pdfjs.ts → `formBoxesFrom`, src/model/forms.ts) finds with pdf.js, tinted blue, its words see-through unless focused
   or just typed (the canvas draws the PDF's own appearance). Keys are name + count so focus survives each new version. Leaving a box

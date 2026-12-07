@@ -17,6 +17,7 @@ import { HeadersDialog } from "./HeadersDialog";
 import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
 import { DetailsDialog } from "./DetailsDialog";
+import { FormBoxesDialog } from "./FormBoxesDialog";
 import { SplitDialog } from "./SplitDialog";
 import { StampDialog } from "./StampDialog";
 import { WhatsNewDialog } from "./WhatsNewDialog";
@@ -87,6 +88,7 @@ export function App() {
       {dialog === "sign" && <SignDialog />}
       {dialog === "compress" && <CompressDialog />}
       {dialog === "details" && <DetailsDialog />}
+      {dialog === "formBoxes" && <FormBoxesDialog />}
       {dialog === "split" && <SplitDialog />}
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}

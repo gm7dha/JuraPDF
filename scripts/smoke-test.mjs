@@ -1176,6 +1176,40 @@ await step("form boxes line up with each other while dragged", async () => {
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("several form boxes changed at once: lined up and made required", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.keyboard.press("Home");
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  for (const [dx, dy] of [[0, 0], [40, 50]]) {
+    const n = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+    await page.keyboard.press("f");
+    await page.mouse.click(p1.x + p1.width * 0.15 + dx, p1.y + 420 + dy);
+    await page.getByLabel("Kind of form box").selectOption("text");
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.waitForFunction((k) => window.jurapdfStore.getState().past.length === k + 1, n);
+    await page.locator(".draft").waitFor({ state: "detached" });
+  }
+  await (await toolButton("Change form boxes")).click();
+  const dialog = page.getByRole("dialog", { name: "Change form boxes" });
+  await dialog.waitFor();
+  await dialog.getByRole("button", { name: "Tick all on this page" }).click();
+  await dialog.getByRole("button", { name: "Left edges" }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 3, steps);
+  await dialog.getByRole("button", { name: "Required", exact: true }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 4, steps);
+  const rows = await dialog.locator(".form-boxes-list li").allTextContents();
+  expect(rows.filter((t) => /required/.test(t)).length >= 2, `the ticked boxes showing as required: ${JSON.stringify(rows)}`);
+  const xs = await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    return s.past.at(-1)?.label ?? "";
+  });
+  expect(/form boxes? required/.test(xs), `one undo step for making them required: ${xs}`);
+  await page.getByRole("dialog", { name: "Change form boxes" }).getByRole("button", { name: "Done" }).click();
+  await dialog.waitFor({ state: "detached" });
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("a signature box: added, then signed with the kept signature, which lands in the box", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");
