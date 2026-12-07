@@ -36,6 +36,8 @@ import { isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
 import { lettersBox, markFrom, marksLabel, type Mark } from "../model/redact";
 import { findOnPage, foldQuery, pageWords as searchWords } from "../model/search";
 import { MOST_MARKS } from "../live/protocol";
+import { attachmentsCount, extensionOf, kindOf, safeFileName } from "../model/attachments";
+import { addAttachment, attachmentBytes, listAttachments, removeAttachment } from "../pdf/attachments";
 import { changesBetween, changesText, wordsIn, type WordAt } from "../model/compare";
 import { Cancelled, type PdfDoc, type Session } from "./session";
 import { checkFree, fileNameFor, needFolder, say, writeOut, type ToolDef, type ToolResult } from "./toolKit";
@@ -48,7 +50,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -191,6 +193,8 @@ async function describeDoc(doc: PdfDoc, opts: { words?: boolean } = {}): Promise
     lines.push(`- ${which}: ${paperName(a.width, a.height)}${a.width > a.height ? "" : " (portrait)"}${a.turn ? `, turned ${a.turn}°` : ""}`);
     from = i;
   }
+  const attached = await listAttachments(doc.bytes);
+  if (attached.length) lines.push(`- It carries ${attachmentsCount(attached.length)}: ${attached.map((f) => f.key).join(", ")} (attached_files).`);
   if (opts.words) {
     const shown = Math.min(facts.length, 30);
     const words = await pageWords(doc.bytes, Array.from({ length: shown }, (_, i) => i));
@@ -800,6 +804,77 @@ export const TOOLS: ToolDef[] = [
       if ("problem" in target) throw new InputError(target.problem);
       await change(s, (bytes) => addLink(bytes, place, target), `added a link on page ${page + 1} to ${targetLabel(target)}`);
       return say(`Added a link on page ${page + 1} that goes to ${targetLabel(target)}.`);
+    },
+  },
+  {
+    name: "attached_files",
+    title: "Files attached to the PDF",
+    description:
+      "List the files carried inside the PDF (attachments, e.g. the spreadsheet or drawing it was made from). save: a file's name saves that one in the JuraPDF folder (it's never opened or run).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        save: { type: "string", description: "The name of an attached file to save in the JuraPDF folder." },
+        save_as: { type: "string", description: "The name to save it as (its own name if left out)." },
+        overwrite: { type: "boolean" },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["save", "save_as", "overwrite"], "attached_files");
+      const doc = needDoc(s);
+      const files = await listAttachments(doc.bytes);
+      if (a.save === undefined) {
+        if (!files.length) return say(`${doc.name} has no attached files. attach_file adds one from the JuraPDF folder.`);
+        return say(
+          `${doc.name} has ${attachmentsCount(files.length)}:`,
+          ...files.map((f) => `- ${f.key}${f.name !== f.key ? ` (${f.name})` : ""}: ${kindOf(f.name)}${f.size !== null ? `, ${sizeLabel(f.size)}` : ""}${f.description ? ` — ${f.description}` : ""}`),
+        );
+      }
+      const want = text(a.save, "save");
+      const file = files.find((f) => f.key === want) ?? files.find((f) => f.key.toLowerCase() === want.toLowerCase() || f.name.toLowerCase() === want.toLowerCase());
+      if (!file) throw new InputError(files.length ? `There's no attached file called ${JSON.stringify(want)}. The attached files are: ${files.map((f) => JSON.stringify(f.key)).join(", ")}.` : `${doc.name} has no attached files.`);
+      const bytes = await attachmentBytes(doc.bytes, file.key);
+      if (!bytes) throw new InputError(`${JSON.stringify(file.key)} couldn't be unpacked from the PDF: it may be damaged.`);
+      const folder = needFolder(s);
+      const name = safeFileName(a.save_as !== undefined ? text(a.save_as, "save_as") : file.name);
+      const path = folder.pathFor(name, [extensionOf(name)], "file");
+      checkFree(s, path, a.overwrite);
+      writeOut(s, path, bytes);
+      return say(`Saved the attached file ${path.split(/[\\/]/).pop()} (${sizeLabel(bytes.length)}) in ${folder.root}.`);
+    },
+  },
+  {
+    name: "attach_file",
+    title: "Attach a file to the PDF",
+    description:
+      "Carry a file from the JuraPDF folder inside the PDF (any kind: a spreadsheet, a drawing, a photo…); readers list it under attachments. One of the same name is replaced. take_off: a file's name takes that attached file off instead.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filename: { type: "string", description: "A file in the JuraPDF folder, with its extension (e.g. \"Costs.xlsx\")." },
+        description: { type: "string", description: "A short note about it, shown by some readers." },
+        take_off: { type: "string", description: "Instead: the name of an attached file to take off." },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["filename", "description", "take_off"], "attach_file");
+      const doc = needDoc(s);
+      if (a.take_off !== undefined) {
+        const key = text(a.take_off, "take_off");
+        const files = await listAttachments(doc.bytes);
+        const file = files.find((f) => f.key === key) ?? files.find((f) => f.key.toLowerCase() === key.toLowerCase());
+        if (!file) throw new InputError(files.length ? `There's no attached file called ${JSON.stringify(key)}. The attached files are: ${files.map((f) => JSON.stringify(f.key)).join(", ")}.` : `${doc.name} has no attached files.`);
+        await change(s, (bytes) => removeAttachment(bytes, file.key), `took off the attached file ${file.key}`);
+        return say(`Took the attached file ${file.key} off ${doc.name}.`);
+      }
+      const folder = needFolder(s);
+      const given = text(a.filename, "filename");
+      const path = folder.pathFor(given, [extensionOf(given)], "file");
+      const bytes = folder.read(path);
+      const name = safeFileName(path.split(/[\\/]/).pop() ?? given);
+      const description = typeof a.description === "string" ? a.description.trim().slice(0, 300) : "";
+      await change(s, (b) => addAttachment(b, { name, bytes, description }), `attached ${name}`);
+      return say(`Attached ${name} (${sizeLabel(bytes.length)}) to ${doc.name}. It's carried inside the PDF; readers list it under attachments (JuraPDF's Files tab).`);
     },
   },
   {

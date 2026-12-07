@@ -941,6 +941,10 @@ body.resizing-side {
 .side-tab {
   flex: 1 1 auto;
   min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 6px 2px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3518,4 +3522,97 @@ textarea.form-box {
   background: rgba(209, 55, 58, 0.12);
   border-color: #d1373a;
   color: #d1373a;
+}
+
+/* The Files tab: files attached to the PDF. */
+.files-pane {
+  min-height: 100%;
+}
+
+.files-pane.drop-here {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+  background: var(--accent-soft);
+}
+
+.files-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.files-head .text-button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.files-list {
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.files-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-size: 12.5px;
+}
+
+.file-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+
+.file-facts .note-by {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.side-tab-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.side-tab svg {
+  flex: none;
+}
+
+.side-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A narrow panel: only the open tab says its name; the others are pictures (with their names on hover). */
+.side-panel {
+  container: side / inline-size;
+}
+
+@container side (max-width: 360px) {
+  .side-tab:not(.active) .side-tab-label {
+    display: none;
+  }
+
+  .side-tab:not(.active) {
+    flex: 0 0 28px;
+  }
 }

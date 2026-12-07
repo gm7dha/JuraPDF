@@ -170,5 +170,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   JuraPDF's form boxes (`formBoxesIn`, src/model/formBoxes.ts) with tick boxes; `changedBoxes` works out line up / same
   size / space out / required / letter size / delete by the first ticked on each page, and `changeItems`
   (src/pdf/additions.ts) writes them all in one version.
+- **v0.40 (done)** — **attached files**: `src/pdf/attachments.ts` reads the catalog's /Names /EmbeddedFiles tree (Kids followed),
+  unpacks a file (`attachmentBytes`), and writes the tree afresh as one sorted /Names list (`addAttachment` replaces one of
+  the same name; `removeAttachment`); the side panel's Files tab (`AttachmentsList.tsx`, `attachmentActions.ts`, drop files
+  on it to attach). Files are only saved out, never opened. Claude's attached_files and attach_file.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

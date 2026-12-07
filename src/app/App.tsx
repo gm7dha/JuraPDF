@@ -180,9 +180,12 @@ function useDropToOpen(): boolean {
     };
     const drop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
+      // Already taken (files dropped on the Files tab are attached to the PDF).
+      const taken = e.defaultPrevented;
       e.preventDefault();
       depth = 0;
       setOver(false);
+      if (taken) return;
       const file = e.dataTransfer?.files[0];
       if (file) void openFile(file);
     };
