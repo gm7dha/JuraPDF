@@ -6,10 +6,11 @@
  */
 import { PDFDocument, PDFHexString, PDFName, PDFString, beginMarkedContent, degrees, endMarkedContent, rgb } from "pdf-lib";
 
-import { cleanHeaders, hasWords, headerPages, linesFor, type HeaderSettings } from "../model/headers";
-import { hexToRgb, shownSize, toPageSpace } from "../model/watermark";
+import { cleanHeaders, hasWords, headerPages, linesFor, SLOTS, type HeaderSettings } from "../model/headers";
+import { fontLabel, hexToRgb, shownSize, toPageSpace } from "../model/watermark";
+import { embedFontChoice, lettersMissing } from "./packFonts";
 import { removeMarked } from "./items";
-import { arrange, existingContents, FONTS, frameOf, loadForEditing, peekForReading, saveEdited } from "./watermark";
+import { arrange, existingContents, frameOf, loadForEditing, peekForReading, saveEdited } from "./watermark";
 
 export class HeaderProblem extends Error {}
 
@@ -40,7 +41,9 @@ async function write(doc: PDFDocument, s: HeaderSettings, fileName: string, date
   if (!hasWords(s)) throw new HeaderProblem("Type the words for at least one spot first (for page numbers, {page}).");
   const chosen = headerPages(s, doc.getPageCount());
   if ("error" in chosen) throw new HeaderProblem(chosen.error);
-  const font = await doc.embedFont(FONTS[s.font]);
+  const font = await embedFontChoice(doc, s.font);
+  const bad = lettersMissing(font, SLOTS.map((k) => s.text[k]).join(""));
+  if (bad) throw new HeaderProblem(`These letters can't be written in ${fontLabel(s.font)}: ${bad}. Try another font (the font pack's Lato has the most).`);
   const [r, g, b] = hexToRgb(s.colour);
   const ascent = font.heightAtSize(s.size, { descender: false });
   const file = fileName.replace(/\.pdf$/i, "");

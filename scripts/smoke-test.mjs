@@ -1516,6 +1516,39 @@ await step("a phone photo stays the right way up once added", async () => {
   await page.keyboard.press("Control+z");
 });
 
+await step("words in a font from the font pack land where they were typed", async () => {
+  await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    s.openDialog(null);
+    s.goToPage(0);
+  });
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Add words" }).click();
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  await page.mouse.click(p1.x + p1.width * 0.3, p1.y + p1.height * 0.3);
+  const box = page.getByRole("textbox", { name: "Words to add" });
+  await box.waitFor();
+  await page.keyboard.type("Font pack Łódź");
+  await page.getByRole("combobox", { name: "Font" }).selectOption("pack:Lato-Bold");
+  await page.waitForFunction(() => document.fonts.check('16px "JuraPDF Lato Bold"'), null, { timeout: 10_000 });
+  await page.waitForTimeout(200);
+  const typed = await box.boundingBox();
+  const size = await page.evaluate(() => window.jurapdfStore.getState().shownZoom * (96 / 72) * window.jurapdfStore.getState().draft.size);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label?.includes("Font pack"), null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('.page[data-page="1"] .textLayer')?.textContent?.includes("Font pack Łódź"), null, { timeout: 15_000 });
+  const span = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.page[data-page="1"] .textLayer span')].find((s) => s.textContent.includes("Font pack"));
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, height: r.height };
+  });
+  const lineMiddle = typed.y + (size * 1.2) / 2;
+  const spanMiddle = span.top + span.height / 2;
+  expect(Math.abs(spanMiddle - lineMiddle) < size * 0.35, `the words sit on the line they were typed on: ${spanMiddle.toFixed(1)} vs ${lineMiddle.toFixed(1)}`);
+  expect(Math.abs(span.left - typed.x) < size, `and start where they were typed: ${span.left.toFixed(1)} vs ${typed.x.toFixed(1)}`);
+  await page.keyboard.press("Control+z");
+});
+
 await step("recent PDFs open again where you left off, changes and all", async () => {
   const before = await page.evaluate(() => {
     const s = window.jurapdfStore.getState();

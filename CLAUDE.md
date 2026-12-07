@@ -12,7 +12,8 @@
 - Stack: TypeScript (strict, no unused locals or parameters), React 18, Vite 5, Zustand 5. PDFs are read and drawn by
   `pdfjs-dist` (pinned; `src/pdf/pdfjs.ts` is the only file that talks to it). Writing PDFs (watermarks and every edit
   after) uses `pdf-lib` (MIT, pinned), only in `src/pdf/`. Reading words in pictures uses `tesseract.js` 5.1.1 with
-  `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. No other runtime
+  `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. Pack fonts are
+  written with `@pdf-lib/fontkit` (MIT, pinned; Kevin asked for font packs), only in `src/pdf/packFonts.ts`. No other runtime
   dependencies, no CDNs: everything works offline.
 - pdf.js's character maps and standard fonts are served from `node_modules` in dev and copied to `dist/pdfjs/` by the
   plugin in `vite.config.ts`. The worker comes from `virtual:pdfjs-worker-url` (`pdfjsWorker` in vite.config.ts): pdf.js's
@@ -149,6 +150,12 @@
   `keepRecentUpToDate` (main.tsx) notes the open PDF's bytes after each change and its page as reading settles; the start
   screen's `RecentList` opens one with `openRecent` (unsaved → `savedBytes: null`, then `goToPage`). Settings: localStorage
   `jurapdf.recent` "off" stops it and forgets them.
+- Font pack (v0.26, `public/fonts/<folder>/` TTFs + OFL.txt; `src/model/fontPack.ts` pure: `PACK` (family, folder, file, group,
+  styles, hhea `ascent`/`descent`), `PACK_FONTS`, ids "pack:Lato-Bold"): `FontChoice` = `StandardFont` | `PackId` (`isFontChoice`,
+  `fontLabel` in watermark.ts; `baselineOf`/`screenFontOf` in additions.ts). `embedFontChoice` / `lettersMissing` (src/pdf/packFonts.ts,
+  fontkit, subset; `setPackFontSource` for tests) write them; `screenFonts.ts` loads them as FontFaces (overrides = hhea, so
+  `packBaseline` matches); `FontSelect.tsx` is the font list everywhere. Typed signatures (`HANDWRITING`) use pack fonts.
+  Installed apps fetch the whole pack once for offline (main.tsx). Claude's tools still take built-in fonts only.
 - New PDF (v0.24, `NewPdfDialog.tsx`, TopBar "New" and the start screen; `src/model/newPdf.ts` pure: `PAPER_SIZES`, `newPageSize`,
   `pageCount`, `cleanNewPdf` (localStorage `jurapdf.newPdf`, name not kept); `blankPdf` in src/pdf/pages.ts, also used by Claude's
   new_pdf): `startNewPdf` (fileActions.ts) asks before losing unsaved changes, then opens the bytes through `openFile`.

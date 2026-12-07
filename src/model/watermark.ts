@@ -8,9 +8,11 @@
  * space for writing.
  */
 import { parsePageRange } from "./printMark";
+import { isPackId, packFont, type PackId } from "./fontPack";
 
 export type WatermarkKind = "words" | "picture";
-export type FontChoice =
+/** One of the 12 fonts every PDF reader has built in. */
+export type StandardFont =
   | "Helvetica"
   | "HelveticaBold"
   | "HelveticaOblique"
@@ -23,6 +25,8 @@ export type FontChoice =
   | "CourierBold"
   | "CourierOblique"
   | "CourierBoldOblique";
+/** A built-in font, or one from the font pack ("pack:Lato-Bold", see fontPack.ts). */
+export type FontChoice = StandardFont | PackId;
 export type AngleChoice = "diagonal" | "level" | "custom";
 export type Placement = "middle" | "top" | "bottom" | "top-left" | "top-right" | "bottom-left" | "bottom-right" | "repeat";
 export type PageChoice = "all" | "odd" | "even" | "range";
@@ -70,7 +74,7 @@ export const DEFAULT_WATERMARK: WatermarkSettings = {
   range: "",
 };
 
-export const FONT_NAMES: Record<FontChoice, string> = {
+export const FONT_NAMES: Record<StandardFont, string> = {
   Helvetica: "Helvetica (plain)",
   HelveticaBold: "Helvetica bold",
   HelveticaOblique: "Helvetica slanted",
@@ -85,11 +89,23 @@ export const FONT_NAMES: Record<FontChoice, string> = {
   CourierBoldOblique: "Courier bold slanted",
 };
 
+export const STANDARD_FONTS = Object.keys(FONT_NAMES) as StandardFont[];
+
+export const isStandardFont = (v: unknown): v is StandardFont => typeof v === "string" && v in FONT_NAMES;
+
+/** A font choice JuraPDF knows (built in or from the pack). */
+export const isFontChoice = (v: unknown): v is FontChoice => isStandardFont(v) || isPackId(v);
+
+/** A font's name in plain words, for the font lists: "Helvetica bold", "Lato slanted". */
+export function fontLabel(f: FontChoice): string {
+  return isStandardFont(f) ? FONT_NAMES[f] : (packFont(f)?.label ?? f);
+}
+
 /** The built-in font nearest to one described as serif, typewriter or plain, bold and/or slanted. */
-export function nearestFont(family: "sans" | "serif" | "mono", bold: boolean, slanted: boolean): FontChoice {
+export function nearestFont(family: "sans" | "serif" | "mono", bold: boolean, slanted: boolean): StandardFont {
   const base = family === "serif" ? "TimesRoman" : family === "mono" ? "Courier" : "Helvetica";
   const tail = family === "serif" ? (bold ? (slanted ? "BoldItalic" : "Bold") : slanted ? "Italic" : "") : bold ? (slanted ? "BoldOblique" : "Bold") : slanted ? "Oblique" : "";
-  return `${base}${tail}` as FontChoice;
+  return `${base}${tail}` as StandardFont;
 }
 
 export const PLACEMENT_NAMES: Record<Placement, string> = {
@@ -112,7 +128,7 @@ export function cleanSettings(raw: unknown): WatermarkSettings {
   return {
     kind: pick(r.kind, ["words", "picture"], d.kind),
     text: typeof r.text === "string" ? r.text.slice(0, 200) : d.text,
-    font: pick(r.font, Object.keys(FONT_NAMES) as FontChoice[], d.font),
+    font: isFontChoice(r.font) ? r.font : d.font,
     colour: typeof r.colour === "string" && /^#[0-9a-f]{6}$/i.test(r.colour) ? r.colour : d.colour,
     sizeMode: pick(r.sizeMode, ["fit", "set"], d.sizeMode),
     size: num(r.size, 4, 400, d.size),

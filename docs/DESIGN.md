@@ -127,5 +127,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.25 (done)** — **recent PDFs**: the start screen lists recent PDFs (IndexedDB, `src/app/recentFiles.ts`; rules in
   `src/model/recent.ts`), each kept with its bytes as they are now, the page being read and whether it has unsaved
   changes, so closing the tab loses nothing. Settings turns it off or forgets them.
+- **v0.26 (done)** — **font pack**: 16 OFL families from Google Fonts in `public/fonts/` (static TTFs), listed in
+  `src/model/fontPack.ts`; a font choice is a built-in font or "pack:<File>-<Style>". Written with pdf-lib + fontkit,
+  subset; shown while typing via FontFace with the font's hhea heights as overrides (so `packBaseline` is right in every
+  browser). Used by words, watermarks, headers and typed signatures. Claude's tools keep to the built-in fonts for now.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — replying to notes.

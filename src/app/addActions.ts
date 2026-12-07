@@ -4,7 +4,7 @@
  */
 import {
   additionLabel,
-  BASELINE,
+  baselineOf,
   changeLabel,
   DEFAULT_INK,
   DEFAULT_WORDS,
@@ -564,7 +564,7 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
       kind: "words",
       page,
       x: run.x,
-      y: run.baseline - BASELINE[font] * size,
+      y: run.baseline - baselineOf(font) * size,
       text: run.text,
       font,
       size,

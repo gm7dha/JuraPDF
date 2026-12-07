@@ -4,6 +4,8 @@
  * computer to use again.
  */
 
+import { packFont, type PackId } from "./fontPack";
+
 export interface SavedSignature {
   id: string;
   /** A PNG picture with a see-through background, as a data: link. */
@@ -16,12 +18,17 @@ export interface SavedSignature {
 /** How many signatures are kept (the newest first). */
 export const MOST_SAVED = 6;
 
-/** The handwriting-like letters a typed signature can use (whichever the computer has; the browser's "cursive" otherwise). */
-export const HANDWRITING: { name: string; css: string }[] = [
-  { name: "Flowing", css: '"Segoe Script", "Snell Roundhand", "Brush Script MT", "Lucida Handwriting", cursive' },
-  { name: "Neat", css: '"Bradley Hand", "Ink Free", "Segoe Print", "Comic Sans MS", cursive' },
-  { name: "Formal", css: '"Apple Chancery", "Palace Script MT", "Monotype Corsiva", "URW Chancery L", cursive' },
-];
+/** The handwriting a typed signature can be written in: fonts from the font pack, so it looks the same on every computer. */
+export const HANDWRITING: { name: string; font: PackId; css: string }[] = (
+  [
+    ["Flowing", "pack:GreatVibes-Regular"],
+    ["Brush", "pack:AlexBrush-Regular"],
+    ["Fine", "pack:Sacramento-Regular"],
+    ["Bold", "pack:Pacifico-Regular"],
+    ["Neat", "pack:Kalam-Regular"],
+    ["Casual", "pack:IndieFlower-Regular"],
+  ] as const
+).map(([name, font]) => ({ name, font, css: `"${packFont(font)?.cssName ?? ""}", cursive` }));
 
 /** The smallest box holding every pixel with any ink (alpha above `min`), or null for an empty drawing. */
 export function inkBounds(rgba: Uint8ClampedArray, width: number, height: number, min = 8): { x: number; y: number; width: number; height: number } | null {

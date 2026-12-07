@@ -5,6 +5,21 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.26 — Font pack
+- 16 free fonts now come with JuraPDF, 35 styles in all: everyday ones (Lato, Atkinson Hyperlegible, Comic Neue), a
+  book font (Crimson Text), a nicer typewriter (Courier Prime), six handwriting fonts (Kalam, Indie Flower, Great
+  Vibes, Sacramento, Alex Brush, Pacifico) and five for headings (Bebas Neue, Anton, Archivo Black, Abril Fatface,
+  Lobster).
+- Pick them wherever you choose letters: adding words, watermarks, and headers and footers. The words show in the
+  real font as you type, and land on the page exactly where you typed them.
+- The new fonts are carried inside the PDF (just the letters used, so files stay small), so it looks the same in
+  any PDF reader on any computer.
+- Lato has many more letters than the built-in fonts, such as Polish, Czech, Greek and Russian. If a font hasn't got a
+  letter you typed, JuraPDF says which one, and suggests one that has.
+- Typed signatures now use six handwriting styles from the pack, so they look the same on every computer.
+- The fonts are free to use and share (SIL Open Font License). They're loaded the first time you use one; once
+  JuraPDF is installed as an app, they're all kept on your computer to work offline.
+
 ## v0.25 — Recent PDFs
 - The start screen now lists the PDFs you've opened lately. One click opens one again, at the page you were
   reading.

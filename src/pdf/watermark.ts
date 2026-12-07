@@ -13,12 +13,14 @@ import {
   shownSize,
   stampsFor,
   startCorner,
+  fontLabel,
   toPageSpace,
-  type FontChoice,
+  type StandardFont,
   type PageFrame,
   type WatermarkSettings,
 } from "../model/watermark";
 import { drawPicture, embedPicture, type Embedded } from "./embedPicture";
+import { embedFontChoice, lettersMissing } from "./packFonts";
 
 /** A picture for a picture watermark. */
 export interface WatermarkPicture {
@@ -37,7 +39,7 @@ export class LockedPdf extends Error {
 /** Something about the choices stops the watermark being made; the message says what. */
 export class WatermarkProblem extends Error {}
 
-export const FONTS: Record<FontChoice, StandardFonts> = {
+export const FONTS: Record<StandardFont, StandardFonts> = {
   Helvetica: StandardFonts.Helvetica,
   HelveticaBold: StandardFonts.HelveticaBold,
   TimesRoman: StandardFonts.TimesRoman,
@@ -185,12 +187,9 @@ async function prepare(doc: PDFDocument, s: WatermarkSettings, picture?: Waterma
   }
   const text = s.text.trim();
   if (!text) throw new WatermarkProblem("Type the words for the watermark first.");
-  const font = await doc.embedFont(FONTS[s.font]);
-  try {
-    font.encodeText(text);
-  } catch {
-    throw new WatermarkProblem("Some of those letters can't be written with the built-in fonts (they cover English and most European letters). Try other words.");
-  }
+  const font = await embedFontChoice(doc, s.font);
+  const bad = lettersMissing(font, text);
+  if (bad) throw new WatermarkProblem(`These letters can't be written in ${fontLabel(s.font)}: ${bad}. Try another font (the font pack's Lato has the most), or other words.`);
   return { font };
 }
 

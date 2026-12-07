@@ -4,11 +4,12 @@ import { PDFDocument } from "pdf-lib";
 
 import { DEFAULT_HEADERS, FIELDS, SLOT_NAMES, SLOTS, cleanHeaders, dateText, hasWords, headerPages, headersLabel, type HeaderSettings, type Slot } from "../model/headers";
 import { useStore } from "../model/store";
-import { FONT_NAMES, type FontChoice } from "../model/watermark";
+import type { FontChoice } from "../model/watermark";
 import { HeaderProblem, addHeaders, headersIn, previewHeaders, removeHeaders } from "../pdf/headers";
 import { drawPage, loadPdf } from "../pdf/pdfjs";
 import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
+import { FontSelect } from "./FontSelect";
 import { Modal } from "./Modal";
 
 /** The last choices are remembered on this computer. */
@@ -196,13 +197,7 @@ export function HeadersDialog() {
           <div className="field-row">
             <label className="field">
               <span>Letters</span>
-              <select value={s.font} onChange={(e) => set({ font: e.target.value as FontChoice })} aria-label="Letters">
-                {Object.entries(FONT_NAMES).map(([k, name]) => (
-                  <option key={k} value={k}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              <FontSelect label="Letters" value={s.font} onChange={(f) => set({ font: f as FontChoice })} />
             </label>
             <label className="field">
               <span>Size</span>
