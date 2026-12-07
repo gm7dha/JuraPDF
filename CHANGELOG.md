@@ -5,6 +5,16 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.46 — Measure
+- New in the More list: **Measure** (or press M). Click two points on a page to measure the distance between them,
+  click along a route for a **Path**, or round a shape for its **Area** (double-click or Enter to finish). Like
+  Acrobat's Measure tool.
+- Set the drawing's scale (1:1, 1:50, 1:100 and so on, or your own, such as 1 in = 10 ft) and the unit to measure
+  in (mm, cm, m, in or ft). Both are remembered.
+- Hold Shift to keep a line straight across, up and down, or at 15° steps. Backspace takes back the last point.
+- **Add to page** draws the measurement onto the page in red, with its size written beside it. It can be moved or
+  changed later like anything else you add.
+
 ## v0.45.2 — Fits smaller windows
 - On a narrow window or a tablet, the bar under the top bar now goes onto two rows, so the **Pages** and **More** lists
   are always in reach (before, they were pushed off the right-hand edge). On a phone-sized window the top bar does

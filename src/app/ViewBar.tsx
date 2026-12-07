@@ -11,6 +11,7 @@ import { SHAPE_NAMES, type ShapeKind } from "../model/additions";
 import { cancelAdding, startChanging, startField, startInk, startPicture, startShape, startWords } from "./addActions";
 import { Icons } from "./icons";
 import { ToolMenu } from "./ToolMenu";
+import { startMeasuring } from "./measureActions";
 import { startFullScreen } from "./fullScreen";
 import { canReadAloud, startReadingAloud, stopReadingAloud } from "./readAloud";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
@@ -50,6 +51,7 @@ export function ViewBar() {
   const marking = useStore((s) => s.placing?.kind === "redact");
   const comparing = useStore((s) => !!s.compare);
   const trimming = useStore((s) => s.placing?.kind === "trim");
+  const measuringNow = useStore((s) => s.placing?.kind === "measure");
   const linking = useStore((s) => s.placing?.kind === "link");
   const aloud = useStore((s) => !!s.aloud);
   const noting = useStore((s) => s.placing?.kind === "note");
@@ -374,7 +376,7 @@ export function ViewBar() {
       <ToolMenu
         label="More"
         icon={<Icons.Form size={16} />}
-        active={fielding || marking || comparing || linking || reading !== null}
+        active={fielding || marking || comparing || linking || measuringNow || reading !== null}
         title="Form boxes, headers and page numbers, black out, make smaller, compare and more"
         items={[
           {
@@ -432,6 +434,7 @@ export function ViewBar() {
             title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
           },
           { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
+          { label: "Measure", icon: <Icons.Ruler size={16} />, run: () => startMeasuring(), active: measuringNow, key: "M", title: "Measure distances, paths and areas on a drawing, at its scale (1:50 and so on)" },
           { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
           { label: "Remove hidden information", icon: <Icons.Eraser size={16} />, run: () => s().openDialog("sanitize"), title: "Before sending the PDF to someone: take out details, notes, attached files, form answers, scripts or bookmarks" },
           { label: "Make smaller", icon: <Icons.Squeeze size={16} />, run: () => s().openDialog("compress"), title: "Make smaller: shrink the PDF's big pictures and tidy it, for email or the web" },

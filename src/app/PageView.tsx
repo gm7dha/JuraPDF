@@ -25,6 +25,8 @@ import { NotesLayer } from "./NotesLayer";
 import { finishNote, placeNote } from "./noteActions";
 import { endMarkDrag, markDragTo, startMarkAt } from "./redactActions";
 import { TrimLayer } from "./TrimBar";
+import { MeasureLayer } from "./MeasureBar";
+import { finishMeasure, measureClick, measureHover } from "./measureActions";
 import { LinkDraftLayer } from "./LinkBar";
 import { endLinkDrag, linkDragTo, startLinkAt } from "./linkActions";
 import { endTrimDrag, startTrimAt, trimDragTo } from "./trimActions";
@@ -386,6 +388,11 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       onPointerMove={(e) => {
         // Things JuraPDF added show a hand: a click picks them to change.
         const s = useStore.getState();
+        if (s.placing?.kind === "measure") {
+          const box = e.currentTarget.getBoundingClientRect();
+          measureHover(index, (e.clientX - box.left) / cssScale, (e.clientY - box.top) / cssScale, e.shiftKey);
+          return;
+        }
         if (s.placing || s.draft || e.buttons || !s.pdf) return;
         if ((e.target as Element).closest(".form-box")) {
           e.currentTarget.classList.remove("over-kept");
@@ -412,6 +419,10 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
           placeNote(index, x, y);
           return;
         }
+        if (s.placing?.kind === "measure") {
+          measureClick(index, x, y, e.shiftKey);
+          return;
+        }
         if (s.placing) {
           placeAt(index, x, y);
           return;
@@ -428,6 +439,9 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
         if (window.getSelection()?.isCollapsed === false) return;
         void clickPage(index, x, y);
       }}
+      onDoubleClick={() => {
+        if (useStore.getState().placing?.kind === "measure") finishMeasure();
+      }}
       data-page={index + 1}
       style={{ top: box.top, width: box.width, height: box.height, left: `calc(50% - ${box.width / 2 - (box.shift ?? 0)}px)`, ["--scale-factor" as string]: cssScale }}
     >
@@ -439,6 +453,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       {near && <CompareLayer index={index} scale={cssScale} />}
       <MarksLayer index={index} scale={cssScale} />
       <TrimLayer index={index} scale={cssScale} />
+      <MeasureLayer index={index} scale={cssScale} />
       <LinkDraftLayer index={index} scale={cssScale} />
       {near && <NotesLayer index={index} scale={cssScale} />}
       <DraftBox index={index} scale={cssScale} />
