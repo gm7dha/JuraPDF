@@ -13,7 +13,8 @@
   `pdfjs-dist` (pinned; `src/pdf/pdfjs.ts` is the only file that talks to it). Writing PDFs (watermarks and every edit
   after) uses `pdf-lib` (MIT, pinned), only in `src/pdf/`. Reading words in pictures uses `tesseract.js` 5.1.1 with
   `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. Pack fonts are
-  written with `@pdf-lib/fontkit` (MIT, pinned; Kevin asked for font packs), only in `src/pdf/packFonts.ts`. No other runtime
+  written with `@pdf-lib/fontkit` (MIT, pinned; Kevin asked for font packs), only in `src/pdf/packFonts.ts`, imported on first use
+  (v0.34.1: it was over a third of the first download; `warmFontkit` fetches it for installed apps). No other runtime
   dependencies, no CDNs: everything works offline.
 - pdf.js's character maps and standard fonts are served from `node_modules` in dev and copied to `dist/pdfjs/` by the
   plugin in `vite.config.ts`. The worker comes from `virtual:pdfjs-worker-url` (`pdfjsWorker` in vite.config.ts): pdf.js's

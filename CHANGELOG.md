@@ -5,6 +5,11 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.34.1 — Quicker to start
+- JuraPDF's first download is 40% smaller (about 460 KB instead of 790 KB), so it opens quicker, especially on a
+  slow connection. The part that writes font-pack fonts is now only fetched the first time you use one (installed
+  apps still fetch it in the background, so everything works offline).
+
 ## v0.34 — PDF details
 - **PDF details** (in the More list): change the PDF's title, author, subject and keywords, the details other readers
   show under Properties or Info (and use as the window's name instead of the file's name). It also shows facts about
