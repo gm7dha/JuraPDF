@@ -1348,7 +1348,7 @@ span.bookmark-fold {
   flex-direction: column;
   gap: 18px;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   padding: 24px;
   background: var(--desk);
   overflow: auto;
