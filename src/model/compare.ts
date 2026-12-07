@@ -41,8 +41,15 @@ export interface Change {
   nearIsAfter: boolean;
 }
 
-/** Too many differences to work out quickly: the files are too unlike to compare word by word. */
-export const MOST_DIFFERENCES = 2500;
+/**
+ * At most this many differences are worked out exactly (Myers) in one stretch
+ * of words between matching landmarks; a stretch that differs more is shown
+ * as one change (its old words out, its new words in).
+ */
+export const MOST_DIFFERENCES = 1500;
+
+/** Stretches with more words than this (both files together) are first split at landmarks before comparing exactly. */
+const EXACT_UP_TO = 6000;
 
 /** The words on a page, from pdf.js's bits of words in order (line ends count as a space). A word may run across bits. */
 export function wordsIn(bits: readonly { str: string; hasEOL?: boolean }[], page: number): WordAt[] {
@@ -84,26 +91,149 @@ export function wordsIn(bits: readonly { str: string; hasEOL?: boolean }[], page
 export type Step = { op: "same"; a: number; b: number } | { op: "out"; a: number } | { op: "in"; b: number };
 
 /**
- * The fewest steps turning `a` into `b` (Myers' way, with the start and end
- * they share taken off first). Null when there are more than `most` words
- * different.
+ * Steps turning `a` into `b`, always found, even for very long lists. Short
+ * stretches get the fewest steps (Myers' way). Long ones are first split at
+ * landmarks: words (or, failing that, runs of 3 or 8 words) found exactly once
+ * in each list, in the same order (patience comparing), and each stretch in
+ * between is compared on its own. A stretch with more than `most` differences
+ * (and no landmarks left) is taken out and put in whole.
  */
-export function compareLists(a: readonly string[], b: readonly string[], most = MOST_DIFFERENCES): Step[] | null {
-  let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
-  let endA = a.length;
-  let endB = b.length;
-  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+export function compareLists(a: readonly string[], b: readonly string[], most = MOST_DIFFERENCES): Step[] {
+  const steps: Step[] = [];
+  compareStretch(a, b, 0, a.length, 0, b.length, most, steps, 0);
+  return steps;
+}
+
+function compareStretch(a: readonly string[], b: readonly string[], a0: number, a1: number, b0: number, b1: number, most: number, steps: Step[], depth: number): void {
+  // The start and end they share first.
+  while (a0 < a1 && b0 < b1 && a[a0] === b[b0]) steps.push({ op: "same", a: a0++, b: b0++ });
+  let endA = a1;
+  let endB = b1;
+  while (endA > a0 && endB > b0 && a[endA - 1] === b[endB - 1]) {
     endA--;
     endB--;
   }
-  const middle = middleSteps(a, b, start, endA, start, endB, most);
-  if (!middle) return null;
-  const steps: Step[] = [];
-  for (let i = 0; i < start; i++) steps.push({ op: "same", a: i, b: i });
-  steps.push(...middle);
-  for (let i = 0; endA + i < a.length; i++) steps.push({ op: "same", a: endA + i, b: endB + i });
-  return steps;
+  const n = endA - a0;
+  const m = endB - b0;
+  let middle: Step[] | null = null;
+  if (!n || !m || n + m <= EXACT_UP_TO) middle = middleSteps(a, b, a0, endA, b0, endB, Math.min(most, n + m));
+  if (middle) steps.push(...middle);
+  else {
+    const marks = depth < 40 ? landmarks(a, b, a0, endA, b0, endB) : [];
+    if (marks.length) {
+      let x = a0;
+      let y = b0;
+      for (const [ma, mb, len] of marks) {
+        compareStretch(a, b, x, ma, y, mb, most, steps, depth + 1);
+        for (let i = 0; i < len; i++) steps.push({ op: "same", a: ma + i, b: mb + i });
+        x = ma + len;
+        y = mb + len;
+      }
+      compareStretch(a, b, x, endA, y, endB, most, steps, depth + 1);
+    } else if (n + m <= EXACT_UP_TO) {
+      // Too unlike to line up: all of this stretch out, then all of it in.
+      for (let i = a0; i < endA; i++) steps.push({ op: "out", a: i });
+      for (let i = b0; i < endB; i++) steps.push({ op: "in", b: i });
+    } else inWindows(a, b, a0, endA, b0, endB, most, steps);
+  }
+  for (let i = 0; endA + i < a1; i++) steps.push({ op: "same", a: endA + i, b: endB + i });
+}
+
+/**
+ * A long stretch with no landmarks (words repeated over and over): compared a
+ * window at a time from the start, keeping the steps for the first half of
+ * each window (where the window's end can't have misled them).
+ */
+function inWindows(a: readonly string[], b: readonly string[], a0: number, a1: number, b0: number, b1: number, most: number, steps: Step[]): void {
+  const size = EXACT_UP_TO / 2;
+  let x = a0;
+  let y = b0;
+  while (a1 - x + (b1 - y) > EXACT_UP_TO) {
+    const wa = Math.min(a1, x + size);
+    const wb = Math.min(b1, y + size);
+    const got = middleSteps(a, b, x, wa, y, wb, most);
+    // Keep steps up to the last word both share in the first half.
+    let keep = 0;
+    if (got) got.forEach((s, i) => s.op === "same" && s.a < x + size / 2 && s.b < y + size / 2 && (keep = i + 1));
+    if (got && keep) {
+      for (const s of got.slice(0, keep)) steps.push(s);
+      const last = got[keep - 1] as { a: number; b: number };
+      x = last.a + 1;
+      y = last.b + 1;
+    } else {
+      const ea = Math.min(a1, x + size / 2);
+      const eb = Math.min(b1, y + size / 2);
+      while (x < ea) steps.push({ op: "out", a: x++ });
+      while (y < eb) steps.push({ op: "in", b: y++ });
+    }
+  }
+  const rest = middleSteps(a, b, x, a1, y, b1, most);
+  if (rest) steps.push(...rest);
+  else {
+    while (x < a1) steps.push({ op: "out", a: x++ });
+    while (y < b1) steps.push({ op: "in", b: y++ });
+  }
+}
+
+/**
+ * Landmarks in a stretch: [where in a, where in b, how many words], in order
+ * in both lists and not overlapping. Runs of 1, then 3, then 8 words found
+ * exactly once in each list's stretch; the longest set in order is kept.
+ */
+function landmarks(a: readonly string[], b: readonly string[], a0: number, a1: number, b0: number, b1: number): [number, number, number][] {
+  for (const len of [1, 3, 8]) {
+    const run = (list: readonly string[], i: number) => (len === 1 ? list[i] : list.slice(i, i + len).join("\u0000"));
+    // Each run's place in a (-1 once seen twice), then in b.
+    const inA = new Map<string, number>();
+    for (let i = a0; i + len <= a1; i++) {
+      const r = run(a, i);
+      inA.set(r, inA.has(r) ? -1 : i);
+    }
+    const inB = new Map<string, number>();
+    for (let j = b0; j + len <= b1; j++) {
+      const r = run(b, j);
+      if (inA.has(r) && inA.get(r)! >= 0) inB.set(r, inB.has(r) ? -1 : j);
+    }
+    // Pairs in b's order; keep the longest run of them also in a's order.
+    const pairs: [number, number][] = [];
+    for (const [r, j] of inB) if (j >= 0) pairs.push([inA.get(r)!, j]);
+    if (!pairs.length) continue;
+    pairs.sort((p, q) => p[1] - q[1]);
+    const kept = longestInOrder(pairs.map((p) => p[0])).map((i) => pairs[i]);
+    // Runs longer than one word may overlap: keep those that don't.
+    const marks: [number, number, number][] = [];
+    let x = a0;
+    let y = b0;
+    for (const [i, j] of kept) {
+      if (i < x || j < y) continue;
+      marks.push([i, j, len]);
+      x = i + len;
+      y = j + len;
+    }
+    if (marks.length) return marks;
+  }
+  return [];
+}
+
+/** Which of `values` (by index) make the longest rising run (patience sorting). */
+export function longestInOrder(values: readonly number[]): number[] {
+  // tails[k]: the index ending the best rising run of k + 1 values so far.
+  const tails: number[] = [];
+  const before = new Int32Array(values.length).fill(-1);
+  values.forEach((v, i) => {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (values[tails[mid]] < v) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) before[i] = tails[lo - 1];
+    tails[lo] = i;
+  });
+  const out: number[] = [];
+  for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = before[i]) out.push(i);
+  return out.reverse();
 }
 
 function middleSteps(a: readonly string[], b: readonly string[], a0: number, a1: number, b0: number, b1: number, most: number): Step[] | null {
@@ -175,16 +305,14 @@ function middleSteps(a: readonly string[], b: readonly string[], a0: number, a1:
 }
 
 /**
- * The changes from the other file's words to this file's, in reading order;
- * null when the files are too unlike to compare word by word.
+ * The changes from the other file's words to this file's, in reading order.
  */
-export function changesBetween(other: readonly WordAt[], mine: readonly WordAt[], most = MOST_DIFFERENCES): Change[] | null {
+export function changesBetween(other: readonly WordAt[], mine: readonly WordAt[], most = MOST_DIFFERENCES): Change[] {
   const steps = compareLists(
     other.map((w) => w.key),
     mine.map((w) => w.key),
     most,
   );
-  if (!steps) return null;
   const changes: Change[] = [];
   let outs: WordAt[] = [];
   let ins: WordAt[] = [];

@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.23.1 — Compare big PDFs
+- Comparing two long PDFs no longer stops with "too different to compare word by word". JuraPDF now first finds
+  words and phrases that appear just once in each file and uses them as signposts to line the two files up, then
+  compares the bits in between word by word. Files of thousands of pages compare in a second or two.
+- Where a whole stretch really is different, it shows as one change instead of stopping the comparison.
+- While a long comparison is being worked out, the Changes tab says "Comparing the words…".
+
 ## v0.23 — Photos stay the right way up
 - Photos from a phone no longer turn on their side once you press Done. Phones save many photos sideways with a note
   saying which way up they go; JuraPDF now follows that note when it puts the photo into the PDF, so it stays just as
