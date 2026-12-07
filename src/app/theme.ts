@@ -50,3 +50,29 @@ export function initTheme(): void {
     if (themeChoice() === "system") apply();
   });
 }
+
+// Night reading: the pages shown dark with light words (only on screen; printing and saving are untouched).
+const NIGHT_KEY = "jurapdf.nightPages";
+
+export function nightPages(): boolean {
+  try {
+    return localStorage.getItem(NIGHT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setNightPages(on: boolean): void {
+  try {
+    localStorage.setItem(NIGHT_KEY, on ? "1" : "0");
+  } catch {
+    // Not kept for next time; still applied now.
+  }
+  if (on) document.documentElement.dataset.nightPages = "";
+  else delete document.documentElement.dataset.nightPages;
+}
+
+/** Apply the saved night-reading choice (at the start). */
+export function initNightPages(): void {
+  if (nightPages()) document.documentElement.dataset.nightPages = "";
+}

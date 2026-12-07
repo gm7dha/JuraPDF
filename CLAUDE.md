@@ -145,6 +145,11 @@
   picture (`src/pdf/pictures.ts`: `parseContent` (src/model/contentStream.ts) walks the page's instructions tracking q/Q/cm to find
   each image `Do`; `changePicture` replaces just that command with `q M cm /Name Do Q` (`moveMatrix`/`placeMatrix` in
   src/model/pictures.ts) or nothing; draft kind "existing" with a canvas-cropped preview). Pictures inside forms aren't found.
+- Reading comfort (v0.28): `sideBySide` in the store (localStorage `jurapdf.sideBySide`, not with `onePage`): `layoutPages(sizes, zoom, true)`
+  pairs pages (1–2, 3–4) with `PageBox.shift` from the middle, `resolveZoom(…, true)` fits a pair. `fullScreen` in the store +
+  `src/app/fullScreen.ts` (requestFullscreen, bars hidden by `.app.full-screen`, one page at a time, put back on leaving; Ctrl+L,
+  Space flips; `FullScreenBar` in App.tsx). Night pages: `setNightPages` (theme.ts, localStorage `jurapdf.nightPages`,
+  `data-night-pages` on the root) inverts only page canvases.
 - Recent PDFs (v0.25, `src/app/recentFiles.ts`, IndexedDB "jurapdf": stores `recent` (`RecentPdf`, key = lower-case file name)
   and `recentBytes`; `src/model/recent.ts` pure: `withRecent` keeps `MOST_RECENT` 12 under `MOST_RECENT_BYTES`, `whenLabel`):
   `keepRecentUpToDate` (main.tsx) notes the open PDF's bytes after each change and its page as reading settles; the start

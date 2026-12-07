@@ -30,6 +30,7 @@ import { closeSearch, openSearch, step } from "./searchActions";
 import { stepChange } from "./compareActions";
 import { SidePanel } from "./SidePanel";
 import { TopBar } from "./TopBar";
+import { stopFullScreen, toggleFullScreen } from "./fullScreen";
 import { forgetRecent, openRecent, useRecent } from "./recentFiles";
 import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
@@ -40,12 +41,13 @@ export function App() {
   const pane = useStore((s) => s.sidePane);
   const sideWidth = useStore((s) => s.sideWidth[s.sidePane]);
   const dialog = useStore((s) => s.dialog);
+  const fullScreen = useStore((s) => s.fullScreen && !!s.pdf);
   const dropping = useDropToOpen();
   useShortcuts();
   useWarnBeforeLeaving();
 
   return (
-    <div className="app">
+    <div className={`app${fullScreen ? " full-screen" : ""}`}>
       <TopBar />
       <ViewBar />
       {pdf ? (
@@ -56,6 +58,7 @@ export function App() {
           <PickedWordsBar />
           <RedactBar />
           <TrimBar />
+          {fullScreen && <FullScreenBar />}
         </main>
       ) : (
         <Welcome />
@@ -330,6 +333,21 @@ function useShortcuts() {
         return;
       }
       if (!s.pdf) return;
+      if (mod && key === "l") {
+        e.preventDefault();
+        toggleFullScreen();
+        return;
+      }
+      if (s.fullScreen && e.key === " ") {
+        e.preventDefault();
+        s.goToPage(s.currentPage + (e.shiftKey ? -1 : 1));
+        return;
+      }
+      if (s.fullScreen && e.key === "Escape" && !s.placing && !s.draft) {
+        e.preventDefault();
+        stopFullScreen();
+        return;
+      }
       const last = s.pdf.sizes.length - 1;
       if ((e.key === "Delete" || e.key === "Backspace") && s.selected.length) void deleteChosen();
       else if (e.key === "Escape" && (s.placing || s.draft)) cancelAdding();
@@ -352,6 +370,43 @@ function useShortcuts() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+}
+
+/** Reading full screen: a small bar at the bottom (it fades until the mouse moves) to flip pages and leave. */
+function FullScreenBar() {
+  const current = useStore((s) => s.currentPage);
+  const count = useStore((s) => s.pdf?.sizes.length ?? 0);
+  const [awake, setAwake] = useState(true);
+  useEffect(() => {
+    let timer = setTimeout(() => setAwake(false), 2500);
+    const wake = () => {
+      setAwake(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setAwake(false), 2500);
+    };
+    window.addEventListener("pointermove", wake);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", wake);
+    };
+  }, []);
+  const go = (n: number) => useStore.getState().goToPage(n);
+  return (
+    <div className={`full-screen-bar${awake ? "" : " asleep"}`} role="toolbar" aria-label="Reading full screen">
+      <button type="button" className="icon-button" onClick={() => go(current - 1)} disabled={current <= 0} aria-label="Previous page" title="Previous page (← or Shift+Space)">
+        <Icons.Up />
+      </button>
+      <span className="full-screen-page">
+        {current + 1} of {count}
+      </span>
+      <button type="button" className="icon-button" onClick={() => go(current + 1)} disabled={current >= count - 1} aria-label="Next page" title="Next page (→ or Space)">
+        <Icons.Down />
+      </button>
+      <button type="button" className="text-button compact" onClick={stopFullScreen} title="Leave full screen (Escape)">
+        Leave full screen
+      </button>
+    </div>
+  );
 }
 
 function Toasts() {

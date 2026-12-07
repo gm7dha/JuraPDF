@@ -9,7 +9,7 @@ import { browserKind, installApp, installSteps, isInstalledApp, useCanInstall } 
 import { LiveButton } from "./LiveButton";
 import { Modal } from "./Modal";
 import { detectPlatform, shortcut } from "./platform";
-import { setThemeChoice, themeChoice, type ThemeChoice } from "./theme";
+import { nightPages, setNightPages, setThemeChoice, themeChoice, type ThemeChoice } from "./theme";
 import { versionIsNew } from "./WhatsNewDialog";
 import { forgetAllRecent, recentIsOn, setRecentOn, useRecent } from "./recentFiles";
 
@@ -116,6 +116,7 @@ function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<ThemeChoice>(themeChoice);
   const [keep, setKeep] = useState(recentIsOn);
+  const [night, setNight] = useState(nightPages);
   const recent = useRecent();
   // The menu is placed on the page itself (fixed), so the top bar's edge can't cut it off.
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
@@ -143,7 +144,7 @@ function SettingsMenu() {
         }}
         aria-label="Settings"
         aria-expanded={open}
-        title="Settings: light or dark, recent PDFs"
+        title="Settings: light or dark, night reading, recent PDFs"
       >
         <Icons.Settings />
       </button>
@@ -174,7 +175,18 @@ function SettingsMenu() {
               </button>
             ))}
           </div>
-          <p className="dialog-hint">The pages themselves always show as they'll print.</p>
+          <label className="tick-line" title="Show the pages dark with light words, easier on the eyes at night. Only on screen: printing and saving are just as before.">
+            <input
+              type="checkbox"
+              checked={night}
+              onChange={(e) => {
+                setNightPages(e.target.checked);
+                setNight(e.target.checked);
+              }}
+            />
+            Dark pages for reading at night
+          </label>
+          <p className="dialog-hint">Printing and saving always use the pages' own colours.</p>
           <div className="field-label">Recent PDFs</div>
           <label className="tick-line" title="Keep a copy of the PDFs you open in this browser, so the start screen can open them again where you left off, even with changes you hadn't saved">
             <input
