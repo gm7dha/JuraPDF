@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.42 — Claude changes form boxes
+- JuraPDF for Claude can now change the form boxes JuraPDF added: move or resize one, rename it, change a list's
+  choices, or line several up, make them the same size, space them out evenly, make them required, set their letter
+  size or take them off. Ask Claude something like "line up the boxes down the right side and make them the same width".
+- Claude's "read the form" now says where each of JuraPDF's boxes sits, so it can put things in the right place.
+- Fixed: changing a form box (here or in the "Change form boxes" window) no longer empties what was typed or ticked
+  in it.
+
 ## v0.41 — Organize pages
 - New at the top of the Pages list: **Organize pages**. All the pages fill the window in a grid, big enough to see,
   like Acrobat's Organize Pages. Click to pick (Ctrl or Shift for several), drag to put them in a new order, and use the

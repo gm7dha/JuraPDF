@@ -6,7 +6,7 @@
  */
 import { PDFArray, PDFCheckBox, PDFDict, PDFNumber, type PDFObject, PDFDocument, PDFDropdown, PDFHexString, PDFName, PDFOptionList, PDFRadioGroup, PDFRawStream, PDFSignature, PDFString, PDFTextField, PDFBool, decodePDFRawStream, type PDFField } from "pdf-lib";
 
-import { dateFormatIn, fieldLabel, tabOrder, type Answer, type FormFieldInfo, type TabWay } from "../model/forms";
+import { dateFormatIn, fieldLabel, tabOrder, type Answer, type FormFieldInfo, type FormValue, type TabWay } from "../model/forms";
 import { fromPageSpace, shownSize } from "../model/watermark";
 import { keptOn, setKept } from "./items";
 import { frameOf, loadForEditing, peekForReading, saveEdited } from "./watermark";
@@ -42,6 +42,26 @@ function describe(field: PDFField, pageOf: Map<PDFDict, number>): FormFieldInfo 
   if (field instanceof PDFOptionList) return { name, kind: "list", value: field.getSelected(), options: field.getOptions(), readOnly, required, pages };
   if (field instanceof PDFSignature) return { name, kind: "signature", value: "", readOnly, required, pages };
   return { name, kind: "button", value: "", readOnly, pages };
+}
+
+/**
+ * What's in a box now, to be put back after the box is changed (moved, sized,
+ * renamed…), or null when it's empty or can't be filled in.
+ */
+export function answerIn(doc: PDFDocument, name: string): FormValue | null {
+  const field = doc.getForm().getFieldMaybe(name);
+  if (!field || field instanceof PDFSignature) return null;
+  const { value } = describe(field, new Map());
+  return value === "" || value === false || (Array.isArray(value) && !value.length) ? null : value;
+}
+
+/** Put an answer back into a box (quietly leaving it empty if it no longer fits, e.g. a choice that's gone). */
+export function putBack(doc: PDFDocument, name: string, value: FormValue): void {
+  try {
+    answer(doc, { name, value });
+  } catch {
+    // (The box changed so the old answer can't go in: it's left empty.)
+  }
 }
 
 /** A date box's way of writing dates, from its own instructions (Acrobat's), if it has them. */

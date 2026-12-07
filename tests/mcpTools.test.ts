@@ -216,6 +216,27 @@ describe("reading and changing a PDF", () => {
     expect(await bad(s, "add_form_box", { page: 1, kind: "list", x: 300, y: 300 })).toMatch(/choices/);
     expect(await ok(s, "add_form_box", { page: 1, kind: "signature", x: 300, y: 300, name: "Signed" })).toBe("Added a signature box to page 1.");
     expect(await ok(s, "read_form")).toMatch(/"Signed": signature box on page 1/);
+    // Changing JuraPDF's form boxes.
+    expect(await ok(s, "read_form")).toMatch(/"Work order": text box on page 1, "W245354"; added with JuraPDF, at 100, 100 \(180 × 22\)/);
+    expect(await ok(s, "change_form_boxes", { names: ["Work order", "Agree"], line_up: "right" })).toBe("Changed 1 form box: \"Agree\" is now 14 × 14 points, its top-left corner 266 points from the left and 180 from the top of page 1.");
+    expect(await ok(s, "change_form_boxes", { names: ["work order"], x: 120, width: 200, new_name: "Order number" })).toMatch(/^Changed 1 form box: "Order number" is now 200 × 22 points, its top-left corner 120 points/);
+    const changed = await ok(s, "read_form");
+    expect(changed).toMatch(/"Agree": tick box on page 1, ticked; added with JuraPDF, at 266, 180/);
+    expect(changed).toMatch(/"Order number": text box on page 1, "W245354"; added with JuraPDF, at 120, 100 \(200 × 22\)/);
+    expect(changed).toMatch(/"Shift": set of round buttons on page 1, "Night"; choices "Day", "Night"; added with JuraPDF, at 300, 100 \(14 × 14\) and 340, 100 \(14 × 14\)/);
+    expect(await ok(s, "change_form_boxes", { names: ["Shift"], width: 18 })).toBe("Changed 2 form boxes.");
+    expect(await ok(s, "read_form")).toMatch(/"Shift": set of round buttons on page 1, "Night";.* at 300, 100 \(18 × 18\) and 340, 100 \(18 × 18\)/);
+    expect(await bad(s, "change_form_boxes", { names: ["Shift"], new_name: "Rota" })).toMatch(/round button/);
+    expect(await bad(s, "change_form_boxes", { names: ["Order number", "Signed"], x: 5 })).toMatch(/one box at a time/);
+    expect(await bad(s, "change_form_boxes", { names: ["Tools"], new_name: "Signed" })).toMatch(/already a form box called "Signed"/);
+    expect(await bad(s, "change_form_boxes", { names: ["Nope"], required: true })).toMatch(/These can be changed: /);
+    expect(await bad(s, "change_form_boxes", { names: ["Signed"] })).toMatch(/Say what to change/);
+    expect(await bad(s, "change_form_boxes", { names: ["Signed"], delete: true, required: true })).toMatch(/on its own/);
+    expect(await ok(s, "change_form_boxes", { names: ["Order number"], letter_size: 12, required: true })).toBe("Changed 1 form box: \"Order number\" is now 200 × 22 points, its top-left corner 120 points from the left and 100 from the top of page 1.");
+    expect(await ok(s, "read_form")).toMatch(/"Order number": text box on page 1, "W245354"; must be filled in/);
+    expect(await ok(s, "change_form_boxes", { names: ["Order number"], required: true })).toMatch(/^Nothing needed changing/);
+    expect(await ok(s, "change_form_boxes", { names: ["Signed"], delete: true })).toBe("Took off 1 form box.");
+    expect(await ok(s, "read_form")).not.toMatch(/"Signed"/);
     // Page numbers and headers.
     expect(await ok(s, "add_headers", { bottom_middle: "Page {page} of {pages}" })).toMatch(/^Added page numbers to every page\.$/);
     expect((await words(s))[0]).toContain("Page 1 of");

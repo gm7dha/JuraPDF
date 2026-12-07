@@ -45,6 +45,12 @@ export const LETTER_SIZES = [0, 8, 9, 10, 11, 12, 14, 16, 18];
 /** Can this kind of box have a letter size? */
 export const takesSize = (f: FieldItem) => f.field === "text" || f.field === "date" || f.field === "choice" || f.field === "list";
 
+/** The same box, whatever order its details are in (undefined ones count as left out). */
+export function sameBox(a: FieldItem, b: FieldItem): boolean {
+  const flat = (f: FieldItem) => JSON.stringify(Object.entries(f).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return flat(a) === flat(b);
+}
+
 const byPage = (boxes: readonly FormBoxRef[]) => {
   const m = new Map<number, FormBoxRef[]>();
   for (const b of boxes) m.set(b.page, [...(m.get(b.page) ?? []), b]);
@@ -61,7 +67,7 @@ export function changedBoxes(picked: readonly FormBoxRef[], change: FormBoxChang
     const keep = (v: number) => Math.round(v * 100) / 100;
     const [w, h] = pageSizes[b.page] ?? [Infinity, Infinity];
     const fixed = { ...next, x: keep(Math.min(Math.max(0, next.x), Math.max(0, w - next.width))), y: keep(Math.min(Math.max(0, next.y), Math.max(0, h - next.height))) };
-    if (JSON.stringify(fixed) !== JSON.stringify(b.item)) out.push({ page: b.page, id: b.id, next: fixed });
+    if (!sameBox(fixed, b.item)) out.push({ page: b.page, id: b.id, next: fixed });
   };
   switch (change.kind) {
     case "delete":
