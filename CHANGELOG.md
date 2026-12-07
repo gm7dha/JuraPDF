@@ -5,6 +5,11 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.31 — Claude can use the font pack
+- JuraPDF for Claude now carries the font pack, so you can ask Claude to write words, watermarks, headers and footers
+  in any of its 16 fonts: "sign it in Great Vibes", "a heading in Bebas Neue" and so on.
+- Reinstall JuraPDF for Claude (Help → JuraPDF for Claude) to get it.
+
 ## v0.30 — Tab order for forms
 - For forms: the **More** list has **Tab order: across, then down** and **Tab order: down, then across**. Pick one and
   pressing Tab in the form goes from box to box that way, in JuraPDF and in Acrobat, Preview and other readers too.

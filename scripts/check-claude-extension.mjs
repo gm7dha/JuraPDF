@@ -76,6 +76,7 @@ check(manifest.version === pkg.version, `The manifest's version (${manifest.vers
 check(manifest.author?.name && manifest.description, "The manifest needs an author and a description.");
 check(manifest.server?.type === "node" && existsSync(join(dir, manifest.server.entry_point)), "The server's entry point is missing.");
 check(existsSync(join(dir, manifest.icon)), "The icon is missing.");
+check(existsSync(join(dir, "fonts", "greatvibes", "OFL.txt")), "The font pack (with its licences) is missing.");
 for (const f of ["LICENSE", "THIRD-PARTY-NOTICES.txt"]) check(existsSync(join(dir, f)), `${f} is missing.`);
 check(!manifest.compatibility?.platforms?.includes("linux"), "Claude's desktop app runs on macOS and Windows only.");
 check(manifest.user_config?.pdf_folder?.type === "directory", "The PDF folder setting should be a directory.");
@@ -155,6 +156,7 @@ check(/--- Page 3 ---\nReport page 3/.test(words), `read_words doesn't read page
 // Change it: a watermark, a turn, a move, a blank page, another PDF's pages, a delete.
 await call("add_watermark", { words: "CI DRAFT", colour: "blue", pages: "1-2" });
 await call("add_words", { page: 1, words: "Checked by CI", x: 72, y: 72 });
+await call("add_words", { page: 1, words: "Signed in a pack font", x: 72, y: 120, font: "pack:GreatVibes-Regular", size: 20 });
 await call("add_shape", { page: 1, shape: "highlight", x1: 72, y1: 72, x2: 200, y2: 90 });
 await call("turn_pages", { pages: [2], direction: "right" });
 await call("move_pages", { pages: 3, before: 1 });

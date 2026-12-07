@@ -12,6 +12,7 @@ import { pagesLabel } from "../model/pages";
 import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
 import { parsePageRange } from "../model/printMark";
+import { PACK_FONTS } from "../model/fontPack";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
 import { addBlankPage, blankPdf, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
@@ -42,7 +43,16 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
 - Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
+- Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
+
+/** Every font the tools take: the 14 built into every reader, then the font pack's (carried in the PDF). */
+const FONT_CHOICES = [...Object.keys(FONT_NAMES), ...PACK_FONTS.map((f) => f.id)] as FontChoice[];
+const fontSchema = (fallback: string) => ({
+  type: "string",
+  enum: FONT_CHOICES,
+  description: `${fallback} if left out. The pack: fonts (e.g. pack:Lato-Bold, handwriting pack:GreatVibes-Regular) are carried in the PDF, so they look the same everywhere.`,
+});
 
 const COLOURS: Record<string, string> = { red: "#d1373a", grey: "#808080", gray: "#808080", blue: "#1f5fbf", black: "#000000", green: "#2e8b3a", orange: "#e07b00" };
 const MOST_WORDS = 60_000;
@@ -281,7 +291,7 @@ export const TOOLS: ToolDef[] = [
         bottom_left: { type: "string" },
         bottom_middle: { type: "string" },
         bottom_right: { type: "string" },
-        font: { type: "string", enum: Object.keys(FONT_NAMES), description: "Helvetica if left out." },
+        font: fontSchema("Helvetica"),
         size: { type: "number", description: "Letter size in points (10 if left out)." },
         colour: { type: "string", description: `${Object.keys(COLOURS).filter((c) => c !== "gray").join(", ")} or "#rrggbb" (dark grey if left out).` },
         margin: { type: "number", description: "Points from the page's edges (28, about 1 cm, if left out)." },
@@ -304,7 +314,7 @@ export const TOOLS: ToolDef[] = [
       const settings: HeaderSettings = {
         ...DEFAULT_HEADERS,
         text: t,
-        font: oneOf(a.font, Object.keys(FONT_NAMES) as FontChoice[], "font", DEFAULT_HEADERS.font),
+        font: oneOf(a.font, FONT_CHOICES, "font", DEFAULT_HEADERS.font),
         size: num(a.size, "size", { min: 4, max: 72, fallback: DEFAULT_HEADERS.size }),
         colour: a.colour === undefined && a.color === undefined ? DEFAULT_HEADERS.colour : colourOf(a.colour ?? a.color),
         margin: num(a.margin, "margin", { min: 0, max: 200, fallback: DEFAULT_HEADERS.margin }),
@@ -606,7 +616,7 @@ export const TOOLS: ToolDef[] = [
       properties: {
         words: { type: "string", description: "The words (one line, ordinary letters)." },
         picture: { type: "string", description: "Instead of words: a PNG or JPG file in the JuraPDF folder." },
-        font: { type: "string", enum: Object.keys(FONT_NAMES), description: "HelveticaBold if left out." },
+        font: fontSchema("HelveticaBold"),
         colour: { type: "string", description: `${Object.keys(COLOURS).filter((c) => c !== "gray").join(", ")} or "#rrggbb" (red if left out).` },
         size: { description: '"fit" (fills the page, the usual) or a letter size in points, 4–400.' },
         picture_width: { type: "number", description: "A picture's width, 5–100 % of the page (50 if left out)." },
@@ -624,7 +634,7 @@ export const TOOLS: ToolDef[] = [
       const hasPicture = typeof a.picture === "string" && a.picture.trim() !== "";
       if (hasWords === hasPicture) throw new InputError('add_watermark: give either "words" or "picture" (one of them).');
       const settings: WatermarkSettings = { ...DEFAULT_WATERMARK, kind: hasWords ? "words" : "picture", text: hasWords ? text(a.words, "words") : "" };
-      settings.font = oneOf(a.font, Object.keys(FONT_NAMES) as FontChoice[], "font", DEFAULT_WATERMARK.font);
+      settings.font = oneOf(a.font, FONT_CHOICES, "font", DEFAULT_WATERMARK.font);
       settings.colour = colourOf(a.colour ?? a.color);
       if (a.size !== undefined && a.size !== null && a.size !== "fit") {
         settings.sizeMode = "set";
@@ -674,7 +684,7 @@ export const TOOLS: ToolDef[] = [
         words: { type: "string", description: "The words (ordinary letters: English and most European ones)." },
         x: { type: "number", description: "Points from the page's left edge to where the words start (72 if left out)." },
         y: { type: "number", description: "Points from the page's top edge to the top of the first line (72 if left out)." },
-        font: { type: "string", enum: Object.keys(FONT_NAMES), description: "Helvetica if left out." },
+        font: fontSchema("Helvetica"),
         size: { type: "number", description: `Letter size in points, 4–300 (${DEFAULT_WORDS.size} if left out).` },
         colour: { type: "string", description: `${Object.keys(COLOURS).filter((c) => c !== "gray").join(", ")} or "#rrggbb" (near-black if left out).` },
       },
@@ -692,7 +702,7 @@ export const TOOLS: ToolDef[] = [
         text: text(a.words, "words"),
         x: num(a.x, "x", { min: 0, max: width, fallback: 72 }),
         y: num(a.y, "y", { min: 0, max: height, fallback: 72 }),
-        font: oneOf(a.font, Object.keys(FONT_NAMES) as FontChoice[], "font", DEFAULT_WORDS.font),
+        font: oneOf(a.font, FONT_CHOICES, "font", DEFAULT_WORDS.font),
         size: cleanSize(num(a.size, "size", { min: 4, max: 300, fallback: DEFAULT_WORDS.size })),
         colour: a.colour === undefined && a.color === undefined ? DEFAULT_WORDS.colour : colourOf(a.colour ?? a.color),
       };

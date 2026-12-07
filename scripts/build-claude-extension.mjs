@@ -2,6 +2,7 @@
  * Builds the JuraPDF extension for the Claude desktop app (an .mcpb bundle,
  * see claude-extension/manifest.json) into build/claude-extension:
  *   server/index.mjs        the MCP server (src/mcp/server.ts) and everything it uses, in one file
+ *   fonts/                  the font pack (src/model/fontPack.ts), with its licences
  *   manifest.json, icon.png, licences
  * CI then packs that folder into dist/jurapdf-claude.mcpb with the official
  * packer (`mcpb pack`), so it's downloadable from the live site.
@@ -9,7 +10,7 @@
  * Needs esbuild and @modelcontextprotocol/sdk (devDependencies), so it runs in CI.
  */
 import { build } from "esbuild";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -55,6 +56,8 @@ writeFileSync(
 );
 
 copyFileSync(join(root, "LICENSE"), join(out, "LICENSE"));
+// The font pack (each family with its OFL licence), so Claude can write in those fonts too.
+cpSync(join(root, "public", "fonts"), join(out, "fonts"), { recursive: true });
 copyFileSync(join(root, "public", "icon-512.png"), join(out, "icon.png"));
 writeFileSync(join(out, "package.json"), JSON.stringify({ name: "jurapdf-claude", version, private: true, type: "module", license: "MIT" }, null, 2) + "\n");
 
