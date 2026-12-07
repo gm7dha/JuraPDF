@@ -109,6 +109,16 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "trim_pages", { pages: "all", whole_pages: true })).toBe("Pages 1 and 2 show all of the paper again.");
   });
 
+  it("changes the paper size of pages", async () => {
+    const { s } = await session({ "Report.pdf": await pdfOf("Report", 3) });
+    await ok(s, "open_pdf", { filename: "Report" });
+    expect(await ok(s, "change_paper_size", { pages: "1-2", size: "Letter" })).toBe("Made pages 1 and 2 Letter, shrunk or enlarged to fit.");
+    expect(await ok(s, "describe_pdf")).toMatch(/Pages 1-2: Letter/);
+    expect(await ok(s, "read_words", { pages: 1 })).toMatch(/Report page 1/);
+    expect(await bad(s, "change_paper_size", { pages: 3, size: "A4" })).toMatch(/Page 3 is already A4/);
+    expect(await ok(s, "change_paper_size", { pages: "all", size: "A4", way_round: "landscape", keep_size: true })).toBe("Made 3 pages A4 on its side, keeping what's on them its size.");
+  });
+
   it("replaces words, keeping the PDF's own font, and changes its own words in place", async () => {
     const { s } = await session({ "Report.pdf": await pdfOf("Report", 3) });
     await ok(s, "open_pdf", { filename: "Report" });

@@ -102,7 +102,7 @@ const page = await context.newPage();
 const problems = [];
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Organize pages", "Page numbering", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Organize pages", "Page numbering", "Change paper size", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
@@ -1746,6 +1746,30 @@ await step("page numbering: i for the first page, then 1, 2, in the page box and
   await page.keyboard.press("Control+z");
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
   await page.waitForFunction(() => document.querySelector(".thumb-number")?.textContent === "1");
+});
+
+await step("paper size: every page made A3, what's on them enlarged to fit, then undone", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  const before = await page.evaluate(() => window.jurapdfStore.getState().pdf.sizes.length);
+  const wordsBefore = await page.evaluate(async () => (await (await window.jurapdfStore.getState().pdf.doc.getPage(1)).getTextContent()).items.length);
+  const width = await page.evaluate(() => document.querySelector('.page[data-page="1"]').getBoundingClientRect().width);
+  await (await toolButton("Change paper size")).click();
+  const dialog = page.getByRole("dialog", { name: "Change paper size" });
+  await dialog.getByRole("radio", { name: /^All \d+ pages$/ }).click();
+  await dialog.getByLabel("New paper size").selectOption("A3");
+  await dialog.getByLabel("Which way round").selectOption("portrait");
+  await dialog.getByRole("radio", { name: "Shrink or enlarge to fit" }).click();
+  expect((await dialog.locator(".paper-content").count()) === 1, "a small picture of the new paper");
+  await dialog.getByRole("button", { name: /^Change / }).click();
+  await page.waitForFunction(() => /^make .* A3$/.test(window.jurapdfStore.getState().past.at(-1)?.label ?? ""), null, { timeout: 15_000 });
+  const sizes = await page.evaluate(() => window.jurapdfStore.getState().pdf.sizes);
+  expect(sizes.length === before && sizes.every(([w, h]) => Math.abs(w - 841.89) < 1 && Math.abs(h - 1190.55) < 1), `every page A3: ${JSON.stringify(sizes)}`);
+  const words = await page.evaluate(async () => (await (await window.jurapdfStore.getState().pdf.doc.getPage(1)).getTextContent()).items.length);
+  expect(words === wordsBefore, `the words still on the page: ${words} of ${wordsBefore}`);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  // Laid out as before, ready for the next step.
+  await page.waitForFunction(([n, w]) => document.querySelectorAll(".page").length === n && Math.abs(document.querySelector('.page[data-page="1"]').getBoundingClientRect().width - w) < 1, [before, width]);
 });
 
 await step("measuring: a distance clicked out on a page, at a scale, then drawn onto the page", async () => {
