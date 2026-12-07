@@ -143,8 +143,18 @@ export async function addItems(bytes: Uint8Array, items: AddItem[], picture?: Pi
  * take it off the page (null). It's drawn again on top. Gives the new file.
  */
 export async function changeItem(bytes: Uint8Array, index: number, id: number, next: AddItem | null): Promise<Uint8Array<ArrayBuffer>> {
-  if (next) check(next);
+  return changeItems(bytes, [{ page: index, id, next }]);
+}
+
+/** Change (or, with null, take off) several of JuraPDF's additions at once: one new version, one undo step. */
+export async function changeItems(bytes: Uint8Array, changes: readonly { page: number; id: number; next: AddItem | null }[]): Promise<Uint8Array<ArrayBuffer>> {
+  for (const c of changes) if (c.next) check(c.next);
   const doc = await loadForEditing(bytes);
+  for (const c of changes) await changeOn(doc, c.page, c.id, c.next);
+  return save(doc);
+}
+
+async function changeOn(doc: PDFDocument, index: number, id: number, next: AddItem | null): Promise<void> {
   const page = pageOf(doc, index);
   const kept = keptOn(page, index);
   const was = kept.find((k) => k.id === id);
@@ -168,7 +178,6 @@ export async function changeItem(bytes: Uint8Array, index: number, id: number, n
     arrange(page, before, false);
   }
   setKept(page, rest);
-  return save(doc);
 }
 
 /** Turn away what can't be written, before anything is changed. */

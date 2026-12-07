@@ -166,5 +166,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   src/mcp/reading.ts + `findOnPage`/`lettersBox`) or takes boxes and sends them as a `marks` message (protocol.ts);
   the tab adds them to the black-out marks (`showMarks` in liveLink.ts) and replies `marked`. The user checks them and
   clicks "Black out for good" themselves, so a person stays in charge of a change that can't be taken back.
-- **Next (Tungsten-style)** — picking several form boxes to change together.
+- **v0.39 (done)** — **change several form boxes at once**: `FormBoxesDialog.tsx` (More list, dialog "formBoxes") lists
+  JuraPDF's form boxes (`formBoxesIn`, src/model/formBoxes.ts) with tick boxes; `changedBoxes` works out line up / same
+  size / space out / required / letter size / delete by the first ticked on each page, and `changeItems`
+  (src/pdf/additions.ts) writes them all in one version.
+- **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

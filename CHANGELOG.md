@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.39 — Change several form boxes at once
+- New in the More list (when the PDF has a form): **Change form boxes**. It lists every form box added in JuraPDF, with
+  a tick box for each, so you can pick several and change them all together.
+- Line them up (left, right, top, bottom or middles), make them the same width or height, space them out evenly,
+  make them required (or not), set the letter size, or delete them. Each change is one step in Undo, and the window
+  stays open for the next.
+
 ## v0.38 — Claude can mark words to black out
 - Ask Claude, live, to black out a name, a number or anything else wherever it appears ("black out every mention of
   John Smith"). Claude finds them and marks them in JuraPDF, with a note saying what it marked.
