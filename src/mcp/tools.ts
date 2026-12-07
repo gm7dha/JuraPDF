@@ -9,10 +9,11 @@ import { jpgOrientation, swapsSides } from "../model/exif";
 import { PDFDocument } from "pdf-lib";
 
 import { pagesLabel } from "../model/pages";
+import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
 import { parsePageRange } from "../model/printMark";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
-import { addBlankPage, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
+import { addBlankPage, blankPdf, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
 import { addWatermark, LockedPdf, WatermarkProblem, type WatermarkPicture } from "../pdf/watermark";
 import { additionLabel, choicesOf, FIELD_SIZE, cleanSize, DEFAULT_WORDS, linesOf, SHAPE_NAMES, SHAPE_STYLE, startingPictureSize, type ShapeKind } from "../model/additions";
@@ -44,7 +45,6 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
 
 const COLOURS: Record<string, string> = { red: "#d1373a", grey: "#808080", gray: "#808080", blue: "#1f5fbf", black: "#000000", green: "#2e8b3a", orange: "#e07b00" };
-const SIZES: Record<string, [number, number]> = { A4: [595.28, 841.89], A3: [841.89, 1190.55], A5: [419.53, 595.28], Letter: [612, 792], Legal: [612, 1008] };
 const MOST_WORDS = 60_000;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -532,23 +532,20 @@ export const TOOLS: ToolDef[] = [
       properties: {
         name: { type: "string", description: 'Its file name, e.g. "Notes" (".pdf" is added).' },
         pages: { type: "number", description: "How many blank pages, 1–200 (1 if left out)." },
-        size: { type: "string", enum: Object.keys(SIZES), description: "Paper size (A4 if left out)." },
+        size: { type: "string", enum: PAPER_NAMES, description: "Paper size (A4 if left out)." },
         landscape: { type: "boolean" },
       },
     },
     destructive: true,
     async run(s, a) {
       noExtras(a, ["name", "pages", "size", "landscape"], "new_pdf");
-      const count = num(a.pages, "pages", { min: 1, max: 200, integer: true, fallback: 1 });
-      const size = oneOf(a.size, Object.keys(SIZES), "size", "A4");
-      const [w, h] = SIZES[size];
+      const count = num(a.pages, "pages", { min: 1, max: MOST_NEW_PAGES, integer: true, fallback: 1 });
+      const size = oneOf<PaperSize>(a.size, PAPER_NAMES, "size", "A4");
       const wide = bool(a.landscape, "landscape");
-      const pdf = await PDFDocument.create();
-      for (let i = 0; i < count; i++) pdf.addPage(wide ? [h, w] : [w, h]);
       const name = `${fileNameFor(text(a.name, "name", "New PDF")).replace(/\.pdf$/i, "")}${PDF_EXTENSION}`;
-      s.reset({ name, bytes: (await pdf.save()) as Uint8Array<ArrayBuffer> }, null);
+      s.reset({ name, bytes: await blankPdf(count, newPageSize(size, wide)) }, null);
       s.label = `started ${name}`;
-      return say(`Started ${name}: ${plural(count, `blank ${size}${wide ? " landscape" : ""} page`)}.`);
+      return say(`Started ${name}: ${newPdfLabel({ size, landscape: wide, pages: count })}.`);
     },
   },
   {

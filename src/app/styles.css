@@ -1378,7 +1378,15 @@ span.bookmark-fold {
   line-height: 1.5;
 }
 
-.primary-button.big {
+.welcome-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.primary-button.big,
+.text-button.big {
   height: 40px;
   padding: 0 18px;
   font-size: 15px;
@@ -2954,4 +2962,31 @@ textarea.form-box {
   width: 100%;
   height: 100%;
   cursor: pointer;
+}
+
+/* The New PDF window. */
+.new-pdf .field {
+  margin-bottom: 8px;
+}
+
+.new-pdf-row {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 16px;
+  align-items: center;
+}
+
+.new-pdf-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 110px;
+}
+
+.new-pdf-page {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transition: width 0.15s, height 0.15s;
 }

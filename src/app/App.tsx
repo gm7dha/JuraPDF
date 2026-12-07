@@ -4,6 +4,7 @@ import { hasUnsavedChanges, useStore } from "../model/store";
 import { zoomIn, zoomOut } from "../model/zoom";
 import { openFile, openFromFile, saveToFile } from "./fileActions";
 import { HelpDialog } from "./HelpDialog";
+import { NewPdfDialog } from "./NewPdfDialog";
 import { cancelAdding, startField, deleteDraft, duplicateDraft, finishAdding, nudgeDraft, startChanging, startInk, startShape, startWords, undoDraft } from "./addActions";
 import type { ShapeKind } from "../model/additions";
 import { deleteChosen } from "./pageActions";
@@ -66,6 +67,7 @@ export function App() {
         </div>
       )}
       {dialog === "help" && <HelpDialog />}
+      {dialog === "newPdf" && <NewPdfDialog />}
       {dialog === "password" && <PasswordDialog />}
       {dialog === "print" && <PrintDialog />}
       {dialog === "watermark" && <WatermarkDialog />}
@@ -87,10 +89,15 @@ function Welcome() {
       <div className="welcome-card">
         <Icons.Page size={48} />
         <h1>Open a PDF to get started</h1>
-        <p className="muted">Drag a PDF onto this window, or choose one from your computer. It stays on your computer: nothing is uploaded.</p>
-        <button className="primary-button big" onClick={() => void openFromFile()} disabled={!!opening}>
-          <Icons.Open size={18} /> {opening ? `Opening ${opening}…` : "Open a PDF"}
-        </button>
+        <p className="muted">Drag a PDF onto this window, choose one from your computer, or start a new one of blank pages. It stays on your computer: nothing is uploaded.</p>
+        <div className="welcome-buttons">
+          <button className="primary-button big" onClick={() => void openFromFile()} disabled={!!opening}>
+            <Icons.Open size={18} /> {opening ? `Opening ${opening}…` : "Open a PDF"}
+          </button>
+          <button className="text-button big" onClick={() => useStore.getState().openDialog("newPdf")} disabled={!!opening} title="Start a PDF of blank pages">
+            <Icons.AddPage size={18} /> New PDF
+          </button>
+        </div>
       </div>
     </main>
   );

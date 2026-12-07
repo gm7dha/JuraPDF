@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.24 — Start a new PDF
+- New button in the top bar (and "New PDF" on the start screen): start a PDF of blank pages instead of opening one.
+  Give it a name, pick the paper size (A4, A3, A5, Letter or Legal), standing up or on its side, and how many pages
+  (1 to 200). A little picture shows the page's shape as you choose.
+- The new PDF opens straight away, ready for words, pictures, shapes, form boxes, stamps and everything else, just
+  like any PDF. Save keeps it on your computer.
+- The window remembers your paper size, which way round and number of pages for next time.
+- If the PDF you have open has changes you haven't saved, JuraPDF asks before starting the new one.
+
 ## v0.23.1 — Compare big PDFs
 - Comparing two long PDFs no longer stops with "too different to compare word by word". JuraPDF now first finds
   words and phrases that appear just once in each file and uses them as signposts to line the two files up, then

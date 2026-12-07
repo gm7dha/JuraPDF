@@ -144,6 +144,9 @@
   picture (`src/pdf/pictures.ts`: `parseContent` (src/model/contentStream.ts) walks the page's instructions tracking q/Q/cm to find
   each image `Do`; `changePicture` replaces just that command with `q M cm /Name Do Q` (`moveMatrix`/`placeMatrix` in
   src/model/pictures.ts) or nothing; draft kind "existing" with a canvas-cropped preview). Pictures inside forms aren't found.
+- New PDF (v0.24, `NewPdfDialog.tsx`, TopBar "New" and the start screen; `src/model/newPdf.ts` pure: `PAPER_SIZES`, `newPageSize`,
+  `pageCount`, `cleanNewPdf` (localStorage `jurapdf.newPdf`, name not kept); `blankPdf` in src/pdf/pages.ts, also used by Claude's
+  new_pdf): `startNewPdf` (fileActions.ts) asks before losing unsaved changes, then opens the bytes through `openFile`.
 - Bring in and save out: Bring in (`insertFromFile` → `bringIn` in pageActions.ts, `pickFiles` in fileActions.ts) takes PDFs and
   PNG/JPG (`insertPictures` in src/pdf/pages.ts: one page each, sized like its neighbours, turned to suit). `exportActions.ts`:
   `savePagesAsPictures` (`pagePicture` in pdfjs.ts at `PICTURE_DPI` 200; several pages in a zip from `makeZip`, src/model/zip.ts,

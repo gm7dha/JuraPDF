@@ -114,6 +114,15 @@ export async function reorderPages(bytes: Uint8Array, order: number[]): Promise<
   return save(doc);
 }
 
+/** A new PDF of `count` blank pages of one size (width, height in points). */
+export async function blankPdf(count: number, [width, height]: readonly [number, number]): Promise<Uint8Array<ArrayBuffer>> {
+  const doc = await PDFDocument.create();
+  doc.setProducer("JuraPDF");
+  doc.setCreator("JuraPDF");
+  for (let i = 0; i < count; i++) doc.addPage([width, height]);
+  return (await doc.save()) as Uint8Array<ArrayBuffer>;
+}
+
 /** Add a blank page at place `at` (0 = the start), the size of the page beside it as shown. */
 export async function addBlankPage(bytes: Uint8Array, at: number): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await loadForEditing(bytes);

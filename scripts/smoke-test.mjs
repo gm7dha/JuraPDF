@@ -136,6 +136,22 @@ await step("the app opens", async () => {
   await page.getByText("Open a PDF to get started").waitFor({ timeout: 15_000 });
 });
 
+await step("a new PDF of blank pages can be started", async () => {
+  await page.locator(".welcome").getByRole("button", { name: "New PDF" }).click();
+  const box = page.locator(".modal");
+  await box.getByLabel("Name").fill("Smoke new");
+  await box.getByLabel("Paper size").selectOption("Letter");
+  await box.getByRole("radio", { name: "On its side" }).click();
+  await box.getByLabel("How many pages").fill("2");
+  await box.getByText("You'll get 2 blank Letter landscape pages").waitFor();
+  await box.getByRole("button", { name: "Create" }).click();
+  await page.locator(".page").nth(1).waitFor({ timeout: 15_000 });
+  expect((await page.locator(".page").count()) === 2, "expected 2 new pages");
+  await page.locator(".doc-title", { hasText: "Smoke new" }).waitFor();
+  const shown = await page.locator('.page[data-page="1"]').boundingBox();
+  expect(Math.abs(shown.width / shown.height - 11 / 8.5) < 0.02, `a Letter page on its side is 11 × 8½: ${shown.width} × ${shown.height}`);
+});
+
 await step("a PDF dropped on the window opens", async () => {
   await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
