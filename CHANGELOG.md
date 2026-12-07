@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.33 — Make your own links
+- **Add a link** (in the More list, or Ctrl+K): drag a box over words or a picture, then type a page number, a web
+  address or an email address. Clicking there then goes to that page or opens the address, in JuraPDF and in every
+  other PDF reader.
+- Pick words with the mouse and the bar by them has a link button too.
+- **Take links off** on the same bar takes off any links inside the box you drag.
+- Claude can add links too ("make the contents page link to each chapter").
+
 ## v0.32 — Links work
 - Links in a PDF can now be clicked: a link to another page takes you there, and a link to a web address or email
   address opens it in a new tab. Rest the pointer on a link to see where it goes.

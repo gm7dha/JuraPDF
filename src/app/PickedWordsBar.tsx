@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../model/store";
 import { highlightPicked } from "./addActions";
 import { markPicked } from "./redactActions";
+import { linkPicked } from "./linkActions";
 import { Icons } from "./icons";
 
 /** Where to show the bar (window pixels), or null when no words on a page are picked. */
@@ -57,6 +58,9 @@ export function PickedWordsBar() {
       </button>
       <button type="button" className="picked-button" onClick={markPicked} aria-label="Black out the picked words" title="Mark the picked words to black out (for good, once you click “Black out for good”)">
         <Icons.BlackOut size={16} />
+      </button>
+      <button type="button" className="picked-button" onClick={linkPicked} aria-label="Make the picked words a link" title="Make the picked words a link to a page or a web address">
+        <Icons.Link size={16} />
       </button>
       <button
         type="button"

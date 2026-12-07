@@ -13,6 +13,8 @@ import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize }
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
 import { parsePageRange } from "../model/printMark";
 import { PACK_FONTS } from "../model/fontPack";
+import { linkTarget, targetLabel } from "../model/links";
+import { addLink, LinkProblem, removeLinksIn } from "../pdf/links";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
 import { addBlankPage, blankPdf, deletePages, extractPages, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
@@ -41,7 +43,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder: this is how to split one). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -202,7 +204,7 @@ async function change(s: Session, run: (bytes: Uint8Array<ArrayBuffer>) => Promi
     bytes = await run(doc.bytes);
   } catch (e) {
     if (e instanceof LockedPdf) throw new InputError("This PDF is locked against changes (it has a password or is protected), so it can't be changed. It can still be read.");
-    if (e instanceof PageProblem || e instanceof WatermarkProblem || e instanceof AddProblem || e instanceof FormProblem || e instanceof HeaderProblem || e instanceof NoteProblem) throw new InputError(e.message);
+    if (e instanceof PageProblem || e instanceof WatermarkProblem || e instanceof AddProblem || e instanceof FormProblem || e instanceof HeaderProblem || e instanceof NoteProblem || e instanceof LinkProblem) throw new InputError(e.message);
     throw e;
   }
   s.throwIfCancelled();
@@ -710,6 +712,55 @@ export const TOOLS: ToolDef[] = [
       const label = additionLabel(item).replace(/^add/, "added");
       await change(s, (bytes) => addWords(bytes, item), label);
       return say(`Added the words to page ${page + 1}, ${Math.round(item.x)} points from the left and ${Math.round(item.y)} from the top.`);
+    },
+  },
+  {
+    name: "add_link",
+    title: "Add a link to a page",
+    description:
+      "Make part of a page a link that goes to another page or opens a web or email address when clicked, in any PDF reader. Give the box (in points from the page's top-left as it shows; read_words gives where words are) and either to_page or address. take_off: true takes off the links in the box instead.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        page: { type: "number", description: "The page the link is on, from 1." },
+        x: { type: "number", description: "Points from the left edge to the box's left side." },
+        y: { type: "number", description: "Points from the top edge to the box's top." },
+        width: { type: "number", description: "The box's width in points." },
+        height: { type: "number", description: "The box's height in points." },
+        to_page: { type: "number", description: "The page it goes to, from 1." },
+        address: { type: "string", description: "A web address (https://…) or an email address it opens." },
+        take_off: { type: "boolean", description: "Take off the links in the box instead." },
+      },
+      required: ["page", "x", "y", "width", "height"],
+    },
+    async run(s, a) {
+      noExtras(a, ["page", "x", "y", "width", "height", "to_page", "address", "take_off"], "add_link");
+      const doc = needDoc(s);
+      const facts = await pageFacts(doc.bytes);
+      const page = num(a.page, "page", { min: 1, max: facts.length, integer: true }) - 1;
+      const { width, height } = facts[page];
+      const place = {
+        page,
+        x: num(a.x, "x", { min: 0, max: width }),
+        y: num(a.y, "y", { min: 0, max: height }),
+        width: num(a.width, "width", { min: 2, max: width }),
+        height: num(a.height, "height", { min: 2, max: height }),
+      };
+      if (bool(a.take_off, "take_off")) {
+        let removed = 0;
+        await change(s, async (bytes) => {
+          const out = await removeLinksIn(bytes, place);
+          removed = out.removed;
+          if (!removed) throw new InputError(`There are no links in that box on page ${page + 1}.`);
+          return out.bytes;
+        }, `took off links on page ${page + 1}`);
+        return say(`Took off ${plural(removed, "link")} on page ${page + 1}.`);
+      }
+      if ((a.to_page === undefined) === (a.address === undefined)) throw new InputError("Give either to_page or address (one of them).");
+      const target = linkTarget(a.to_page !== undefined ? String(num(a.to_page, "to_page", { min: 1, max: facts.length, integer: true })) : text(a.address, "address"), facts.length);
+      if ("problem" in target) throw new InputError(target.problem);
+      await change(s, (bytes) => addLink(bytes, place, target), `added a link on page ${page + 1} to ${targetLabel(target)}`);
+      return say(`Added a link on page ${page + 1} that goes to ${targetLabel(target)}.`);
     },
   },
   {

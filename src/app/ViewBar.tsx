@@ -15,6 +15,7 @@ import { readWordsInPictures } from "./ocrActions";
 import { emptyForm, fixAnswers, hasForm, setFormTabOrder } from "./formActions";
 import { startComparing } from "./compareActions";
 import { startTrimming, stopTrimming } from "./trimActions";
+import { startLinking, stopLinking } from "./linkActions";
 import { startNoting } from "./noteActions";
 import { startMarking, stopMarking } from "./redactActions";
 import { addBlank, deleteChosen, insertFromFile, moveChosen, saveChosenAsNew, turnChosen } from "./pageActions";
@@ -45,6 +46,7 @@ export function ViewBar() {
   const marking = useStore((s) => s.placing?.kind === "redact");
   const comparing = useStore((s) => !!s.compare);
   const trimming = useStore((s) => s.placing?.kind === "trim");
+  const linking = useStore((s) => s.placing?.kind === "link");
   const noting = useStore((s) => s.placing?.kind === "note");
   const inking = useStore((s) => s.placing?.kind === "ink" || (s.draft?.kind === "ink" && s.draft.id === undefined));
   const selected = useStore((s) => s.selected);
@@ -307,7 +309,7 @@ export function ViewBar() {
       <ToolMenu
         label="More"
         icon={<Icons.Form size={16} />}
-        active={fielding || marking || comparing || reading !== null}
+        active={fielding || marking || comparing || linking || reading !== null}
         title="Form boxes, headers and page numbers, black out, make smaller, compare and more"
         items={[
           {
@@ -331,6 +333,15 @@ export function ViewBar() {
                 },
               ]
             : []),
+          {
+            label: "Add a link",
+            icon: <Icons.Link size={16} />,
+            run: () => (linking ? stopLinking() : startLinking()),
+            active: linking,
+            group: true,
+            key: shortcut(detectPlatform(), "K"),
+            title: "Add a link: drag a box over words or a picture, then type a page number or web address for it to go to",
+          },
           { label: "Headers and footers", icon: <Icons.PageNumbers size={16} />, run: () => s().openDialog("headers"), group: true, title: "Headers, footers and page numbers: words or numbers along the top and bottom of the pages (Bates numbers too)" },
           { label: "Watermark", icon: <Icons.Stamp size={16} />, run: () => s().openDialog("watermark"), title: "Add a watermark (words or a picture) to the pages, saved into the PDF" },
           {
