@@ -43,3 +43,22 @@ describe("page list layout", () => {
     expect(thumbLayout([], 120).height).toBe(24);
   });
 });
+
+describe("Organize pages grid", () => {
+  it("puts as many pictures in a row as fit, centred, rows as tall as their tallest", async () => {
+    const { thumbGrid, THUMB_EXTRA } = await import("../src/model/sidePanel");
+    const a4: [number, number] = [595, 842];
+    const wide: [number, number] = [842, 595];
+    // 160 wide pictures + 16 frame = 176 cells, 14 apart, 16 in from each side: 4 fit in 800.
+    const g = thumbGrid([a4, wide, a4, a4, a4], 800, 160);
+    expect(g.columns).toBe(4);
+    expect(g.boxes.map((b) => b.left)).toEqual([27, 217, 407, 597, 27]);
+    const tall = Math.round((842 * 160) / 595) + THUMB_EXTRA;
+    expect(g.boxes[1]).toEqual({ top: 16, left: 217, height: tall });
+    expect(g.boxes[4].top).toBe(16 + tall + 14);
+    expect(g.height).toBe(16 + tall + 14 + tall + 16);
+    // Never fewer than one to a row.
+    expect(thumbGrid([a4], 50, 160).columns).toBe(1);
+    expect(thumbGrid([], 800, 160).height).toBe(32);
+  });
+});

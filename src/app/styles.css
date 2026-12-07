@@ -3616,3 +3616,51 @@ textarea.form-box {
     flex: 0 0 28px;
   }
 }
+
+/* Organize pages: the page pictures fill the window in a grid, over the pages. */
+.workspace.organizing .side-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-right: none;
+}
+
+.organize-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.organize-help {
+  flex: 1;
+  min-width: 240px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.organize-bar .segmented {
+  margin-bottom: 0;
+  width: 220px;
+}
+
+.thumbnails.grid .thumb.drop-before::before,
+.thumbnails.grid .thumb.drop-after::before {
+  top: 4px;
+  bottom: 4px;
+  left: auto;
+  right: auto;
+  width: 3px;
+  height: auto;
+}
+
+.thumbnails.grid .thumb.drop-before::before {
+  left: -9px;
+}
+
+.thumbnails.grid .thumb.drop-after::before {
+  right: -9px;
+}

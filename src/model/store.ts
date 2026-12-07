@@ -7,7 +7,7 @@ import type { CompareState } from "./compare";
 import type { OpenNote } from "./notes";
 import type { SearchState } from "./search";
 import type { Mark } from "./redact";
-import { readSideWidths } from "./sidePanel";
+import { readSideWidths, type GridSize } from "./sidePanel";
 import { clampZoom, type Size, type ZoomMode } from "./zoom";
 
 /** The PDF that's open. */
@@ -75,6 +75,10 @@ interface State {
   sideBySide: boolean;
   /** Reading full screen: the bars are hidden, one page at a time. */
   fullScreen: boolean;
+  /** Organize pages: the page pictures fill the window in a grid, to pick and move. */
+  organize: boolean;
+  /** How big the pictures are in Organize pages. */
+  gridSize: GridSize;
   dialog: DialogName;
   passwordFor: PendingPassword | null;
   toasts: Toast[];
@@ -140,6 +144,8 @@ interface State {
   /** Pages side by side on or off (remembered on this computer). */
   setSideBySide(on: boolean): void;
   setFullScreen(on: boolean): void;
+  setOrganize(on: boolean): void;
+  setGridSize(size: GridSize): void;
   openDialog(d: DialogName): void;
   askPassword(p: PendingPassword | null): void;
   showToast(text: string, kind?: Toast["kind"]): void;
@@ -179,6 +185,15 @@ function rememberedPane(): SidePane {
     return "pages";
   }
 }
+const GRID_SIZE_KEY = "jurapdf.gridSize";
+function rememberedGridSize(): GridSize {
+  try {
+    const size = globalThis.localStorage?.getItem(GRID_SIZE_KEY);
+    return size === "small" || size === "large" ? size : "medium";
+  } catch {
+    return "medium";
+  }
+}
 function remembered(key: string): boolean {
   try {
     return globalThis.localStorage?.getItem(key) === "1";
@@ -200,6 +215,8 @@ export const useStore = create<State>((set, get) => ({
   onePage: remembered(ONE_PAGE_KEY),
   sideBySide: !remembered(ONE_PAGE_KEY) && remembered(SIDE_BY_SIDE_KEY),
   fullScreen: false,
+  organize: false,
+  gridSize: rememberedGridSize(),
   dialog: null,
   passwordFor: null,
   toasts: [],
@@ -235,7 +252,7 @@ export const useStore = create<State>((set, get) => ({
     const { pdf: old, past, future } = get();
     const keep = new Set(pdf ? [pdf.doc] : []);
     for (const p of [old, ...past.map((s) => s.pdf), ...future.map((s) => s.pdf)]) if (p && !keep.has(p.doc)) void p.doc.destroy();
-    set({ pdf, currentPage: 0, goTo: null, zoom: get().onePage ? "page" : "width", savedAs: null, savedBytes: pdf?.bytes ?? null, past: [], future: [], selected: [], anchor: null, marks: [], markDraft: null, note: null, placing: null, draft: null, search: pdf ? get().search : null, compare: null, sidePane: get().sidePane === "changes" ? rememberedPane() : get().sidePane });
+    set({ pdf, currentPage: 0, goTo: null, zoom: get().onePage ? "page" : "width", savedAs: null, savedBytes: pdf?.bytes ?? null, organize: false, past: [], future: [], selected: [], anchor: null, marks: [], markDraft: null, note: null, placing: null, draft: null, search: pdf ? get().search : null, compare: null, sidePane: get().sidePane === "changes" ? rememberedPane() : get().sidePane });
   },
   changePdf(pdf, label) {
     const { pdf: old, past, future } = get();
@@ -317,6 +334,15 @@ export const useStore = create<State>((set, get) => ({
     set({ sideBySide, zoom: sideBySide ? "page" : "width", goTo: get().pdf ? { page: get().currentPage, n: (get().goTo?.n ?? 0) + 1 } : get().goTo });
   },
   setFullScreen: (fullScreen) => set({ fullScreen }),
+  setOrganize: (organize) => set(organize ? { organize, sidebar: true, sidePane: "pages", fullScreen: false } : { organize }),
+  setGridSize(gridSize) {
+    try {
+      globalThis.localStorage?.setItem(GRID_SIZE_KEY, gridSize);
+    } catch {
+      // Not remembered (private browsing): fine.
+    }
+    set({ gridSize });
+  },
   openDialog: (dialog) => set({ dialog, signBox: dialog === "sign" ? get().signBox : null }),
   askPassword: (passwordFor) => set({ passwordFor, dialog: passwordFor ? "password" : null }),
   showToast(text, kind = "info") {

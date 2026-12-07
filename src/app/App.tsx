@@ -48,6 +48,7 @@ export function App() {
   const sideWidth = useStore((s) => s.sideWidth[s.sidePane]);
   const dialog = useStore((s) => s.dialog);
   const fullScreen = useStore((s) => s.fullScreen && !!s.pdf);
+  const organize = useStore((s) => s.organize);
   const dropping = useDropToOpen();
   useShortcuts();
   useWarnBeforeLeaving();
@@ -57,7 +58,7 @@ export function App() {
       <TopBar />
       <ViewBar />
       {pdf ? (
-        <main className={`workspace${sidebar ? ` with-${pane}` : " no-sidebar"}`} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
+        <main className={`workspace${organize ? " organizing" : sidebar ? ` with-${pane}` : " no-sidebar"}`} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
           {sidebar && <SidePanel />}
           <PageView />
           <SearchBar />
@@ -370,6 +371,7 @@ function useShortcuts() {
       const last = s.pdf.sizes.length - 1;
       if ((e.key === "Delete" || e.key === "Backspace") && s.selected.length) void deleteChosen();
       else if (e.key === "Escape" && (s.placing || s.draft)) cancelAdding();
+      else if (e.key === "Escape" && s.organize) s.setOrganize(false);
       else if (e.key === "Escape" && s.selected.length) s.setSelected([]);
       else if (e.key === "Escape" && s.search) closeSearch();
       else if (s.onePage && ["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(e.key)) {

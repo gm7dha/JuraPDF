@@ -174,5 +174,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   unpacks a file (`attachmentBytes`), and writes the tree afresh as one sorted /Names list (`addAttachment` replaces one of
   the same name; `removeAttachment`); the side panel's Files tab (`AttachmentsList.tsx`, `attachmentActions.ts`, drop files
   on it to attach). Files are only saved out, never opened. Claude's attached_files and attach_file.
+- **v0.41 (done)** — **Organize pages**: `organize` in the store (not remembered; `gridSize` is, localStorage
+  `jurapdf.gridSize`); the side panel covers the workspace (`.workspace.organizing`) with `OrganizeBar` over the
+  Thumbnails list laid out by `thumbGrid` (src/model/sidePanel.ts); drops go before/after by which half across;
+  double-click reads a page. The page view stays laid out underneath.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

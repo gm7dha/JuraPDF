@@ -70,6 +70,12 @@ export const Icons = {
       <path d="M20 11.5 12.4 19a5 5 0 0 1-7.1-7.1l7.8-7.7a3.3 3.3 0 0 1 4.7 4.7l-7.8 7.7a1.7 1.7 0 0 1-2.4-2.4l7.1-7" />
     </Svg>
   ),
+  /** Organize pages: pages in a grid. */
+  Grid: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4 4h6.5v7H4zM13.5 4H20v7h-6.5zM4 13h6.5v7H4zM13.5 13H20v7h-6.5z" />
+    </Svg>
+  ),
   Cross: (p: IconProps) => (
     <Svg {...p}>
       <path d="M6 6l12 12M18 6 6 18" />

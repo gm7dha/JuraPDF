@@ -4,7 +4,7 @@
  */
 import { useEffect, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { DEFAULT_SIDE_WIDTH, clampSideWidth } from "../model/sidePanel";
+import { DEFAULT_SIDE_WIDTH, clampSideWidth, type GridSize } from "../model/sidePanel";
 import { useStore, type SidePane } from "../model/store";
 import { attachmentsIn } from "./attachmentActions";
 import { AttachmentsList } from "./AttachmentsList";
@@ -38,6 +38,16 @@ export function SidePanel() {
       stopped = true;
     };
   }, [bytes]);
+  const organize = useStore((s) => s.organize);
+  if (organize)
+    return (
+      <aside className="side-panel pages organizing">
+        <OrganizeBar />
+        <div className="side-pane" id="side-pane">
+          <Thumbnails />
+        </div>
+      </aside>
+    );
   return (
     <aside className={`side-panel ${pane}`}>
       <div className="side-tabs" role="tablist" aria-label="Side panel">
@@ -120,5 +130,35 @@ function ResizeEdge({ pane, width }: { pane: SidePane; width: number }) {
       onDoubleClick={() => set(DEFAULT_SIDE_WIDTH[pane], true)}
       onKeyDown={onKeyDown}
     />
+  );
+}
+
+/** Over the page grid in Organize pages: how it works, the picture size, and Done. */
+function OrganizeBar() {
+  const size = useStore((s) => s.gridSize);
+  const picked = useStore((s) => s.selected.length);
+  const count = useStore((s) => s.pdf?.sizes.length ?? 0);
+  const sizes: [GridSize, string][] = [
+    ["small", "Small"],
+    ["medium", "Medium"],
+    ["large", "Large"],
+  ];
+  return (
+    <div className="organize-bar">
+      <strong>Organize pages</strong>
+      <span className="organize-help">
+        {picked > 1 ? `${picked} of ${count} pages picked. ` : ""}Click to pick (Ctrl or Shift for several), drag to move, double-click to read. The Pages list turns, copies and deletes the picked pages.
+      </span>
+      <div className="segmented" role="radiogroup" aria-label="Picture size">
+        {sizes.map(([s, label]) => (
+          <button key={s} type="button" role="radio" aria-checked={size === s} className={size === s ? "selected" : ""} onClick={() => useStore.getState().setGridSize(s)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="primary-button" onClick={() => useStore.getState().setOrganize(false)}>
+        Done
+      </button>
+    </div>
   );
 }

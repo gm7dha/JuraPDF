@@ -5,6 +5,12 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.41 — Organize pages
+- New at the top of the Pages list: **Organize pages**. All the pages fill the window in a grid, big enough to see,
+  like Acrobat's Organize Pages. Click to pick (Ctrl or Shift for several), drag to put them in a new order, and use the
+  Pages list to turn, copy, delete or save the picked ones.
+- Small, Medium or Large pictures (remembered). Double-click a page to read it, or click Done (or press Esc) to go back.
+
 ## v0.40 — Files attached to a PDF
 - A new **Files** tab in the side panel shows the files a PDF carries inside it (such as the spreadsheet, drawing or
   Word file it was made from), with how many on the tab. Save any of them to your computer, or take one off.

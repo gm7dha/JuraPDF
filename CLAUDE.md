@@ -57,7 +57,9 @@
 - Bookmarks (`src/model/bookmarks.ts` pure tree changes by path; `src/pdf/bookmarks.ts` reads them from a pdf.js
   document it's given and writes the whole outline with pdf-lib): the side panel (`SidePanel.tsx`, `sidePane` in the
   store, remembered in localStorage `jurapdf.sidePane`) has Pages and Bookmarks tabs. Its width (`sideWidth` per pane, localStorage `jurapdf.sideWidth`, rules in
-  `src/model/sidePanel.ts`) is dragged by its right edge; thumbnails are drawn at `thumbWidthFor` once a drag pauses. `bookmarkActions.ts` keeps each
+  `src/model/sidePanel.ts`) is dragged by its right edge; thumbnails are drawn at `thumbWidthFor` once a drag pauses.
+  v0.41 Organize pages (`organize`/`gridSize` in the store, Pages list): the panel covers the workspace, Thumbnails laid out by
+  `thumbGrid` (left/right halves for drops), `OrganizeBar` in SidePanel.tsx; Esc or a double-click leaves. `bookmarkActions.ts` keeps each
   version's tree (with folding) in a WeakMap by pdf.js document; every change writes a new version (one undo step).
   pdf-lib keeps page objects when pages move, so bookmarks follow them; ones to deleted pages show as going nowhere.
 - Adding words and pictures (`src/model/additions.ts` pure: positions in points "as shown" from the top-left, line
