@@ -1238,12 +1238,18 @@ await step("notes: add a sticky note, read it in the Notes list, change it and d
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "change the note on page 1");
   await page.locator(".notes-list").getByText("Checked").waitFor();
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-notes-list.png" });
+  // A reply: written under the note, which stays open to show it.
   await page.getByRole("button", { name: "Note: Smoke: Checked" }).click();
+  await page.getByRole("textbox", { name: "Reply" }).fill("Looks right to me");
+  await page.getByRole("textbox", { name: "Reply" }).press("Enter");
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "reply to the note on page 1");
+  await page.locator(".note-window .note-replies").getByText("Looks right to me").waitFor();
+  await page.locator(".notes-list").getByText("1 reply").waitFor();
   await page.getByRole("button", { name: "Delete this note" }).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "delete the note on page 1");
   await page.getByText("No notes in this PDF yet.").waitFor();
   await page.getByRole("tab", { name: "Pages" }).click();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Control+z");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 

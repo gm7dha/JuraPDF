@@ -8,7 +8,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEven
 import { colourCss, NOTE_COLOURS, NOTE_SIZE, whenLabel, type Note, type OpenNote } from "../model/notes";
 import { useStore } from "../model/store";
 import { Icons } from "./icons";
-import { closeNote, deleteNote, moveNote, notesIn, openNote, saveNote, whileOpen } from "./noteActions";
+import { closeNote, deleteNote, deleteReply, moveNote, notesIn, openNote, replyNote, saveNote, whileOpen } from "./noteActions";
 
 interface Props {
   index: number;
@@ -113,6 +113,7 @@ function NoteWindow({ note, scale }: { note: OpenNote; scale: number }) {
   const [author, setAuthor] = useState(note.author);
   const [colour, setColour] = useState(NOTE_COLOURS.find((c) => c.rgb.every((v, i) => Math.abs(v - note.colour[i]) < 0.01))?.rgb ?? note.colour);
   const [saving, setSaving] = useState(false);
+  const [reply, setReply] = useState("");
   const pageWidth = (useStore.getState().pdf?.sizes[note.page]?.[0] ?? 600) * scale;
   const iconRight = (note.x + NOTE_SIZE) * scale;
   // Beside the icon: to its right, or its left when there's no room.
@@ -123,6 +124,14 @@ function NoteWindow({ note, scale }: { note: OpenNote; scale: number }) {
     if (saving) return;
     setSaving(true);
     await saveNote(note, text, author, colour);
+    setSaving(false);
+  };
+  const sendReply = async () => {
+    if (saving || !reply.trim()) return;
+    setSaving(true);
+    // Words changed in the note itself are kept too, before the reply is added.
+    if (text !== note.text || author !== note.author) await saveNote(note, text, author, colour);
+    if (await replyNote(note, reply, author)) setReply("");
     setSaving(false);
   };
   // A click away on the page saves it too.
@@ -160,11 +169,37 @@ function NoteWindow({ note, scale }: { note: OpenNote; scale: number }) {
                 {whenLabel(r.when) && ` · ${whenLabel(r.when)}`}
               </span>
               {r.text}
+              <button type="button" className="note-reply-delete" aria-label={`Delete ${r.author || "this"} reply`} title="Delete this reply" onClick={() => void deleteReply(note, r.id)}>
+                <Icons.Cross size={12} />
+              </button>
             </li>
           ))}
         </ul>
       )}
-      <textarea className="note-text" value={text} autoFocus rows={5} placeholder="Type your note…" aria-label="Note" onChange={(e) => setText(e.target.value)} />
+      <textarea className="note-text" value={text} autoFocus={!note.replies.length} rows={note.replies.length ? 3 : 5} placeholder="Type your note…" aria-label="Note" onChange={(e) => setText(e.target.value)} />
+      {note.id && (
+        <div className="note-reply-row">
+          <input
+            className="text-box"
+            value={reply}
+            placeholder="Write a reply…"
+            aria-label="Reply"
+            maxLength={2000}
+            autoFocus={note.replies.length > 0}
+            onChange={(e) => setReply(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                void sendReply();
+              }
+            }}
+          />
+          <button type="button" className="text-button compact" disabled={!reply.trim() || saving} onClick={() => void sendReply()} title="Add your reply under the note (Enter)">
+            Reply
+          </button>
+        </div>
+      )}
       <div className="note-foot">
         <div className="swatches">
           {NOTE_COLOURS.map((c) => (

@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.29 — Replies to notes
+- Open a sticky note and there's now a **Write a reply** box under it: type and press Enter, and your reply shows
+  under the note with your name and the time, like a conversation.
+- Replies are written the way Acrobat writes them, so Acrobat, Preview and other readers show them as replies to
+  the note too, and replies made in those readers show in JuraPDF.
+- The little cross beside a reply takes it off (Undo brings it back). Deleting a note takes its replies with it.
+- Claude can reply to notes too (reply_to_note).
+
 ## v0.28 — Reading comfort
 - **Pages side by side**: a new button beside the zoom shows the pages two at a time, like an open book. The zoom
   buttons fit both pages to the window.

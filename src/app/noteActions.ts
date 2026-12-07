@@ -5,7 +5,7 @@
  */
 import { DEFAULT_NOTE_COLOUR, NOTE_COLOURS, notePlace, type Note, type OpenNote, type Rgb } from "../model/notes";
 import { useStore } from "../model/store";
-import { addNote, changeNote, listNotes, NoteProblem, removeNote } from "../pdf/notes";
+import { addNote, changeNote, listNotes, NoteProblem, removeNote, replyToNote } from "../pdf/notes";
 import { LockedPdf, peekForReading } from "../pdf/watermark";
 import { cancelAdding, finishAdding } from "./addActions";
 import { applyChange } from "./editing";
@@ -163,4 +163,30 @@ export async function moveNote(note: Note, x: number, y: number): Promise<void> 
 export function showNote(note: Note): void {
   useStore.getState().goToPage(note.page);
   openNote(note);
+}
+
+/** Open the note again in the new version (after a reply is added or taken away, the window stays open). */
+async function reopen(id: string): Promise<void> {
+  const pdf = useStore.getState().pdf;
+  if (!pdf) return;
+  const again = (await notesIn(pdf.bytes)).find((n) => n.id === id);
+  if (again && useStore.getState().pdf === pdf) openNote(again);
+}
+
+/** Add a reply to an open note (one step in Undo); the note stays open to show it. */
+export async function replyNote(note: OpenNote, text: string, author: string): Promise<boolean> {
+  const id = note.id;
+  if (!id || !text.trim()) return false;
+  const name = author.trim();
+  remember(NAME_KEY, name);
+  const done = await change(async (b) => (await replyToNote(b, id, { text, author: name })).bytes, `reply to the note on page ${note.page + 1}`, "add the reply");
+  if (done) await reopen(id);
+  return done;
+}
+
+/** Take one reply off a note (one step in Undo); the note stays open. */
+export async function deleteReply(note: OpenNote, replyId: string): Promise<void> {
+  const id = note.id;
+  if (!id) return;
+  if (await change((b) => removeNote(b, replyId), `delete a reply on page ${note.page + 1}`, "delete the reply")) await reopen(id);
 }
