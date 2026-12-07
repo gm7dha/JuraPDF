@@ -1516,6 +1516,32 @@ await step("a phone photo stays the right way up once added", async () => {
   await page.keyboard.press("Control+z");
 });
 
+await step("recent PDFs open again where you left off, changes and all", async () => {
+  const before = await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    s.openDialog(null);
+    const last = s.pdf.sizes.length - 1;
+    s.goToPage(last);
+    return { name: s.pdf.fileName, pages: s.pdf.sizes.length, last };
+  });
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Turn right" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label?.startsWith("turn"));
+  await page.waitForTimeout(2000);
+  await page.reload();
+  const entry = page.locator(".recent-open").first();
+  await entry.waitFor({ timeout: 10_000 });
+  const text = await entry.textContent();
+  expect(text.includes(before.name) && text.includes("Unsaved changes"), `the start screen lists ${before.name} with unsaved changes: ${text}`);
+  await entry.click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().pdf, null, { timeout: 15_000 });
+  await page.waitForTimeout(500);
+  const after = await page.evaluate(() => ({ unsaved: !!document.querySelector(".save-state.unsaved"), page: window.jurapdfStore.getState().currentPage, pages: window.jurapdfStore.getState().pdf.sizes.length }));
+  expect(after.unsaved, "it opens still marked as unsaved");
+  expect(after.page === before.last, `it opens at the page being read: ${after.page + 1} (wanted ${before.last + 1})`);
+  expect(after.pages === before.pages, "with all its pages");
+});
+
 if (process.env.SMOKE_SCREENSHOT) {
   await page.screenshot({ path: "smoke.png" });
   console.log("Saved smoke.png");

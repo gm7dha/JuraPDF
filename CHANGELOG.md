@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.25 — Recent PDFs
+- The start screen now lists the PDFs you've opened lately. One click opens one again, at the page you were
+  reading.
+- Changes you hadn't saved aren't lost if you close the tab or the browser: the PDF comes back from the Recent list
+  with them still in, marked "Unsaved changes", ready to save.
+- Everything is kept in this browser on this computer only, never uploaded. Up to 12 PDFs are kept (the oldest
+  drop off). The cross beside one takes it off the list; Settings can forget them all or stop keeping them.
+
 ## v0.24 — Start a new PDF
 - New button in the top bar (and "New PDF" on the start screen): start a PDF of blank pages instead of opening one.
   Give it a name, pick the paper size (A4, A3, A5, Letter or Legal), standing up or on its side, and how many pages

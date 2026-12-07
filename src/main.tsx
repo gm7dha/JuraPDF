@@ -5,6 +5,7 @@ import { App } from "./app/App";
 import "./app/styles.css";
 import { useStore } from "./model/store";
 import { initTheme } from "./app/theme";
+import { keepRecentUpToDate } from "./app/recentFiles";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
@@ -25,6 +26,9 @@ if (new URLSearchParams(window.location.search).has("smoke")) {
 
 // Light or dark, before the first paint.
 initTheme();
+
+// Recent PDFs (kept in this browser) for the start screen.
+keepRecentUpToDate();
 
 createRoot(root).render(
   <StrictMode>
