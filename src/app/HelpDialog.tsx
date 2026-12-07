@@ -33,7 +33,7 @@ export function HelpDialog() {
       </p>
       <p>
         <strong>Print</strong> can write <strong>UNCONTROLLED DOCUMENT</strong> and words of your own (such as a work order number) across every printed page. Only the printout is
-        marked; your PDF isn't changed.
+        marked; your PDF isn't changed. It can also put 2 or 4 pages on each sheet of paper, smaller.
       </p>
       <p>
         <strong>Watermark</strong> saves words or a picture into the pages. The <strong>Pages</strong> list in the bar under the top bar turns, moves, deletes, adds and trims pages, brings in pages from another PDF, and

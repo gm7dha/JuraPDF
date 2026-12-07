@@ -36,7 +36,7 @@
   save, help and dark mode; it fails on any console error. `?smoke` exposes the store as `window.jurapdfStore`.
 - Printing (`src/app/printing.ts`): chosen pages drawn at 150 dpi, the print watermark (`src/model/printMark.ts`:
   "UNCONTROLLED DOCUMENT" and/or the "Text" box's words, printed as typed, see-through red, corner to corner) drawn on, then shown as pictures in
-  a hidden iframe with one `@page` size per page and printed. The owner asked for these two options on the Print
+  a hidden iframe with one `@page` size per page and printed. v0.37: 2 or 4 pages to a sheet (`sheetWithMarks`, `sheetPlaces` in printMark.ts). The owner asked for these two options on the Print
   window (the box is called "Text" so it can hold a work order number or anything else); keep that wording.
 - Edits: each change makes a new version of the whole file (`applyChange` in `src/app/editing.ts` → `changePdf` in the
   store, which keeps up to 20 earlier versions for Undo/Redo, each with its own pdf.js document on one shared worker).

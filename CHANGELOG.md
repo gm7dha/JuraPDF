@@ -5,6 +5,11 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.37 — Print 2 or 4 pages on a sheet
+- The Print window has **Pages on each sheet of paper**: 1 (as it is), 2 smaller (side by side, the paper turned the
+  other way) or 4 smaller (two by two). Saves paper for drafts and handouts. The watermark is still on every page,
+  and the preview shows the first sheet as it will print.
+
 ## v0.36 — Read aloud
 - The speaker button (by Read full screen) reads the PDF aloud, from the page you're on, turning the pages as it
   goes. Pause, carry on, change the speed (from 0.75× to 2×) or stop from the bar that shows while it reads.
