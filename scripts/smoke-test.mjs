@@ -1664,6 +1664,29 @@ await step("read aloud starts on the page being read, and stops", async () => {
   await page.waitForFunction(() => window.jurapdfStore.getState().aloud === null, null, { timeout: 5_000 });
 });
 
+await step("files attached to the PDF: dropped on the Files tab, saved out, and taken off", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.getByRole("tab", { name: "Files" }).click();
+  await page.getByText("No files are attached to this PDF.").waitFor();
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["a,b\n1,2\n"], "Costs.csv", { type: "text/csv" }));
+    document.querySelector(".files-pane").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  await page.locator(".files-list li", { hasText: "Costs.csv" }).waitFor();
+  expect((await page.locator(".drop-overlay").count()) === 0 && (await page.locator(".page").count()) === 3, "a file dropped on the Files tab being attached, not opened");
+  expect(/1/.test(await page.getByRole("tab", { name: /Files/ }).textContent()), "the Files tab showing how many are attached");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save Costs.csv" }).click()]);
+  expect((await readFile(await download.path(), "utf8")) === "a,b\n1,2\n", "the attached file saved out as it went in");
+  await page.getByRole("button", { name: "Take off Costs.csv" }).click();
+  await page.getByText("No files are attached to this PDF.").waitFor();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 2, steps);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  await page.getByRole("tab", { name: "Pages" }).click();
+});
+
 await step("PDF details: change the title, which is saved in the PDF", async () => {
   await (await toolButton("PDF details")).click();
   const dialog = page.getByRole("dialog", { name: "PDF details" });

@@ -26,7 +26,7 @@ export interface OpenPdf {
   password?: string;
 }
 
-export type SidePane = "pages" | "bookmarks" | "notes" | "changes";
+export type SidePane = "pages" | "bookmarks" | "notes" | "files" | "changes";
 
 export type DialogName = "compress" | "details" | "formBoxes" | "split" | "help" | "headers" | "newPdf" | "password" | "print" | "sign" | "stamp" | "watermark" | "whatsNew" | null;
 
@@ -174,7 +174,7 @@ function rememberedWidths(): Record<SidePane, number> {
 function rememberedPane(): SidePane {
   try {
     const pane = globalThis.localStorage?.getItem(SIDE_PANE_KEY);
-    return pane === "bookmarks" || pane === "notes" ? pane : "pages";
+    return pane === "bookmarks" || pane === "notes" || pane === "files" ? pane : "pages";
   } catch {
     return "pages";
   }

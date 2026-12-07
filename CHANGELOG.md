@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.40 — Files attached to a PDF
+- A new **Files** tab in the side panel shows the files a PDF carries inside it (such as the spreadsheet, drawing or
+  Word file it was made from), with how many on the tab. Save any of them to your computer, or take one off.
+- **Attach a file** (or drop files on the Files tab) to carry them inside the PDF. Acrobat, Preview and other readers
+  list them as attachments. Each change is one step in Undo.
+- Claude can list, save and attach files too.
+- Tidier side panel tabs: each has a little picture, and when the panel is narrow only the open tab spells out its
+  name (hover over the others to see theirs), so the names aren't cut short.
+
 ## v0.39 — Change several form boxes at once
 - New in the More list (when the PDF has a form): **Change form boxes**. It lists every form box added in JuraPDF, with
   a tick box for each, so you can pick several and change them all together.

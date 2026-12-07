@@ -168,6 +168,18 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "add_link", { page: 1, x: 100, y: 100, width: 120, height: 20, address: "example.com" })).toBe("Added a link on page 1 that goes to https://example.com.");
     expect(await bad(s, "add_link", { page: 1, x: 100, y: 100, width: 120, height: 20 })).toMatch(/to_page or address/);
     expect(await ok(s, "add_link", { page: 1, x: 90, y: 90, width: 200, height: 50, take_off: true })).toBe("Took off 1 link on page 1.");
+    // Files carried inside the PDF.
+    writeFileSync(join(dir, "Costs.csv"), "a,b\n1,2\n");
+    expect(await ok(s, "attached_files")).toMatch(/no attached files/);
+    expect(await ok(s, "attach_file", { filename: "Costs.csv", description: "The sums" })).toMatch(/^Attached Costs\.csv \(8 bytes\)/);
+    expect(await ok(s, "attached_files")).toMatch(/1 attached file:\n- Costs\.csv: Spreadsheet \(CSV\), 8 bytes — The sums/);
+    expect(await ok(s, "describe_pdf", { words: false })).toMatch(/carries 1 attached file: Costs\.csv/);
+    expect(await bad(s, "attached_files", { save: "Costs.csv" })).toMatch(/already a file/);
+    expect(await ok(s, "attached_files", { save: "costs.csv", save_as: "Costs copy.csv" })).toMatch(/^Saved the attached file Costs copy\.csv/);
+    expect(readFileSync(join(dir, "Costs copy.csv"), "utf8")).toBe("a,b\n1,2\n");
+    expect(await bad(s, "attach_file", { filename: "../secret.txt" })).toMatch(/plain file name/);
+    expect(await ok(s, "attach_file", { take_off: "Costs.csv" })).toMatch(/^Took the attached file Costs\.csv off/);
+    expect(await bad(s, "attach_file", { take_off: "Costs.csv" })).toMatch(/no attached files/);
     expect(await ok(s, "pdf_details", { title: "Report", keywords: "a, b" })).toBe("Changed the title, keywords.");
     expect(await ok(s, "pdf_details")).toMatch(/^Title: Report\nAuthor: \(none\)\nSubject: \(none\)\nKeywords: a, b/);
     expect(await ok(s, "add_picture", { page: 1, picture: "logo.png", x: 400, y: 50 })).toBe("Added logo.png to page 1: 72 × 72 points, its top-left corner 400 points from the left and 50 from the top.");

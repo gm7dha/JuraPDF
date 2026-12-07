@@ -154,6 +154,37 @@ export async function pickFiles(kinds: FileKind[], description: string): Promise
   });
 }
 
+/** Ask for any files at all (to attach to the PDF). An empty list if nothing was chosen. */
+export async function pickAnyFiles(): Promise<File[]> {
+  const w = window as PickerWindow;
+  if (w.showOpenFilePicker) {
+    try {
+      const handles = await w.showOpenFilePicker({ multiple: true });
+      return Promise.all(handles.map((h) => h.getFile()));
+    } catch (e) {
+      if (isCancel(e)) return [];
+      throw e;
+    }
+  }
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.className = "file-input";
+    input.onchange = () => {
+      const files = [...(input.files ?? [])];
+      input.remove();
+      resolve(files);
+    };
+    input.oncancel = () => {
+      input.remove();
+      resolve([]);
+    };
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
 let opened = 0;
 
 /** Ask before a new file replaces changes that haven't been saved. True = go ahead. */
