@@ -19,6 +19,7 @@ import { clickPage, endFieldDrag, fieldDragTo, startFieldAt, endShapeDrag, endSt
 import { CompareLayer } from "./CompareLayer";
 import { DraftBox } from "./DraftBox";
 import { FormLayer } from "./FormLayer";
+import { LinksLayer } from "./LinksLayer";
 import { MarksLayer } from "./MarksLayer";
 import { NotesLayer } from "./NotesLayer";
 import { finishNote, placeNote } from "./noteActions";
@@ -425,6 +426,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       <div className="page-canvas" ref={holder} />
       <SearchHits index={index} spans={spans} />
       <div className="textLayer" ref={text} />
+      {near && <LinksLayer doc={doc} index={index} scale={cssScale} />}
       {near && <FormLayer doc={doc} index={index} scale={cssScale} />}
       {near && <CompareLayer index={index} scale={cssScale} />}
       <MarksLayer index={index} scale={cssScale} />

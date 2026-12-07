@@ -2291,6 +2291,27 @@ span.bookmark-fold {
 /* ------------------------------------------------------------------ filling in forms */
 
 /* Over the page's words, under anything being placed. Only the boxes themselves take clicks. */
+/* Links on pages: invisible until the pointer rests on one, as in other readers. */
+.links-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.page-link {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.page-link:hover,
+.page-link:focus-visible {
+  background: rgba(31, 95, 191, 0.12);
+  outline: 1px solid rgba(31, 95, 191, 0.5);
+}
+
 .form-layer {
   position: absolute;
   inset: 0;

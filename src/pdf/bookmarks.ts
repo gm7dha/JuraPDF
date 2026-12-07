@@ -48,7 +48,8 @@ export async function readBookmarks(doc: OutlineSource): Promise<Bookmark[]> {
   return walk(outline ?? []);
 }
 
-async function pageOf(doc: OutlineSource, dest: string | unknown[] | null): Promise<number | null> {
+/** The page (from 0) a destination goes to, or null. */
+export async function pageOf(doc: OutlineSource, dest: string | unknown[] | null): Promise<number | null> {
   try {
     const explicit = typeof dest === "string" ? await doc.getDestination(dest) : dest;
     const target = explicit?.[0];

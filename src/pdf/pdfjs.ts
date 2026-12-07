@@ -9,6 +9,8 @@ import workerUrl from "virtual:pdfjs-worker-url";
 
 import type { Size } from "../model/zoom";
 import { formBoxesFrom, type FormBox } from "../model/forms";
+import { linkBoxesFrom, namedPage, type LinkBox } from "../model/links";
+import { pageOf } from "./bookmarks";
 import { textBoxFrom, type TextBox } from "../model/redact";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -298,4 +300,16 @@ export async function pageBlackedOut(doc: PDFDocumentProxy, index: number, dpi: 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
   if (!blob) throw new Error("This browser couldn't make the picture.");
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** A page's links, as shown, with where in the PDF each goes worked out. */
+export async function pageLinks(doc: PDFDocumentProxy, index: number): Promise<LinkBox[]> {
+  const page = await doc.getPage(index + 1);
+  const viewport = page.getViewport({ scale: 1 });
+  const links = linkBoxesFrom(await page.getAnnotations({ intent: "display" }), (rect) => viewport.convertToViewportRectangle(rect));
+  for (const l of links) {
+    if (l.dest) l.page = (await pageOf(doc, l.dest)) ?? undefined;
+    else if (l.named) l.page = namedPage(l.named, index, doc.numPages) ?? undefined;
+  }
+  return links;
 }
