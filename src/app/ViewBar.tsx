@@ -1,5 +1,5 @@
 /** The bar under the top bar: the page list, which page you're on, the zoom, and the page buttons. */
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { pagesLabel, targetPages } from "../model/pages";
 import { pageBoxText, pageFromTyped } from "../model/pageLabels";
@@ -25,12 +25,12 @@ import { addBlank, deleteChosen, duplicateChosen, insertFromFile, moveChosen, sa
 import { detectPlatform, shortcut } from "./platform";
 import { closeSearch, openSearch } from "./searchActions";
 
-const SHAPES: { shape: ShapeKind; icon: (p: { size?: number }) => JSX.Element; tip: string }[] = [
-  { shape: "highlight", icon: Icons.Highlight, tip: "Highlight: drag across words to colour them in, see-through so they still show (H)" },
-  { shape: "box", icon: Icons.Box, tip: "Draw a box: drag from one corner to the other; it can be filled in too (R)" },
-  { shape: "oval", icon: Icons.Oval, tip: "Draw an oval: drag across where it should go; it can be filled in too (O)" },
-  { shape: "line", icon: Icons.Line, tip: "Draw a line: drag from one end to the other (L)" },
-  { shape: "arrow", icon: Icons.Arrow, tip: "Draw an arrow: drag from its tail to where it points (A)" },
+const SHAPES: { shape: ShapeKind; icon: (p: { size?: number }) => JSX.Element; tip: string; key: string }[] = [
+  { shape: "highlight", icon: Icons.Highlight, tip: "Highlight: drag across words to colour them in, see-through so they still show (H)", key: "H" },
+  { shape: "box", icon: Icons.Box, tip: "Draw a box: drag from one corner to the other; it can be filled in too (R)", key: "R" },
+  { shape: "oval", icon: Icons.Oval, tip: "Draw an oval: drag across where it should go; it can be filled in too (O)", key: "O" },
+  { shape: "line", icon: Icons.Line, tip: "Draw a line: drag from one end to the other (L)", key: "L" },
+  { shape: "arrow", icon: Icons.Arrow, tip: "Draw an arrow: drag from its tail to where it points (A)", key: "A" },
 ];
 
 export function ViewBar() {
@@ -78,6 +78,85 @@ export function ViewBar() {
   }, [pdf?.doc]);
   const [zoomText, setZoomText] = useState(zoomLabel(shown));
   useEffect(() => setZoomText(zoomLabel(shown)), [shown]);
+
+  // The tools for adding to a page. Those the bar has no room for (a narrower window) go in an "Add" list after it.
+  const quickRef = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(99);
+  useLayoutEffect(() => {
+    const el = quickRef.current;
+    if (!el) return;
+    const measure = () => {
+      const right = el.clientWidth + 1;
+      const buttons = [...el.children] as HTMLElement[];
+      const n = buttons.findIndex((b) => b.offsetLeft - el.offsetLeft + b.offsetWidth > right);
+      setFits(n < 0 ? buttons.length : n);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [!!pdf]);
+  const quick: { label: string; Icon: (p: { size?: number }) => JSX.Element; run: () => void; title: string; active: boolean; key?: string }[] = [
+    {
+      label: "Change what's on a page",
+      Icon: Icons.Pencil,
+      run: () => (changing ? cancelAdding() : void startChanging()),
+      title: "Change what's already on a page: click anything you added, a picture or some words to move, resize, restyle or delete it (E). Things you added can also be clicked any time.",
+      active: changing,
+      key: "E",
+    },
+    {
+      label: "Add words",
+      Icon: Icons.Words,
+      run: () => (placing === "words" ? cancelAdding() : void startWords()),
+      title: "Add words to a page: click where they should go, then type (T)",
+      active: placing === "words" || (draftKind === "words" && !changing),
+      key: "T",
+    },
+    {
+      label: "Add a picture",
+      Icon: Icons.Picture,
+      run: () => (placing === "picture" ? cancelAdding() : void startPicture()),
+      title: "Add a picture (PNG or JPG) to a page: choose it, then click where it should go",
+      active: placing === "picture" || draftKind === "picture",
+    },
+    ...SHAPES.map(({ shape, icon, tip, key }) => {
+      const on = placingShape === shape || draftShape === shape;
+      return {
+        label: shape === "highlight" ? "Highlight" : `Draw ${shape === "oval" || shape === "arrow" ? "an" : "a"} ${SHAPE_NAMES[shape].toLowerCase()}`,
+        Icon: icon,
+        run: () => (on ? cancelAdding() : void startShape(shape)),
+        title: tip,
+        active: on,
+        key,
+      };
+    }),
+    {
+      label: "Draw freehand",
+      Icon: Icons.Pen,
+      run: () => (inking ? cancelAdding() : void startInk()),
+      title: "Draw freehand, like a pen: drag on a page, as many strokes as you like, then Done (P)",
+      active: inking,
+      key: "P",
+    },
+    {
+      label: "Add a note",
+      Icon: Icons.Note,
+      run: () => (noting ? cancelAdding() : void startNoting()),
+      title: "Add a sticky note: click where it goes and type a comment, which other PDF readers show too (N)",
+      active: noting,
+      key: "N",
+    },
+    { label: "Sign", Icon: Icons.Sign, run: () => s().openDialog("sign"), title: "Sign: draw, type or bring in your signature, then click where it goes (S)", active: false, key: "S" },
+    {
+      label: "Stamp",
+      Icon: Icons.RubberStamp,
+      run: () => s().openDialog("stamp"),
+      title: "Stamp: APPROVED, RECEIVED, CONFIDENTIAL or your own words, with a name and the date if wanted (K)",
+      active: false,
+      key: "K",
+    },
+  ];
 
   if (!pdf) return null;
   const size = pdf.sizes[current];
@@ -219,80 +298,31 @@ export function ViewBar() {
         100%
       </button>
       <span className="viewbar-divider" />
-      <div className="quick-tools" role="group" aria-label="Add to a page">
-        <button
-          type="button"
-          className={`icon-button${changing ? " active" : ""}`}
-          onClick={() => (changing ? cancelAdding() : void startChanging())}
-          aria-label="Change what's on a page"
-          title="Change what's already on a page: click anything you added, a picture or some words to move, resize, restyle or delete it (E). Things you added can also be clicked any time."
-        >
-          <Icons.Pencil />
-        </button>
-        <button
-          type="button"
-          className={`icon-button${placing === "words" || (draftKind === "words" && !changing) ? " active" : ""}`}
-          onClick={() => (placing === "words" ? cancelAdding() : void startWords())}
-          aria-label="Add words"
-          title="Add words to a page: click where they should go, then type (T)"
-        >
-          <Icons.Words />
-        </button>
-        <button
-          type="button"
-          className={`icon-button${placing === "picture" || draftKind === "picture" ? " active" : ""}`}
-          onClick={() => (placing === "picture" ? cancelAdding() : void startPicture())}
-          aria-label="Add a picture"
-          title="Add a picture (PNG or JPG) to a page: choose it, then click where it should go"
-        >
-          <Icons.Picture />
-        </button>
-        {SHAPES.map(({ shape, icon: Icon, tip }) => {
-          const on = placingShape === shape || draftShape === shape;
-          return (
-            <button
-              key={shape}
-              type="button"
-              className={`icon-button${on ? " active" : ""}`}
-              onClick={() => (on ? cancelAdding() : void startShape(shape))}
-              aria-label={shape === "highlight" ? "Highlight" : `Draw ${shape === "oval" || shape === "arrow" ? "an" : "a"} ${SHAPE_NAMES[shape].toLowerCase()}`}
-              title={tip}
-            >
-              <Icon />
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`icon-button${inking ? " active" : ""}`}
-          onClick={() => (inking ? cancelAdding() : void startInk())}
-          aria-label="Draw freehand"
-          title="Draw freehand, like a pen: drag on a page, as many strokes as you like, then Done (P)"
-        >
-          <Icons.Pen />
-        </button>
-        <button
-          type="button"
-          className={`icon-button${noting ? " active" : ""}`}
-          onClick={() => (noting ? cancelAdding() : void startNoting())}
-          aria-label="Add a note"
-          title="Add a sticky note: click where it goes and type a comment, which other PDF readers show too (N)"
-        >
-          <Icons.Note />
-        </button>
-        <button type="button" className="icon-button" onClick={() => s().openDialog("sign")} aria-label="Sign" title="Sign: draw, type or bring in your signature, then click where it goes (S)">
-          <Icons.Sign />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => s().openDialog("stamp")}
-          aria-label="Stamp"
-          title="Stamp: APPROVED, RECEIVED, CONFIDENTIAL or your own words, with a name and the date if wanted (K)"
-        >
-          <Icons.RubberStamp />
-        </button>
+      <div className="quick-tools" role="group" aria-label="Add to a page" ref={quickRef}>
+        {quick.map((t, i) => (
+          <button
+            key={t.label}
+            type="button"
+            className={`icon-button${t.active ? " active" : ""}`}
+            onClick={t.run}
+            aria-label={t.label}
+            title={t.title}
+            tabIndex={i < fits ? undefined : -1}
+            aria-hidden={i < fits ? undefined : true}
+          >
+            <t.Icon />
+          </button>
+        ))}
       </div>
+      {fits < quick.length && (
+        <ToolMenu
+          label="Add"
+          icon={<Icons.Plus size={16} />}
+          active={quick.slice(fits).some((t) => t.active)}
+          title="More things to add to a page: the ones there isn't room for on this bar (a wider window shows them all)"
+          items={quick.slice(fits).map((t) => ({ label: t.label, icon: <t.Icon size={16} />, run: t.run, title: t.title, active: t.active, key: t.key }))}
+        />
+      )}
       <span className="viewbar-divider" />
       <ToolMenu
         label="Pages"
@@ -305,10 +335,9 @@ export function ViewBar() {
             icon: <Icons.Grid size={16} />,
             run: () => s().setOrganize(!s().organize),
             active: organizing,
-            group: true,
             title: "See all the pages side by side in a grid, big enough to pick and drag into a new order",
           },
-          { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), title: `Turn ${these} a quarter turn anticlockwise` },
+          { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), group: true, title: `Turn ${these} a quarter turn anticlockwise` },
           { label: "Turn right", icon: <Icons.TurnRight size={16} />, run: () => void turnChosen(90), title: `Turn ${these} a quarter turn clockwise` },
           { label: "Move up", icon: <Icons.MoveUp size={16} />, run: () => void moveChosen(-1), disabled: pages[0] === 0, title: `Move ${these} one place earlier (or drag pages in the page list)` },
           { label: "Move down", icon: <Icons.MoveDown size={16} />, run: () => void moveChosen(1), disabled: pages[pages.length - 1] === count - 1, title: `Move ${these} one place later (or drag pages in the page list)` },

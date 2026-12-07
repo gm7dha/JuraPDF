@@ -347,7 +347,11 @@ export const useStore = create<State>((set, get) => ({
   askPassword: (passwordFor) => set({ passwordFor, dialog: passwordFor ? "password" : null }),
   showToast(text, kind = "info") {
     const id = ++toastId;
-    set({ toasts: [...get().toasts.slice(-2), { id, text, kind }] });
+    // A "Click on a page…" hint takes the place of an earlier one (picking tool after tool doesn't pile them up),
+    // and the same words again aren't shown twice.
+    const hint = (t: string) => t.startsWith("Click on a page");
+    const kept = get().toasts.filter((t) => t.text !== text && !(hint(text) && hint(t.text)));
+    set({ toasts: [...kept.slice(-2), { id, text, kind }] });
     setTimeout(() => get().dismissToast(id), kind === "error" ? 9000 : 4500);
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),

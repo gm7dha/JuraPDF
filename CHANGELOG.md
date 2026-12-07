@@ -5,6 +5,16 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.43.1 — Fixes from a look round
+- On a narrower window (a laptop, or JuraPDF beside another window) the drawing tools that don't fit on the bar now go
+  in an **Add** list beside it. Before, the line, arrow, pen, note, sign and stamp buttons simply vanished.
+- The pages no longer go blank after **Organize pages** closes. (They're also not drawn again small behind it, so it
+  opens quicker on a big PDF.)
+- The "Click on a page…" messages at the bottom no longer get in the way: a click on one lands on the page under it,
+  and picking one tool after another shows just the latest message, not a pile of them.
+- **New** and **Open** at the top keep their words on more window sizes, so they're easier to find.
+- Tidied a stray line at the top of the Pages list.
+
 ## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
 - New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the
   front pages, then 1, 2, 3 from where the real page 1 is, or A-1, A-2 for an appendix. Like Acrobat's page labels.

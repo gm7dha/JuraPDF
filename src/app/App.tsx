@@ -59,7 +59,7 @@ export function App() {
       <TopBar />
       <ViewBar />
       {pdf ? (
-        <main className={`workspace${organize ? " organizing" : sidebar ? ` with-${pane}` : " no-sidebar"}`} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
+        <main className={`workspace${sidebar ? ` with-${pane}` : " no-sidebar"}${organize ? " organizing" : ""}`} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
           {sidebar && <SidePanel />}
           <PageView />
           <SearchBar />
