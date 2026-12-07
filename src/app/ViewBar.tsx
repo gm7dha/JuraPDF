@@ -363,6 +363,12 @@ export function ViewBar() {
             title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
           },
           {
+            label: "Change paper size",
+            icon: <Icons.PaperSize size={16} />,
+            run: () => s().openDialog("paperSize"),
+            title: "Make pages A4, Letter or another paper size: what's on them is shrunk or enlarged to fit, e.g. to make a mix of scans all the same size",
+          },
+          {
             label: "Page numbering",
             icon: <Icons.PageNumbers size={16} />,
             run: () => s().openDialog("pageLabels"),

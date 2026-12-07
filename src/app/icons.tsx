@@ -461,6 +461,14 @@ export const Icons = {
       <path d="M2 6h16v16" />
     </Svg>
   ),
+  /** Paper size: a small page inside a bigger one, with a corner arrow out. */
+  PaperSize: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="3" y="2" width="15" height="20" rx="1" />
+      <rect x="6" y="9" width="7" height="10" />
+      <path d="M10 5h5v5M15 5l-5 5" />
+    </Svg>
+  ),
   /** Measure: a ruler. */
   Ruler: (p: IconProps) => (
     <Svg {...p}>

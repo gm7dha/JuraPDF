@@ -3,10 +3,11 @@
  * bring pages in from another PDF, and save some pages as a new PDF. Each
  * gives back the new file. Pages are counted from 0.
  */
-import { PDFDocument, degrees, type PDFPage } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "pdf-lib";
 import type { PictureFile } from "./additions";
 
 import { moveItem } from "../model/additions";
+import { changesPage, resizeFor, resizeItem, type PaperChoice } from "../model/paperSize";
 import { keptBox, ownBox, type Margins, type ShownBox } from "../model/trim";
 import { fromPageSpace, normalRotation, shownSize, toPageSpace } from "../model/watermark";
 import { keptOn, setKept } from "./items";
@@ -93,6 +94,79 @@ function reframe(page: PDFPage, index: number, box: ShownBox): void {
       kept.map((k) => ({ ...k, item: moveItem(k.item, dx, dy), box: { ...k.box, x: k.box.x + dx, y: k.box.y + dy } })),
     );
   }
+}
+
+/**
+ * Change pages to another paper size (`resizeFor`): what's on each is shrunk
+ * or enlarged to fit (or kept its size) and centred, notes, links and form
+ * boxes with it. Things JuraPDF added stay changeable. Gives the pages that
+ * changed (ones already that size are left as they are).
+ */
+export async function resizePages(bytes: Uint8Array, pages: number[], c: Pick<PaperChoice, "size" | "turn" | "fit">): Promise<{ bytes: Uint8Array<ArrayBuffer>; changed: number[] }> {
+  const doc = await loadForEditing(bytes);
+  const changed: number[] = [];
+  const done = new Set<PDFDict>();
+  for (const i of pages) {
+    if (i < 0 || i >= doc.getPageCount()) continue;
+    const page = doc.getPage(i);
+    const f = frameOf(page);
+    const [w, h] = shownSize(f);
+    const r = resizeFor(w, h, c);
+    if (!changesPage(w, h, r)) continue;
+    const turned = normalRotation(f.rotation) % 180 !== 0;
+    const [pw, ph] = turned ? [r.height, r.width] : [r.width, r.height];
+    // In the page's own space: p → s·(p − corner) + (ox, oy), centred the same way as shown.
+    const s = r.scale;
+    const ox = (pw - f.width * s) / 2 - f.x * s;
+    const oy = (ph - f.height * s) / 2 - f.y * s;
+    const ctx = doc.context;
+    page.node.normalize();
+    const contents = page.node.lookup(PDFName.of("Contents"));
+    if (contents instanceof PDFArray) {
+      const num = (n: number) => String(Math.round(n * 10000) / 10000);
+      contents.insert(0, ctx.register(ctx.flateStream(`q ${num(s)} 0 0 ${num(s)} ${num(ox)} ${num(oy)} cm\n`)));
+      contents.push(ctx.register(ctx.flateStream("\nQ\n")));
+    }
+    for (const name of ["BleedBox", "TrimBox", "ArtBox"]) page.node.delete(PDFName.of(name));
+    page.setMediaBox(0, 0, pw, ph);
+    page.setCropBox(0, 0, pw, ph);
+    const annots = page.node.Annots();
+    for (let k = 0; annots && k < annots.size(); k++) {
+      const a = annots.lookup(k);
+      if (!(a instanceof PDFDict) || done.has(a)) continue;
+      done.add(a);
+      moveAnnotation(a, s, ox, oy);
+    }
+    const kept = keptOn(page, i);
+    if (kept.length) setKept(page, kept.map((k) => ({ ...k, item: resizeItem(k.item, r), box: { x: k.box.x * s + r.dx, y: k.box.y * s + r.dy, width: k.box.width * s, height: k.box.height * s } })));
+    changed.push(i);
+  }
+  return { bytes: changed.length ? await save(doc) : new Uint8Array(bytes), changed };
+}
+
+/** Move and size a note, link or form box (its box and any points it lists) along with its page's drawing. */
+function moveAnnotation(a: PDFDict, s: number, ox: number, oy: number): void {
+  for (const key of ["Rect", "QuadPoints", "Vertices", "L"]) {
+    const list = a.lookup(PDFName.of(key));
+    if (list instanceof PDFArray) movePoints(a, key, list, s, ox, oy);
+  }
+  const ink = a.lookup(PDFName.of("InkList"));
+  if (ink instanceof PDFArray) {
+    const ctx = a.context;
+    a.set(PDFName.of("InkList"), ctx.obj(ink.asArray().map((_, k) => moved(ink.lookup(k), s, ox, oy) ?? [])));
+  }
+}
+
+function moved(list: unknown, s: number, ox: number, oy: number): number[] | null {
+  if (!(list instanceof PDFArray)) return null;
+  const nums = list.asArray().map((n) => (n instanceof PDFNumber ? n.asNumber() : NaN));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  return nums.map((n, k) => n * s + (k % 2 === 0 ? ox : oy));
+}
+
+function movePoints(a: PDFDict, key: string, list: PDFArray, s: number, ox: number, oy: number): void {
+  const next = moved(list, s, ox, oy);
+  if (next) a.set(PDFName.of(key), a.context.obj(next));
 }
 
 /** Delete pages (at least one page must stay). */

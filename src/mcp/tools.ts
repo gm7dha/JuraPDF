@@ -9,6 +9,7 @@ import { jpgOrientation, swapsSides } from "../model/exif";
 import { PDFDocument } from "pdf-lib";
 
 import { pagesLabel, partName, splitAt, splitEvery } from "../model/pages";
+import { paperChangeLabel, type PaperFit, type PaperTurn } from "../model/paperSize";
 import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
 import { parsePageRange } from "../model/printMark";
@@ -18,7 +19,7 @@ import { cleanDetails, DETAIL_FIELDS } from "../model/details";
 import { readDetails, writeDetails } from "../pdf/details";
 import { addLink, LinkProblem, removeLinksIn } from "../pdf/links";
 import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type Placement, type WatermarkSettings } from "../model/watermark";
-import { addBlankPage, blankPdf, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, PageProblem, reorderPages, trimPages, turnPages, untrimPages } from "../pdf/pages";
+import { addBlankPage, blankPdf, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, PageProblem, reorderPages, resizePages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
 import { addWatermark, LockedPdf, WatermarkProblem, type WatermarkPicture } from "../pdf/watermark";
 import { additionLabel, choicesOf, FIELD_SIZE, cleanSize, DEFAULT_WORDS, linesOf, SHAPE_NAMES, SHAPE_STYLE, startingPictureSize, type ShapeKind } from "../model/additions";
@@ -57,7 +58,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), change_paper_size (make pages A4, Letter, etc., what is on them shrunk or enlarged to fit), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -1424,6 +1425,44 @@ export const TOOLS: ToolDef[] = [
       const words = direction === "half" ? "upside down" : `a quarter turn ${direction === "right" ? "clockwise" : "anticlockwise"}`;
       await change(s, (bytes) => turnPages(bytes, pages, by), `turned ${pagesLabel(pages)}`);
       return say(`Turned ${pagesLabel(pages)} ${words}.`);
+    },
+  },
+  {
+    name: "change_paper_size",
+    title: "Change the paper size of pages",
+    description:
+      "Put pages on another paper size (e.g. make a mix of scans all A4): what's on each page is shrunk or enlarged to fit and centred, with its notes, links and form boxes. Pages already that size are left alone.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pages: PAGES,
+        size: { type: "string", enum: PAPER_NAMES },
+        way_round: { type: "string", enum: ["same", "portrait", "landscape"], description: '"same" (the default): each page keeps the way round it is now; "portrait" stands them all up, "landscape" lays them on their side.' },
+        keep_size: { type: "boolean", description: "Keep what's on the pages its size, centred, instead of shrinking or enlarging it (smaller paper trims the edges off)." },
+      },
+      required: ["pages", "size"],
+    },
+    async run(s, a) {
+      noExtras(a, ["pages", "size", "way_round", "keep_size"], "change_paper_size");
+      const doc = needDoc(s);
+      const pages = pagesOf(a.pages, (await pageFacts(doc.bytes)).length, "pages");
+      const size = oneOf<PaperSize>(a.size, PAPER_NAMES, "size", "A4");
+      const way = oneOf<"same" | "portrait" | "landscape">(a.way_round, ["same", "portrait", "landscape"], "way_round", "same");
+      const turn: PaperTurn = way === "same" ? "match" : way;
+      const fit: PaperFit = bool(a.keep_size, "keep_size", false) ? "keep" : "fit";
+      let changed: number[] = [];
+      await change(
+        s,
+        async (bytes) => {
+          const out = await resizePages(bytes, pages, { size, turn, fit });
+          if (!out.changed.length) throw new PageProblem(`${pagesLabel(pages).replace(/^p/, "P")} ${pages.length === 1 ? "is" : "are"} already ${size}${turn === "landscape" ? " on its side" : ""}.`);
+          changed = out.changed;
+          return out.bytes;
+        },
+        paperChangeLabel({ size, turn }, pagesLabel(pages)),
+      );
+      const left = pages.length - changed.length;
+      return say(`Made ${pagesLabel(changed)} ${size}${turn === "landscape" ? " on its side" : ""}${fit === "fit" ? ", shrunk or enlarged to fit" : ", keeping what's on them its size"}.${left ? ` ${left} ${left === 1 ? "page was" : "pages were"} already that size.` : ""}`);
     },
   },
   {

@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.47 — Change paper size
+- New in the Pages list: **Change paper size**. Make every page (or just the picked ones) A4, A3, A5, Letter or Legal,
+  e.g. to tidy a mix of scanned pages so they all print the same. What's on each page is shrunk or enlarged to fit
+  and centred, or kept its size if you'd rather (smaller paper then trims the edges off). A small picture shows how
+  it will sit on the new paper.
+- Notes, links and form boxes move with the page, and anything added with JuraPDF can still be changed afterwards.
+- Pages already that size are left alone. Undo puts them back.
+- Claude can do it too, with the new **change_paper_size** tool.
+
 ## v0.46 — Measure
 - New in the More list: **Measure** (or press M). Click two points on a page to measure the distance between them,
   click along a route for a **Path**, or round a shape for its **Area** (double-click or Enter to finish). Like

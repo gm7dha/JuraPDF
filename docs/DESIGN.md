@@ -205,5 +205,10 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   `measureText`, `snapAngle`, `measureItems` for Add to page); `src/app/measureActions.ts` (its own small zustand store
   `useMeasure`, scale in localStorage `jurapdf.measureScale`), `MeasureBar.tsx` (bar + `MeasureLayer` SVG over the page),
   `placing` {kind: "measure"}; PageView sends clicks, moves and double-clicks; key M, Enter, Backspace, Esc.
+- **v0.47 (done)** — **change paper size**: `src/model/paperSize.ts` pure (`paperFor`, `resizeFor` scale-to-fit or keep,
+  centred; `resizeItem`, `paperName`, `sizesSummary`, `cleanPaper` for localStorage `jurapdf.paperSize`); `resizePages` in
+  src/pdf/pages.ts wraps the page's drawing in `q s 0 0 s ox oy cm … Q`, sets the media and crop boxes, moves annotation
+  Rect/QuadPoints/Vertices/L/InkList and `/JuraPDFItems`. `PaperSizeDialog.tsx` (Pages list, dialog "paperSize"). Claude's
+  change_paper_size.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

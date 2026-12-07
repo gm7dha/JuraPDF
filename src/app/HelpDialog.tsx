@@ -64,7 +64,8 @@ export function HelpDialog() {
       <p>
         <strong>Organize pages</strong> (top of the Pages list) shows every page in a big grid: click to pick (Ctrl or Shift for several), drag to put them in a new order,
         double-click to read one, and Esc or <strong>Done</strong> to go back. <strong>Page numbering</strong> (also in the Pages list) numbers the pages the way they're
-        printed, such as i, ii, iii and then 1, 2, 3; the page box shows those numbers and you can type one to go there.
+        printed, such as i, ii, iii and then 1, 2, 3; the page box shows those numbers and you can type one to go there. <strong>Change paper size</strong> puts pages on
+        A4, Letter or another size, with what's on them shrunk or enlarged to fit, handy for making a mix of scans all the same size.
       </p>
       <p>
         The <strong>Files</strong> tab (the paper clip) lists files carried inside the PDF, such as the spreadsheet it was made from: save one to your computer, take it off,

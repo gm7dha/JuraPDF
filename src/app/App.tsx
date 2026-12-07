@@ -17,6 +17,7 @@ import { HeadersDialog } from "./HeadersDialog";
 import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
 import { PageLabelsDialog } from "./PageLabelsDialog";
+import { PaperSizeDialog } from "./PaperSizeDialog";
 import { SanitizeDialog } from "./SanitizeDialog";
 import { DetailsDialog } from "./DetailsDialog";
 import { FormBoxesDialog } from "./FormBoxesDialog";
@@ -95,6 +96,7 @@ export function App() {
       {dialog === "compress" && <CompressDialog />}
       {dialog === "details" && <DetailsDialog />}
       {dialog === "pageLabels" && <PageLabelsDialog />}
+      {dialog === "paperSize" && <PaperSizeDialog />}
       {dialog === "sanitize" && <SanitizeDialog />}
       {dialog === "formBoxes" && <FormBoxesDialog />}
       {dialog === "split" && <SplitDialog />}

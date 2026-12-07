@@ -3181,6 +3181,23 @@ textarea.form-box {
   transition: width 0.15s, height 0.15s;
 }
 
+/* Change paper size: the new paper, and where what's on the page lands on it. */
+.paper-preview {
+  position: relative;
+  overflow: hidden;
+}
+
+.paper-content {
+  position: absolute;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, transparent) 0 2px, transparent 2px 6px);
+  outline: 1px dashed var(--accent);
+  transition: all 0.15s;
+}
+
+.paper-now {
+  margin: 4px 0 8px;
+}
+
 @media (hover: none) {
   .recent-forget {
     opacity: 1;
