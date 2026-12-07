@@ -6,7 +6,7 @@
  * where each line goes, in points "as shown" (y up from the bottom).
  */
 import { parsePageRange } from "./printMark";
-import { FONT_NAMES, type FontChoice } from "./watermark";
+import { isFontChoice, type FontChoice } from "./watermark";
 
 export type Slot = "topLeft" | "topCentre" | "topRight" | "bottomLeft" | "bottomCentre" | "bottomRight";
 
@@ -69,7 +69,7 @@ export function cleanHeaders(raw: unknown): HeaderSettings {
   const text = Object.fromEntries(SLOTS.map((s) => [s, typeof t[s] === "string" ? (t[s] as string).slice(0, 200) : r.text ? "" : d.text[s]])) as Record<Slot, string>;
   return {
     text,
-    font: typeof r.font === "string" && r.font in FONT_NAMES ? (r.font as FontChoice) : d.font,
+    font: isFontChoice(r.font) ? r.font : d.font,
     size: clamp(r.size, 4, 72, d.size),
     colour: typeof r.colour === "string" && /^#[0-9a-f]{6}$/i.test(r.colour) ? r.colour : d.colour,
     margin: clamp(r.margin, 0, 200, d.margin),

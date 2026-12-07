@@ -4,7 +4,8 @@
  * top-left corner, like on screen; src/pdf/additions.ts turns them into the
  * page's own space and writes them.
  */
-import { FONT_NAMES, toPageSpace, type FontChoice, type PageFrame } from "./watermark";
+import { isStandardFont, STANDARD_FONTS, toPageSpace, type FontChoice, type PageFrame, type StandardFont } from "./watermark";
+import { packBaseline, packFont } from "./fontPack";
 
 /** Words typed onto a page (one or more lines, left-aligned). */
 export interface WordsItem {
@@ -261,20 +262,34 @@ export const LINE_HEIGHT = 1.2;
  * browser lays out a line LINE_HEIGHT tall in the closest screen font, so the
  * words land where they were typed.
  */
-const ALL_FONTS = Object.keys(FONT_NAMES) as FontChoice[];
-const familyOf = (f: FontChoice): "sans" | "serif" | "mono" => (f.startsWith("Times") ? "serif" : f.startsWith("Courier") ? "mono" : "sans");
+const familyOf = (f: StandardFont): "sans" | "serif" | "mono" => (f.startsWith("Times") ? "serif" : f.startsWith("Courier") ? "mono" : "sans");
 const SCREEN_FAMILY = {
   sans: 'Helvetica, Arial, "Liberation Sans", sans-serif',
   serif: '"Times New Roman", Times, "Liberation Serif", serif',
   mono: '"Courier New", Courier, "Liberation Mono", monospace',
 };
 
-export const BASELINE: Record<FontChoice, number> = Object.fromEntries(ALL_FONTS.map((f) => [f, { sans: 0.947, serif: 0.933, mono: 0.866 }[familyOf(f)]])) as Record<FontChoice, number>;
+const BASELINE: Record<StandardFont, number> = Object.fromEntries(STANDARD_FONTS.map((f) => [f, { sans: 0.947, serif: 0.933, mono: 0.866 }[familyOf(f)]])) as Record<StandardFont, number>;
 
-/** The closest screen font to each PDF font, for typing in. */
-export const SCREEN_FONT: Record<FontChoice, { family: string; weight: number; style: "normal" | "italic" }> = Object.fromEntries(
-  ALL_FONTS.map((f) => [f, { family: SCREEN_FAMILY[familyOf(f)], weight: f.includes("Bold") ? 700 : 400, style: /Italic|Oblique/.test(f) ? "italic" : "normal" }]),
-) as Record<FontChoice, { family: string; weight: number; style: "normal" | "italic" }>;
+/** How far down a line LINE_HEIGHT tall a font's words sit, in letter sizes. */
+export function baselineOf(f: FontChoice): number {
+  if (isStandardFont(f)) return BASELINE[f];
+  const pack = packFont(f);
+  return pack ? packBaseline(pack, LINE_HEIGHT) : BASELINE.Helvetica;
+}
+
+export interface ScreenFont {
+  family: string;
+  weight: number;
+  style: "normal" | "italic";
+}
+
+/** The screen font to type in for each PDF font: the closest one for the built-in fonts, the very one for pack fonts (once loaded). */
+export function screenFontOf(f: FontChoice): ScreenFont {
+  if (isStandardFont(f)) return { family: SCREEN_FAMILY[familyOf(f)], weight: f.includes("Bold") ? 700 : 400, style: /Italic|Oblique/.test(f) ? "italic" : "normal" };
+  const pack = packFont(f);
+  return pack ? { family: `"${pack.cssName}", ${SCREEN_FAMILY.sans}`, weight: 400, style: "normal" } : screenFontOf("Helvetica");
+}
 
 export const DEFAULT_WORDS = { font: "Helvetica" as FontChoice, size: 14, colour: "#1f2a37" };
 export const MIN_WORD_SIZE = 4;
@@ -297,7 +312,7 @@ export function cleanSize(size: number): number {
 /** Where each line's words start: its left end on the line the letters sit on, as shown (points from the top-left). */
 export function lineStarts(item: WordsItem): { text: string; x: number; y: number }[] {
   return linesOf(item.text)
-    .map((text, i) => ({ text, x: item.x, y: item.y + (i * LINE_HEIGHT + BASELINE[item.font]) * item.size }))
+    .map((text, i) => ({ text, x: item.x, y: item.y + (i * LINE_HEIGHT + baselineOf(item.font)) * item.size }))
     .filter((l) => l.text.length > 0);
 }
 

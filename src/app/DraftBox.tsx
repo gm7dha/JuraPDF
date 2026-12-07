@@ -5,10 +5,13 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-import { cleanSize, keepOnPage, linesOf, LINE_HEIGHT, MAX_WORD_SIZE, MIN_WORD_SIZE, SCREEN_FONT, SWATCHES, type OwnFont, type WordsItem } from "../model/additions";
+import { cleanSize, keepOnPage, linesOf, LINE_HEIGHT, MAX_WORD_SIZE, MIN_WORD_SIZE, screenFontOf, SWATCHES, type OwnFont, type WordsItem } from "../model/additions";
 import { missingLetters } from "../model/fontCodes";
 import { useStore } from "../model/store";
-import { FONT_NAMES, type FontChoice } from "../model/watermark";
+import { fontLabel, type FontChoice } from "../model/watermark";
+import { isPackId } from "../model/fontPack";
+import { FontSelect } from "./FontSelect";
+import { useScreenFont } from "./screenFonts";
 import { textWidth } from "../pdf/additions";
 import { fontLetters } from "../pdf/fonts";
 import { pageWithout } from "../pdf/items";
@@ -52,6 +55,8 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
   const area = useRef<HTMLTextAreaElement>(null);
 
   const isWords = draft?.kind === "words";
+  // A pack font shows once the browser has it (the box is measured again then).
+  useScreenFont(draft?.kind === "words" ? draft.font : "Helvetica");
   useEffect(() => {
     if (isWords) area.current?.focus();
   }, [isWords]);
@@ -106,9 +111,10 @@ export function DraftBox({ index, scale }: { index: number; scale: number }) {
   let body: React.ReactNode;
   if (draft.kind === "words") {
     const lines = linesOf(draft.text);
-    const font = SCREEN_FONT[draft.font];
+    const font = screenFontOf(draft.font);
     const family = draft.own?.screen ? `"${draft.own.screen}", ${font.family}` : font.family;
-    const widest = Math.max(0, ...draft.text.split("\n").map((l) => (draft.own?.screen ? measure(l, draft.size, family, font.weight, font.style) : textWidth(draft.font, l, draft.size))));
+    const byBrowser = !!draft.own?.screen || isPackId(draft.font);
+    const widest = Math.max(0, ...draft.text.split("\n").map((l) => (byBrowser ? measure(l, draft.size, family, font.weight, font.style) : textWidth(draft.font, l, draft.size))));
     boxW = Math.max(widest + draft.size * 0.6, draft.size * 4);
     boxH = Math.max(1, draft.text.split("\n").length, lines.length) * LINE_HEIGHT * draft.size;
     body = (
@@ -225,18 +231,11 @@ function WordsControls({ draft }: { draft: WordsItem }) {
   const missing = draft.own && letters ? missingLetters(new Map([...letters].map((l) => [l, ""])), draft.text) : draft.own && !letters ? "?" : "";
   return (
     <>
-      <select
-        aria-label="Font"
+      <FontSelect
         value={draft.own ? "own" : draft.font}
-        onChange={(e) => (e.target.value === "own" ? updateDraft({ own }, true) : updateDraft({ font: e.target.value as FontChoice, own: undefined }, true))}
-      >
-        {own && <option value="own">{own.label} (this PDF's own)</option>}
-        {Object.entries(FONT_NAMES).map(([k, name]) => (
-          <option key={k} value={k}>
-            {name}
-          </option>
-        ))}
-      </select>
+        onChange={(f) => (f === "own" ? updateDraft({ own }, true) : updateDraft({ font: f as FontChoice, own: undefined }, true))}
+        extra={own && <option value="own">{own.label} (this PDF's own)</option>}
+      />
       <input
         type="number"
         aria-label="Letter size"
@@ -252,7 +251,7 @@ function WordsControls({ draft }: { draft: WordsItem }) {
       {draft.id !== undefined && <KeptButtons name="words" />}
       {missing && (
         <span className="draft-note" role="note" title={missing === "?" ? "" : `Not in ${own?.label}: ${missing}`}>
-          {missing === "?" ? `Close match: ${FONT_NAMES[draft.font]}` : `Some letters aren't in ${own?.label}: ${FONT_NAMES[draft.font]} will be used`}
+          {missing === "?" ? `Close match: ${fontLabel(draft.font)}` : `Some letters aren't in ${own?.label}: ${fontLabel(draft.font)} will be used`}
         </span>
       )}
     </>

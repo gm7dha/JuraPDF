@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../model/store";
 import {
   DEFAULT_WATERMARK,
-  FONT_NAMES,
   PLACEMENT_NAMES,
   choosePages,
   cleanSettings,
@@ -15,6 +14,7 @@ import {
 import { drawPage, loadPdf } from "../pdf/pdfjs";
 import { LockedPdf, WatermarkProblem, addWatermark, loadForEditing, previewPage, type WatermarkPicture } from "../pdf/watermark";
 import { applyChange } from "./editing";
+import { FontSelect } from "./FontSelect";
 import { Modal } from "./Modal";
 
 /** The last choices are remembered on this computer. */
@@ -147,13 +147,7 @@ export function WatermarkDialog() {
               <div className="field-row">
                 <label className="field">
                   <span>Letters</span>
-                  <select value={s.font} onChange={(e) => set({ font: e.target.value as FontChoice })} aria-label="Letters">
-                    {Object.entries(FONT_NAMES).map(([k, name]) => (
-                      <option key={k} value={k}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                  <FontSelect label="Letters" value={s.font} onChange={(f) => set({ font: f as FontChoice })} />
                 </label>
                 <label className="field">
                   <span>Size</span>

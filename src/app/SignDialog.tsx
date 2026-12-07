@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
+import { useScreenFont } from "./screenFonts";
 import { HANDWRITING, clearPaper, cleanSaved, dataUrlBytes, inkBounds, placingSize, withSaved, type SavedSignature } from "../model/signature";
 import { useStore } from "../model/store";
 import { placePicture, signInBox } from "./addActions";
@@ -70,7 +71,8 @@ export function SignDialog() {
   const [remember, setRemember] = useState(true);
   const pad = useRef<HTMLCanvasElement>(null);
 
-  // Typed: drawn onto the pad in the chosen handwriting.
+  // Typed: drawn onto the pad in the chosen handwriting (once the browser has the font).
+  const fontReady = useScreenFont(HANDWRITING[style].font);
   useEffect(() => {
     if (way !== "type") return;
     const c = pad.current;
@@ -88,7 +90,7 @@ export function SignDialog() {
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "center";
     ctx.fillText(typed, c.width / 2, c.height * 0.74);
-  }, [way, typed, style, ink]);
+  }, [way, typed, style, ink, fontReady]);
 
   // Changing how it's made starts the pad afresh.
   useEffect(() => {
@@ -317,7 +319,7 @@ export function SignDialog() {
             )}
           </div>
           {way === "draw" && <p className="dialog-hint">Sign in the box with the mouse, a finger or a pen.</p>}
-          {way === "type" && <p className="dialog-hint">The styles use the handwriting letters your computer has, so they look a little different on each computer.</p>}
+          {way === "type" && <p className="dialog-hint">The styles come from JuraPDF's font pack, so your signature looks the same on every computer.</p>}
         </>
       )}
     </Modal>

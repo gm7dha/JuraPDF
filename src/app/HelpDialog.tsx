@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import { PACK } from "../model/fontPack";
 import { useStore } from "../model/store";
 import { APP_VERSION, SHORT_VERSION } from "../version";
 import { eggClick } from "./easterEgg";
@@ -199,7 +200,15 @@ export function HelpDialog() {
         <a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noreferrer">
           pdf.js
         </a>{" "}
-        (Apache 2.0). Its sister programs are{" "}
+        (Apache 2.0). The font pack's fonts ({PACK.map((f) => f.family).join(", ")}) come from{" "}
+        <a href="https://fonts.google.com/" target="_blank" rel="noreferrer">
+          Google Fonts
+        </a>{" "}
+        and are free under the{" "}
+        <a href={`${import.meta.env.BASE_URL}fonts/lato/OFL.txt`} target="_blank" rel="noreferrer">
+          SIL Open Font License
+        </a>
+        . Its sister programs are{" "}
         <a href="https://gm7dha.github.io/JuraCAD/" target="_blank" rel="noreferrer">
           JuraCAD
         </a>

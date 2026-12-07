@@ -35,7 +35,8 @@ import { canFill, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, sh
 import { encodeWith } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import type { HiddenWord } from "../model/ocr";
-import { hexToRgb, toPageSpace, type FontChoice } from "../model/watermark";
+import { fontLabel, hexToRgb, isStandardFont, toPageSpace, type FontChoice, type StandardFont } from "../model/watermark";
+import { embedFontChoice, lettersMissing } from "./packFonts";
 import { pageFont, type PageFont } from "./fonts";
 import { endMark, keptOn, nextId, noteKept, removeMarked, setKept, startMark } from "./items";
 import { FONTS, arrange, existingContents, frameOf, loadForEditing, saveEdited } from "./watermark";
@@ -44,8 +45,10 @@ import { embedPicture } from "./embedPicture";
 /** Something stops the words or picture being added; the message says what. */
 export class AddProblem extends Error {}
 
-const embedders = new Map<FontChoice, StandardFontEmbedder>();
-const embedderFor = (font: FontChoice) => {
+const embedders = new Map<StandardFont, StandardFontEmbedder>();
+const embedderFor = (choice: FontChoice) => {
+  // Pack fonts are measured by the browser while typing; Helvetica stands in here.
+  const font = isStandardFont(choice) ? choice : "Helvetica";
   let e = embedders.get(font);
   if (!e) embedders.set(font, (e = StandardFontEmbedder.for(FONTS[font] as unknown as Parameters<typeof StandardFontEmbedder.for>[0])));
   return e;
@@ -304,9 +307,15 @@ type WordsInk = { own: PageFont } | { font: PDFFont };
 async function wordsInk(doc: PDFDocument, page: PDFPage, item: WordsItem): Promise<WordsInk> {
   const own = item.own ? pageFont(page, item.own.base) : null;
   if (own && lineStarts(item).every((l) => encodeWith(own.codes, l.text) !== null)) return { own };
-  const bad = unwritable(item.font, item.text);
-  if (bad) throw new AddProblem(`These letters can't be written with the built-in fonts (they cover English and most European letters): ${bad}`);
-  return { font: await doc.embedFont(FONTS[item.font]) };
+  const font = await embedFontChoice(doc, item.font);
+  const bad = lettersMissing(font, item.text);
+  if (bad)
+    throw new AddProblem(
+      isStandardFont(item.font)
+        ? `These letters can't be written with the built-in fonts (they cover English and most European letters): ${bad}. The font pack's fonts (such as Lato) have many more.`
+        : `These letters aren't in ${fontLabel(item.font)}: ${bad}. Try another font (Lato has the most).`,
+    );
+  return { font };
 }
 
 function drawWords(page: PDFPage, frame: ReturnType<typeof frameOf>, item: WordsItem, ink: WordsInk): Rect {
