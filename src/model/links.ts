@@ -72,3 +72,30 @@ export function linkTitle(link: LinkBox): string {
   if (link.page !== undefined) return `Go to page ${link.page + 1}`;
   return "This link doesn't go anywhere in this PDF";
 }
+
+/** Where a new link goes: a web address, or a page (from 0). */
+export type LinkTarget = { url: string } | { page: number };
+
+/**
+ * What was typed for a new link, as a target: a page number ("5", "page 5"),
+ * an email address, or a web address ("example.com" gets https://).
+ */
+export function linkTarget(typed: string, pageCount: number): LinkTarget | { problem: string } {
+  const t = typed.trim();
+  if (!t) return { problem: "Type a web address, an email address or a page number for the link." };
+  const page = /^(?:p(?:age)?\.?\s*)?(\d+)$/i.exec(t);
+  if (page) {
+    const n = Number(page[1]);
+    if (n < 1 || n > pageCount) return { problem: `There's no page ${n}: this PDF has ${pageCount === 1 ? "1 page" : `${pageCount} pages`}.` };
+    return { page: n - 1 };
+  }
+  if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return { url: `mailto:${t}` };
+  const url = safeUrl(t) ?? (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t) ? `https://${t}` : null);
+  if (!url || /\s/.test(url)) return { problem: `“${t}” isn't a web address, email address or page number.` };
+  return { url };
+}
+
+/** A link's target in words, for Undo and messages. */
+export function targetLabel(t: LinkTarget): string {
+  return "page" in t ? `page ${t.page + 1}` : t.url.replace(/^mailto:/, "");
+}

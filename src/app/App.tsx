@@ -22,6 +22,8 @@ import { inPopup, inTextBox } from "./popupGuard";
 import { PickedWordsBar } from "./PickedWordsBar";
 import { RedactBar } from "./RedactBar";
 import { TrimBar } from "./TrimBar";
+import { LinkBar } from "./LinkBar";
+import { startLinking } from "./linkActions";
 import { startTrimming } from "./trimActions";
 import { startNoting } from "./noteActions";
 import { startMarking } from "./redactActions";
@@ -58,6 +60,7 @@ export function App() {
           <PickedWordsBar />
           <RedactBar />
           <TrimBar />
+          <LinkBar />
           {fullScreen && <FullScreenBar />}
         </main>
       ) : (
@@ -219,6 +222,11 @@ function useShortcuts() {
         return;
       }
       // Find words: the search bar, which looks through every page (the browser's own only finds pages near the window).
+      if (mod && !e.altKey && !e.shiftKey && key === "k" && s.pdf && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        startLinking();
+        return;
+      }
       if (mod && !e.altKey && key === "f" && s.pdf) {
         if (document.querySelector('[aria-modal="true"]')) return;
         e.preventDefault();

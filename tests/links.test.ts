@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument, PDFName, PDFString } from "pdf-lib";
+import { degrees, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { linkBoxesFrom, linkTitle, namedPage, safeUrl } from "../src/model/links";
+import { linkBoxesFrom, linkTarget, linkTitle, namedPage, safeUrl } from "../src/model/links";
+import { addLink, removeLinksIn } from "../src/pdf/links";
 import { pageOf } from "../src/pdf/bookmarks";
 
 describe("links", () => {
@@ -48,5 +49,49 @@ describe("links", () => {
     expect(await pageOf(pdf, links[1].dest ?? null)).toBe(1);
     expect(links[2].named).toBe("NextPage");
     await pdf.destroy();
+  });
+});
+
+describe("adding links", () => {
+  it("reads what was typed as a page, email or web address", () => {
+    expect(linkTarget("3", 5)).toEqual({ page: 2 });
+    expect(linkTarget("page 5", 5)).toEqual({ page: 4 });
+    expect(linkTarget("6", 5)).toHaveProperty("problem");
+    expect(linkTarget("kevin@example.com", 5)).toEqual({ url: "mailto:kevin@example.com" });
+    expect(linkTarget("example.com/a?b=1", 5)).toEqual({ url: "https://example.com/a?b=1" });
+    expect(linkTarget("http://x.org", 5)).toEqual({ url: "http://x.org" });
+    expect(linkTarget("not a link", 5)).toHaveProperty("problem");
+    expect(linkTarget("", 5)).toHaveProperty("problem");
+  });
+
+  async function linksOn(bytes: Uint8Array, n: number) {
+    const pdf = await getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+    const page = await pdf.getPage(n);
+    const vp = page.getViewport({ scale: 1 });
+    const links = linkBoxesFrom(await page.getAnnotations({ intent: "display" }), (r) => vp.convertToViewportRectangle(r));
+    const pages = await Promise.all(links.map((l) => (l.dest ? pageOf(pdf, l.dest) : null)));
+    await pdf.destroy();
+    return links.map((l, i) => ({ ...l, page: pages[i] ?? undefined }));
+  }
+
+  it("writes links where they were put, even on a turned page, and takes them off", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([400, 500]).setRotation(degrees(90));
+    doc.addPage([400, 500]);
+    let bytes: Uint8Array = await doc.save();
+    bytes = await addLink(bytes, { page: 0, x: 40, y: 30, width: 100, height: 20 }, { page: 1 });
+    bytes = await addLink(bytes, { page: 0, x: 40, y: 200, width: 100, height: 20 }, { url: "https://example.com/" });
+    const links = await linksOn(bytes, 1);
+    expect(links).toHaveLength(2);
+    expect(links[0]).toMatchObject({ page: 1 });
+    expect(links[0].x).toBeCloseTo(40);
+    expect(links[0].y).toBeCloseTo(30);
+    expect(links[0].width).toBeCloseTo(100);
+    expect(links[1]).toMatchObject({ url: "https://example.com/" });
+    expect(links[1].y).toBeCloseTo(200);
+    const out = await removeLinksIn(bytes, { page: 0, x: 0, y: 190, width: 300, height: 50 });
+    expect(out.removed).toBe(1);
+    expect((await linksOn(out.bytes, 1)).map((l) => l.page)).toEqual([1]);
+    expect((await removeLinksIn(out.bytes, { page: 1, x: 0, y: 0, width: 10, height: 10 })).removed).toBe(0);
   });
 });

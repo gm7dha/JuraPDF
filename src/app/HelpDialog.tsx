@@ -45,7 +45,9 @@ export function HelpDialog() {
         that are scans or photos have no words to find until you use <strong>Read words in pictures</strong>; the search bar offers to do that for you.
       </p>
       <p>
-        <strong>Links</strong>: click a link in a PDF to go to the page it points to, or to open its web address in a new tab. Rest the pointer on a link to see where it goes.
+        <strong>Links</strong>: click a link in a PDF to go to the page it points to, or to open its web address in a new tab. Rest the pointer on a link to see where it goes. To make your own,
+        use <strong>Add a link</strong> in the More list (Ctrl+K), or pick words with the mouse and click the link button by them: drag a box over what should be the link, then type a
+        page number, a web address or an email address. <strong>Take links off</strong> on the same bar takes off the links in the box.
       </p>
       <p>
         <strong>Bookmarks</strong> (the tab beside <strong>Pages</strong> on the left) lists the PDF's chapters and sections: click one to go there. <strong>+</strong> bookmarks the page

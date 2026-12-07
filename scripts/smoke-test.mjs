@@ -1556,6 +1556,19 @@ await step("links on a page go to other pages and open web addresses", async () 
   await page.waitForTimeout(300);
   const web = page.locator('.page[data-page="1"] .page-link[title="Open https://example.com/"]');
   expect((await web.getAttribute("target")) === "_blank" && (await web.getAttribute("href")) === "https://example.com/", "the web link opens in a new tab");
+  // Making a link: Ctrl+K, drag a box, type the page, Enter.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("toolbar", { name: "Add a link" }).waitFor();
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  const top = Math.max(p1.y, 0) + 120;
+  await page.mouse.move(p1.x + p1.width * 0.5, top);
+  await page.mouse.down();
+  await page.mouse.move(p1.x + p1.width * 0.8, top + 30, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole("textbox", { name: "Where the link goes" }).fill("2");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "link on page 1 to page 2", null, { timeout: 15_000 });
+  await page.locator('.page[data-page="1"] .page-link[title="Go to page 2"]').waitFor({ timeout: 10_000 });
 });
 
 await step("reading: pages side by side, full screen, and dark pages at night", async () => {

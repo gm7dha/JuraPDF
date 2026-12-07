@@ -40,6 +40,12 @@ export const Icons = {
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" />
     </Svg>
   ),
+  Link: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" />
+    </Svg>
+  ),
   Cross: (p: IconProps) => (
     <Svg {...p}>
       <path d="M6 6l12 12M18 6 6 18" />

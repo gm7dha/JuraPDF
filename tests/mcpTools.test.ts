@@ -165,6 +165,9 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "add_words", { page: 1, words: "Kevin", x: 100, y: 650, size: 20, font: "pack:GreatVibes-Regular" })).toMatch(/^Added the words/);
     expect((await words(s))[0]).toContain("Kevin");
     expect(await bad(s, "add_words", { page: 1, words: "x", font: "pack:Nope-Regular" })).toMatch(/font/);
+    expect(await ok(s, "add_link", { page: 1, x: 100, y: 100, width: 120, height: 20, address: "example.com" })).toBe("Added a link on page 1 that goes to https://example.com.");
+    expect(await bad(s, "add_link", { page: 1, x: 100, y: 100, width: 120, height: 20 })).toMatch(/to_page or address/);
+    expect(await ok(s, "add_link", { page: 1, x: 90, y: 90, width: 200, height: 50, take_off: true })).toBe("Took off 1 link on page 1.");
     expect(await ok(s, "add_picture", { page: 1, picture: "logo.png", x: 400, y: 50 })).toBe("Added logo.png to page 1: 72 × 72 points, its top-left corner 400 points from the left and 50 from the top.");
     expect(await ok(s, "add_shape", { page: 1, shape: "highlight", x1: 100, y1: 690, x2: 220, y2: 704 })).toBe("Added a highlight to page 1.");
     expect(await ok(s, "add_shape", { page: 1, shape: "arrow", x1: 300, y1: 300, x2: 200, y2: 200, colour: "blue", thickness: 3 })).toBe("Added an arrow to page 1.");

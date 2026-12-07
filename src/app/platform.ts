@@ -61,6 +61,7 @@ export function helpRows(p: Platform) {
     [`${k.mod} + + / −`, "Zoom in / out"],
     [`${k.mod} + 0`, "Fit the page's width to the window"],
     [`${k.mod} + 1`, "Real size (100%)"],
+    [`${k.mod} + K`, "Add a link (drag a box, then type a page number or web address)"],
     [`${k.mod} + L`, "Read full screen (Space / Shift + Space flip pages, Esc leaves)"],
     [`${k.mod} + F`, "Find words anywhere in the PDF (then Enter for the next place found, Shift + Enter for the one before)"],
     [`F3  or  ${k.mod} + G`, "Next place found (with Shift: the one before)"],

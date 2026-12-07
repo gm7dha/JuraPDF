@@ -147,5 +147,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.32 (done)** — **links work**: `pageLinks` (pdfjs.ts) reads a page's Link annotations (`linkBoxesFrom`, src/model/links.ts:
   safe web addresses only, `safeUrl`; GoTo destinations through `pageOf` from bookmarks.ts; Named next/previous/first/last);
   `LinksLayer.tsx` lays an `<a>` over each (new tab for web, `goToPage` for pages), hidden while a tool is in use.
+- **v0.33 (done)** — **make links**: `addLink`/`removeLinksIn` (src/pdf/links.ts: a /Link with no border, Rect from the
+  shown box through `toPageSpace`, /Dest [page /XYZ null null null] or a URI action); `linkTarget` reads what's typed;
+  `linkActions.ts` + `LinkBar.tsx` (placing {kind: "link"}, `linkBox` in the store, Ctrl+K, picked words → `linkPicked`).
+  Claude's add_link (take_off: true removes).
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.
