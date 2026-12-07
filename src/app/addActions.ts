@@ -4,7 +4,6 @@
  */
 import {
   additionLabel,
-  baselineOf,
   changeLabel,
   DEFAULT_INK,
   DEFAULT_WORDS,
@@ -37,15 +36,15 @@ import {
   type ShapeKind,
 } from "../model/additions";
 import type { ChosenPicture } from "../model/additions";
-import { fontLabel } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import { useStore } from "../model/store";
 import { fitInBox } from "../model/signature";
-import { nearestFont, type FontChoice } from "../model/watermark";
+import type { FontChoice } from "../model/watermark";
 import { AddProblem, addItems, addShapes, changeItem, pictureType } from "../pdf/additions";
 import { keptIn, keptKnown } from "../pdf/items";
 import { changePicture, picturesOn } from "../pdf/pictures";
 import { pageTextBoxes, screenFontFor, wordRuns, type WordRun } from "../pdf/pdfjs";
+import { changedWords } from "../model/replace";
 import { onRun, quarterTurned } from "../model/redact";
 import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
@@ -587,25 +586,8 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
  * `canvas` is the page drawn (the one on show if left out), to read colours from.
  */
 export function wordsChangeFor(run: WordRun, page: number, text: string, canvas?: HTMLCanvasElement | null): WordsItem {
-  const family = run.family === "serif" ? "serif" : run.family === "monospace" ? "mono" : "sans";
-  const font = nearestFont(family, !!run.font?.bold, !!run.font?.italic);
-  const size = Math.round(run.size * 100) / 100;
-  const pad = Math.max(1, size * 0.08);
-  const cover = { x: run.x - pad, y: run.y - pad, width: run.width + pad * 2, height: run.height + pad * 2 };
   const { ink, paper } = coloursIn(page, { x: run.x, y: run.y, width: run.width, height: run.height }, canvas);
-  return {
-    kind: "words",
-    page,
-    x: run.x,
-    y: run.baseline - baselineOf(font) * size,
-    text,
-    font,
-    size,
-    colour: ink,
-    cover,
-    coverColour: paper,
-    own: run.font ? { base: run.font.base, label: fontLabel(run.font.base), screen: run.font.screen } : undefined,
-  };
+  return changedWords(run, page, text, ink, paper);
 }
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;

@@ -11,6 +11,7 @@ The point in the history for each version is the commit shown (see https://githu
 - The new words go where the old ones were, in the PDF's own font, size and colour where it has the letters (like
   changing words with the pencil). Leave the box empty to take the words out.
 - Words you've changed or replaced are no longer found by the search: only the words you can see are.
+- JuraPDF for Claude can replace words too (replace_words): ask "replace W245354 with W245400 everywhere".
 
 ## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
 - New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the

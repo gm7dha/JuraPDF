@@ -109,6 +109,26 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "trim_pages", { pages: "all", whole_pages: true })).toBe("Pages 1 and 2 show all of the paper again.");
   });
 
+  it("replaces words, keeping the PDF's own font, and changes its own words in place", async () => {
+    const { s } = await session({ "Report.pdf": await pdfOf("Report", 3) });
+    await ok(s, "open_pdf", { filename: "Report" });
+    expect(await ok(s, "replace_words", { find: "report PAGE", replace_with: "Summary page", pages: "1-2" })).toBe("Replaced 2 places (pages 1 and 2).");
+    let all = await words(s);
+    expect(all[0]).toContain("Summary page 1");
+    expect(all[2]).toContain("Report page 3");
+    // The old words are covered: they aren't found again (only the third page's are).
+    expect(await ok(s, "replace_words", { find: "Report page", replace_with: "Annex page" })).toBe("Replaced 1 place (page 3).");
+    // JuraPDF's own words are changed where they are, not covered again.
+    expect(await ok(s, "replace_words", { find: "Summary", replace_with: "Overview", match_capitals: true })).toBe("Replaced 2 places (pages 1 and 2).");
+    all = await words(s);
+    expect(all[0]).toContain("Overview page 1");
+    expect(all[0]).not.toContain("Summary");
+    expect(await ok(s, "replace_words", { find: "nowhere", replace_with: "x" })).toMatch(/isn't in the PDF/);
+    expect(await bad(s, "replace_words", { find: "Overview", replace_with: "a\nb" })).toMatch(/one line/);
+    expect(await ok(s, "replace_words", { find: "Annex ", replace_with: "" })).toBe("Took out 1 place (page 3).");
+    expect((await words(s))[2]).toContain("page 3");
+  });
+
   it("compares with another PDF in the folder", async () => {
     const { s } = await session({ "Report.pdf": await pdfOf("Report", 3), "Old.pdf": await pdfOf("Report", 2), "Same.pdf": await pdfOf("Report", 3) });
     await ok(s, "open_pdf", { filename: "Report" });

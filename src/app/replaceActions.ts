@@ -4,15 +4,14 @@
  * PDF's own font where it has the letters), like changing words with the
  * pencil; words JuraPDF added are changed in place. One undo step.
  */
-import type { Kept } from "../model/additions";
-import { applyEdits, editsFor, replaceInText, replaceLabel } from "../model/replace";
+import { planReplace, replaceLabel } from "../model/replace";
 import type { SearchHit } from "../model/search";
 import { useStore } from "../model/store";
 import { addItems, AddProblem, changeItems } from "../pdf/additions";
 import { keptIn } from "../pdf/items";
 import { drawPage, pageBitDetails, type BitDetails, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { LockedPdf } from "../pdf/watermark";
-import type { AddItem, WordsItem } from "../model/additions";
+import type { AddItem } from "../model/additions";
 import { wordsChangeFor } from "./addActions";
 import { applyChange } from "./editing";
 
@@ -52,46 +51,16 @@ export async function replaceFound(which: "this" | "all", replacement: string): 
   busy = true;
   try {
     const kept = await keptIn(pdf.bytes);
+    const details = new Map<number, BitDetails[]>();
+    for (const page of new Set(hits.map((h) => h.page))) details.set(page, await pageBitDetails(pdf.doc, page));
+    const plan = planReplace(hits, replacement, details, kept);
     const items: AddItem[] = [];
-    const changes: { page: number; id: number; next: AddItem }[] = [];
-    let skipped = 0;
-    let done = 0;
-    for (const [page, bits] of editsFor(hits, replacement)) {
-      const details: BitDetails[] = await pageBitDetails(pdf.doc, page);
-      const onPage: Kept[] = kept[page] ?? [];
-      const hitsHere = hits.filter((h) => h.page === page);
-      // Words JuraPDF added: changed in place, the letters each hit matched found in their words.
-      const mine = new Map<number, string[]>();
-      for (const h of hitsHere) {
-        const marks = h.pieces.map((p) => details[p.bit]?.mark ?? null);
-        if (marks[0] === null || !marks.every((m) => m === marks[0])) continue;
-        mine.set(marks[0], [...(mine.get(marks[0]) ?? []), h.pieces.map((p) => details[p.bit].str.slice(p.from, p.to)).join(" ")]);
-      }
-      for (const [id, matched] of mine) {
-        const k = onPage.find((x) => x.id === id);
-        const next = k?.item.kind === "words" ? replaceInText(k.item.text, matched, replacement) : null;
-        if (!k || next === null) skipped += matched.length;
-        else {
-          changes.push({ page, id, next: { ...(k.item as WordsItem), text: next } });
-          done += matched.length;
-        }
-      }
-      // The page's own words: each run with a change is covered and written again.
-      let canvas: HTMLCanvasElement | null | undefined;
-      const counted = new Set<SearchHit>();
-      for (const [bit, edits] of bits) {
-        const d = details[bit];
-        if (!d || d.mark !== null) continue;
-        const owners = hitsHere.filter((h) => h.pieces.some((p) => p.bit === bit));
-        if (!d.run) {
-          for (const h of owners) if (!counted.has(h)) (counted.add(h), skipped++);
-          continue;
-        }
-        if (canvas === undefined) canvas = await drawnPage(pdf.doc, page);
-        items.push(wordsChangeFor(d.run, page, applyEdits(d.str, edits), canvas));
-        for (const h of owners) if (!counted.has(h)) (counted.add(h), done++);
-      }
+    const canvases = new Map<number, HTMLCanvasElement | null>();
+    for (const { page, run, text } of plan.runs) {
+      if (!canvases.has(page)) canvases.set(page, await drawnPage(pdf.doc, page));
+      items.push(wordsChangeFor(run, page, text, canvases.get(page)));
     }
+    const { changes, done, skipped } = plan;
     if (useStore.getState().pdf !== pdf) return;
     if (!items.length && !changes.length) {
       say(skipped ? "Those words run sideways or upside down, so they can't be replaced here yet." : "Nothing to replace.");

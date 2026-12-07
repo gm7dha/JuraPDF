@@ -12,6 +12,7 @@ import { formBoxesFrom, type FormBox } from "../model/forms";
 import { linkBoxesFrom, namedPage, type LinkBox } from "../model/links";
 import { pageOf } from "./bookmarks";
 import { textBoxFrom, type TextBox } from "../model/redact";
+import { bitDetailsFrom, type BitDetails, type RunFont, type WordRun } from "../model/replace";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -142,30 +143,7 @@ export async function pageForReading(doc: PDFDocumentProxy, index: number, scale
   return { canvas, scale: fitted, words };
 }
 
-/** A run of words on a page as it shows (points from its top-left), for changing them. */
-export interface WordRun {
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** Where the letters sit, and their size. */
-  baseline: number;
-  size: number;
-  /** "serif", "sans-serif" or "monospace", as near as can be told. */
-  family: string;
-  /** The font the words are in, as the PDF names it, and what pdf.js tells of it (null when it can't be told). */
-  font: RunFont | null;
-}
-
-export interface RunFont {
-  /** Its name in the PDF, e.g. "ABCDEF+Calibri-Bold". */
-  base: string;
-  bold: boolean;
-  italic: boolean;
-  /** The font pdf.js loaded into the browser for it (a CSS font name), if it did. */
-  screen?: string;
-}
+export type { RunFont, WordRun, BitDetails } from "../model/replace";
 
 /** Whether pdf.js put a font of this name into the browser (it does for most fonts carried in a PDF). */
 function inBrowser(family: string): boolean {
@@ -199,33 +177,7 @@ export async function screenFontFor(doc: PDFDocumentProxy, index: number, base: 
 
 /** The runs of words on a page that run straight across it as shown. */
 export async function wordRuns(doc: PDFDocumentProxy, index: number): Promise<WordRun[]> {
-  const page = await doc.getPage(index + 1);
-  const unit = page.getViewport({ scale: 1 });
-  const content = await page.getTextContent();
-  const out: WordRun[] = [];
-  for (const item of content.items) {
-    if (!("str" in item) || !item.str.trim()) continue;
-    const [a, b, , , e, f] = pdfjs.Util.transform(unit.transform, item.transform);
-    if (Math.abs(b) > Math.abs(a) * 0.05 || a <= 0) continue;
-    // The letter size is how tall the letters are drawn (a squeeze across doesn't change it).
-    const [, , c, d] = pdfjs.Util.transform(unit.transform, item.transform);
-    const size = Math.hypot(c, d) || Math.hypot(a, b);
-    const style = content.styles[item.fontName];
-    const ascent = style?.ascent && style.ascent > 0.5 ? style.ascent : 0.8;
-    const descent = style?.descent && style.descent < 0 ? -style.descent : 0.2;
-    out.push({
-      text: item.str,
-      x: e,
-      y: f - ascent * size,
-      width: item.width,
-      height: (ascent + descent) * size,
-      baseline: f,
-      size,
-      family: style?.fontFamily ?? "sans-serif",
-      font: fontFacts(page, item.fontName),
-    });
-  }
-  return out;
+  return (await pageBitDetails(doc, index)).flatMap((d) => (d.run ? [d.run] : []));
 }
 
 /** A page's words in reading order, each marked where its line ends. */
@@ -323,47 +275,10 @@ export async function pageLabelsOf(doc: PDFDocumentProxy): Promise<string[] | nu
   }
 }
 
-/** One bit of a page's words (as `pageTextBits` gives them, in the same order), with what replacing it needs. */
-export interface BitDetails {
-  str: string;
-  hasEOL: boolean;
-  /** Inside one of JuraPDF's own additions: its id on the page (from its /JuraPDF<id> mark), else null. */
-  mark: number | null;
-  /** Its box as shown (points from the top-left), or null if it can't be told. */
-  box: TextBox | null;
-  /** The words as a run to change, or null when they don't run straight across (turned or mirrored). */
-  run: WordRun | null;
-}
-
 /** Every bit of a page's words with its box, its run, and whether JuraPDF wrote it. */
 export async function pageBitDetails(doc: PDFDocumentProxy, index: number): Promise<BitDetails[]> {
   const page = await doc.getPage(index + 1);
   const unit = page.getViewport({ scale: 1 });
   const content = await page.getTextContent({ includeMarkedContent: true });
-  const out: BitDetails[] = [];
-  const marks: (number | null)[] = [];
-  for (const item of content.items) {
-    if (!("str" in item)) {
-      const m = item as { type: string; tag?: string };
-      if (m.type === "beginMarkedContent" || m.type === "beginMarkedContentProps") {
-        const id = /^JuraPDF(\d+)$/.exec(m.tag ?? "");
-        marks.push(id ? Number(id[1]) : null);
-      } else if (m.type === "endMarkedContent") marks.pop();
-      continue;
-    }
-    const mark = [...marks].reverse().find((v) => v !== null) ?? null;
-    const t = pdfjs.Util.transform(unit.transform, item.transform);
-    const box = textBoxFrom(item.str, t, item.width, item.height);
-    const [a, b, c, d, e, f] = t;
-    let run: WordRun | null = null;
-    if (item.str.trim() && Math.abs(b) <= Math.abs(a) * 0.05 && a > 0) {
-      const size = Math.hypot(c, d) || Math.hypot(a, b);
-      const style = content.styles[item.fontName];
-      const ascent = style?.ascent && style.ascent > 0.5 ? style.ascent : 0.8;
-      const descent = style?.descent && style.descent < 0 ? -style.descent : 0.2;
-      run = { text: item.str, x: e, y: f - ascent * size, width: item.width, height: (ascent + descent) * size, baseline: f, size, family: style?.fontFamily ?? "sans-serif", font: fontFacts(page, item.fontName) };
-    }
-    out.push({ str: item.str, hasEOL: !!item.hasEOL, mark, box: box ? { ...box } : null, run });
-  }
-  return out;
+  return bitDetailsFrom(content.items, content.styles, unit.transform, (name) => fontFacts(page, name));
 }

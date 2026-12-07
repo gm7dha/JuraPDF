@@ -195,6 +195,6 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   becomes a covered words item (`wordsChangeFor` in addActions.ts, shared with the pencil); JuraPDF's own words are changed
   in place (`replaceInText`). One version: `changeItems` then `addItems`. Search leaves out bits under JuraPDF's covers
   (`hiddenBits`, read via `keptKnown`, or `keptIn` in the background and then looked through again, so the first search
-  stays quick).
+  stays quick). Claude's replace_words shares `planReplace`/`changedWords` (black on white: Node can't read colours).
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.
