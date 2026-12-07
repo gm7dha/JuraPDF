@@ -409,6 +409,20 @@ await step("printing with an Uncontrolled Document watermark and words of your o
   await dialog.waitFor();
   expect(await dialog.getByRole("checkbox").isChecked(), "Uncontrolled Document should stay ticked");
   expect((await dialog.getByLabel("Text", { exact: true }).inputValue()) === "Work Order W245354", "the words should be kept");
+  // Two pages on a sheet: pages 1 and 3 print on one sheet.
+  await dialog.getByRole("radio", { name: "Choose" }).click();
+  await dialog.getByLabel("Pages to print").last().fill("1, 3");
+  await dialog.getByRole("radio", { name: "2 smaller" }).click();
+  await dialog.getByRole("button", { name: "Print 2 pages on 1 sheet" }).click();
+  await dialog.waitFor({ state: "detached" });
+  const sheets = await page.evaluate(() => {
+    const frames = document.querySelectorAll("iframe[aria-hidden=true]");
+    return [...frames[frames.length - 1].contentDocument.images].map((i) => [i.naturalWidth, i.naturalHeight]);
+  });
+  expect(sheets.length === 1, `two pages on one sheet: ${JSON.stringify(sheets)}`);
+  await page.keyboard.press("Control+p");
+  await dialog.waitFor();
+  await dialog.getByRole("radio", { name: "1 (as it is)" }).click();
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
 });

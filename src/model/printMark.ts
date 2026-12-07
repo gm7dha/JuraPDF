@@ -108,3 +108,50 @@ export function parsePageRange(text: string, count: number): { pages: number[] }
   }
   return { pages: [...chosen].sort((a, b) => a - b) };
 }
+
+/** How many pages go on each printed sheet. */
+export type PerSheet = 1 | 2 | 4;
+export const PER_SHEET: PerSheet[] = [1, 2, 4];
+
+export interface SheetBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Points left round the edge of a sheet, and between pages on it, when several pages share a sheet. */
+const SHEET_MARGIN = 18;
+const SHEET_GAP = 12;
+
+/**
+ * The sheet several pages are printed on (points, from its first page's size):
+ * two to a sheet turn the paper the other way, with the pages side by side;
+ * four keep it the same way, two by two.
+ */
+export function sheetSize(per: PerSheet, [w, h]: readonly [number, number]): [number, number] {
+  return per === 2 ? [h, w] : [w, h];
+}
+
+/** Where each page goes on a sheet (points from its top-left), each kept to its own shape and centred in its share. */
+export function sheetPlaces(per: PerSheet, [sw, sh]: readonly [number, number], pages: readonly (readonly [number, number])[]): SheetBox[] {
+  if (per === 1) return pages.slice(0, 1).map(() => ({ x: 0, y: 0, width: sw, height: sh }));
+  const inner = { x: SHEET_MARGIN, y: SHEET_MARGIN, width: sw - 2 * SHEET_MARGIN, height: sh - 2 * SHEET_MARGIN };
+  const [cols, rows] = per === 4 ? [2, 2] : sw >= sh ? [2, 1] : [1, 2];
+  const cw = (inner.width - (cols - 1) * SHEET_GAP) / cols;
+  const ch = (inner.height - (rows - 1) * SHEET_GAP) / rows;
+  return pages.slice(0, per).map(([pw, ph], i) => {
+    const cx = inner.x + (i % cols) * (cw + SHEET_GAP);
+    const cy = inner.y + Math.floor(i / cols) * (ch + SHEET_GAP);
+    const scale = Math.min(cw / pw, ch / ph);
+    const [width, height] = [pw * scale, ph * scale];
+    return { x: cx + (cw - width) / 2, y: cy + (ch - height) / 2, width, height };
+  });
+}
+
+/** Page numbers in sheets of `per`. */
+export function sheetsOf<T>(pages: readonly T[], per: PerSheet): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < pages.length; i += per) out.push(pages.slice(i, i + per));
+  return out;
+}

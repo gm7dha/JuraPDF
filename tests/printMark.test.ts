@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_MARK, UNCONTROLLED_TEXT, hasMark, layoutMark, parsePageRange, ownText } from "../src/model/printMark";
+import { NO_MARK, UNCONTROLLED_TEXT, hasMark, layoutMark, parsePageRange, ownText, sheetPlaces, sheetsOf, sheetSize } from "../src/model/printMark";
 
 // Roughly Helvetica: letters about 0.6 of their size wide (bold a little wider).
 const measure = (text: string, size: number, bold: boolean) => text.length * size * (bold ? 0.66 : 0.56);
@@ -71,5 +71,22 @@ describe("pages to print", () => {
     expect(parsePageRange("4-2", 10)).toEqual({ error: '"4-2" goes backwards. Try 2-4.' });
     expect(parsePageRange("two", 10)).toEqual({ error: '"two" isn\'t a page number. Type pages like 1-3, 5.' });
     expect(parsePageRange("0", 1)).toEqual({ error: "There's no page 0. This PDF has 1 page." });
+  });
+});
+
+describe("several pages on a sheet", () => {
+  it("turns the paper for two, and keeps each page's shape", () => {
+    expect(sheetSize(2, [595, 842])).toEqual([842, 595]);
+    expect(sheetSize(4, [595, 842])).toEqual([595, 842]);
+    const two = sheetPlaces(2, [842, 595], [[595, 842], [595, 842]]);
+    expect(two).toHaveLength(2);
+    expect(two[0].x).toBeLessThan(two[1].x);
+    expect(two[0].y).toBeCloseTo(two[1].y);
+    for (const b of two) expect(b.width / b.height).toBeCloseTo(595 / 842);
+    expect(two[1].x + two[1].width).toBeLessThanOrEqual(842 - 18 + 1e-9);
+    const four = sheetPlaces(4, [595, 842], [[595, 842], [595, 842], [595, 842]]);
+    expect(four).toHaveLength(3);
+    expect(four[2].y).toBeGreaterThan(four[0].y + four[0].height);
+    expect(sheetsOf([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
 });

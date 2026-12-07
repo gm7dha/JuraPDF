@@ -160,5 +160,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.36 (done)** — **read aloud**: `readAloud.ts` (the browser's speechSynthesis; `pageSpeech`/`speechPieces` in
   src/model/aloud.ts cut each page into short pieces; `aloud` in the store; `AloudBar.tsx`; speed in localStorage
   `jurapdf.aloudRate`; stops when another PDF opens).
+- **v0.37 (done)** — **several pages on a sheet**: `sheetSize`/`sheetPlaces`/`sheetsOf` (src/model/printMark.ts), `sheetWithMarks`
+  (printing.ts) draws each page at the size it takes on the sheet; the Print window's "Pages on each sheet" (1/2/4).
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

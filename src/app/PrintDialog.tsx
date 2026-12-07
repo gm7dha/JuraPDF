@@ -1,16 +1,17 @@
 /** The Print window: which pages, and the watermark to print across them. */
 import { useEffect, useRef, useState } from "react";
 
-import { hasMark, parsePageRange, type PrintMark } from "../model/printMark";
+import { hasMark, parsePageRange, PER_SHEET, type PerSheet, type PrintMark } from "../model/printMark";
 import { useStore } from "../model/store";
 import { Modal } from "./Modal";
-import { PrintCancelled, pageWithMark, printPages } from "./printing";
+import { PrintCancelled, printPages, sheetWithMarks } from "./printing";
 
 type Which = "all" | "current" | "range";
 
 /** The "Uncontrolled Document" tick is remembered on this computer; your own words are kept until JuraPDF closes. */
 const KEY = "jurapdf.print.uncontrolled";
 let lastText = "";
+let lastPer: PerSheet = 1;
 
 function rememberedUncontrolled(): boolean {
   try {
@@ -27,6 +28,7 @@ export function PrintDialog() {
   const [which, setWhich] = useState<Which>("all");
   const [range, setRange] = useState("");
   const [mark, setMark] = useState<PrintMark>(() => ({ uncontrolled: rememberedUncontrolled(), text: lastText }));
+  const [per, setPer] = useState<PerSheet>(lastPer);
   const [busy, setBusy] = useState<string | null>(null);
   const stop = useRef(false);
 
@@ -38,6 +40,9 @@ export function PrintDialog() {
       // Not remembered; still used now.
     }
   }, [mark]);
+  useEffect(() => {
+    lastPer = per;
+  }, [per]);
 
   if (!pdf) return null;
   const count = pdf.sizes.length;
@@ -56,6 +61,7 @@ export function PrintDialog() {
         mark,
         (done, total) => setBusy(done < total ? `Getting page ${done + 1} of ${total} ready…` : "Opening the print window…"),
         () => stop.current,
+        per,
       );
       close();
     } catch (e) {
@@ -82,12 +88,13 @@ export function PrintDialog() {
           </button>
           <button type="button" className="primary-button" onClick={() => void print()} disabled={!pages.length || !!error || !!busy}>
             Print {pages.length > 0 && !error ? `${pages.length} ${pages.length === 1 ? "page" : "pages"}` : ""}
+            {pages.length > 1 && per > 1 && !error ? ` on ${Math.ceil(pages.length / per)} ${Math.ceil(pages.length / per) === 1 ? "sheet" : "sheets"}` : ""}
           </button>
         </div>
       }
     >
       <div className="print-layout">
-        <PrintPreview page={pages[0] ?? current + 1} mark={mark} />
+        <PrintPreview pages={(pages.length ? pages : [current + 1]).slice(0, per)} per={per} mark={mark} />
         <div className="print-options">
           <div className="field-label">Pages</div>
           <div className="segmented three" role="radiogroup" aria-label="Pages to print">
@@ -115,6 +122,15 @@ export function PrintDialog() {
             />
           )}
           {error && which === "range" && range.trim() !== "" && <p className="dialog-hint attention">{error}</p>}
+
+          <div className="field-label settings-gap">Pages on each sheet of paper</div>
+          <div className="segmented three" role="radiogroup" aria-label="Pages on each sheet">
+            {PER_SHEET.map((n) => (
+              <button type="button" key={n} role="radio" aria-checked={per === n} className={per === n ? "selected" : ""} onClick={() => setPer(n)}>
+                {n === 1 ? "1 (as it is)" : `${n} smaller`}
+              </button>
+            ))}
+          </div>
 
           <div className="field-label settings-gap">Watermark (printed across every page)</div>
           <label className="check-row">
@@ -147,7 +163,9 @@ export function PrintDialog() {
 }
 
 /** A small picture of a page as it will print, watermark and all. */
-function PrintPreview({ page, mark }: { page: number; mark: PrintMark }) {
+function PrintPreview({ pages, per, mark }: { pages: number[]; per: PerSheet; mark: PrintMark }) {
+  const page = pages[0];
+  const key = pages.join(",");
   const pdf = useStore((s) => s.pdf);
   const holder = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -155,10 +173,11 @@ function PrintPreview({ page, mark }: { page: number; mark: PrintMark }) {
     let stopped = false;
     const timer = setTimeout(async () => {
       try {
-        const [w] = pdf.sizes[page - 1];
+        const [w, h] = pdf.sizes[page - 1];
         // About 260 pixels wide, sharp on high-resolution screens.
-        const dpi = ((260 * (window.devicePixelRatio || 1)) / w) * 72;
-        const canvas = await pageWithMark(pdf, page, mark, dpi);
+        const sheetW = per === 2 ? h : w;
+        const dpi = ((260 * (window.devicePixelRatio || 1)) / sheetW) * 72;
+        const { canvas } = await sheetWithMarks(pdf, key.split(",").map(Number), per, mark, dpi);
         if (!stopped) holder.current?.replaceChildren(canvas);
       } catch {
         // No preview; printing still works.
@@ -168,11 +187,11 @@ function PrintPreview({ page, mark }: { page: number; mark: PrintMark }) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [pdf, page, mark]);
+  }, [pdf, page, key, per, mark]);
   return (
     <figure className="print-preview">
       <div className="print-preview-page" ref={holder} />
-      <figcaption className="muted small">Page {page}, as it will print</figcaption>
+      <figcaption className="muted small">{per === 1 ? `Page ${page}, as it will print` : "The first sheet, as it will print"}</figcaption>
     </figure>
   );
 }
