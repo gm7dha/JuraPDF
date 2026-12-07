@@ -10,7 +10,7 @@ import { dateForBox, fitFontSize, optionLabel, readDate, sameValue, tabOrder, wr
 import { useStore } from "../model/store";
 import type { PDFDocumentProxy } from "../pdf/pdfjs";
 import { signInto } from "./addActions";
-import { fillIn, formBoxesOn } from "./formActions";
+import { fillIn, formBoxesOn, tabWayOn } from "./formActions";
 
 interface Props {
   doc: PDFDocumentProxy;
@@ -25,8 +25,9 @@ export const FormLayer = memo(function FormLayer({ doc, index, scale }: Props) {
 
   useEffect(() => {
     let stopped = false;
-    void formBoxesOn(doc, index).then((found) => {
-      if (!stopped) setBoxes(tabOrder(found.map((b) => ({ ...b, page: index }))));
+    const bytes = useStore.getState().pdf?.bytes;
+    void Promise.all([formBoxesOn(doc, index), bytes ? tabWayOn(bytes, index) : ("rows" as const)]).then(([found, way]) => {
+      if (!stopped) setBoxes(tabOrder(found.map((b) => ({ ...b, page: index })), way));
     });
     return () => {
       stopped = true;

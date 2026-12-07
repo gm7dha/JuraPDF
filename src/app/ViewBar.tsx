@@ -12,7 +12,7 @@ import { ToolMenu } from "./ToolMenu";
 import { startFullScreen } from "./fullScreen";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
 import { readWordsInPictures } from "./ocrActions";
-import { emptyForm, fixAnswers, hasForm } from "./formActions";
+import { emptyForm, fixAnswers, hasForm, setFormTabOrder } from "./formActions";
 import { startComparing } from "./compareActions";
 import { startTrimming, stopTrimming } from "./trimActions";
 import { startNoting } from "./noteActions";
@@ -321,6 +321,8 @@ export function ViewBar() {
           ...(form
             ? [
                 { label: "Empty the form", icon: <Icons.Eraser size={16} />, run: () => void emptyForm(), title: "Empty the form: take out everything typed, ticked or picked in its boxes (Undo brings it back)" },
+                { label: "Tab order: across, then down", icon: <Icons.Words size={16} />, run: () => void setFormTabOrder("rows"), title: "Tab goes along each row of form boxes, left to right, then down to the next row (like reading)" },
+                { label: "Tab order: down, then across", icon: <Icons.Down size={16} />, run: () => void setFormTabOrder("columns"), title: "Tab goes down each column of form boxes, then across to the next column" },
                 {
                   label: "Make the answers part of the pages",
                   icon: <Icons.Lock size={16} />,

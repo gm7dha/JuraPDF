@@ -5,8 +5,9 @@
  */
 import { answerLabel, type FormBox, type FormBoxKind, type FormValue } from "../model/forms";
 import { useStore } from "../model/store";
-import { clearForm, fillForm, flattenForm, formFields, FormProblem } from "../pdf/forms";
+import { clearForm, fillForm, flattenForm, formFields, FormProblem, setTabOrder, tabWaysIn } from "../pdf/forms";
 import { formBoxes, type PDFDocumentProxy } from "../pdf/pdfjs";
+import type { TabWay } from "../model/forms";
 import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
 
@@ -110,6 +111,32 @@ export function fixAnswers(): Promise<void> {
       say("The answers are now part of the pages, and the form boxes are gone. Undo brings them back.", "success");
     } catch (e) {
       problem(e, "make the answers part of the pages");
+    }
+  });
+}
+
+const ways = new WeakMap<Uint8Array, Promise<(TabWay | undefined)[]>>();
+
+/** Which way Tab goes through page `index`'s boxes in this version (across then down unless the PDF says otherwise). */
+export async function tabWayOn(bytes: Uint8Array, index: number): Promise<TabWay> {
+  let found = ways.get(bytes);
+  if (!found) {
+    found = tabWaysIn(bytes).catch(() => []);
+    ways.set(bytes, found);
+  }
+  return (await found)[index] ?? "rows";
+}
+
+/** Set the order Tab goes through the form's boxes, on every page (one step in Undo). */
+export function setFormTabOrder(way: TabWay): Promise<void> {
+  return inTurn(async () => {
+    const pdf = useStore.getState().pdf;
+    if (!pdf) return;
+    try {
+      await applyChange(await setTabOrder(pdf.bytes, way), way === "rows" ? "set the Tab order across, then down" : "set the Tab order down, then across");
+      say(way === "rows" ? "Tab now goes across each row of boxes, then down, in JuraPDF, Acrobat and other readers." : "Tab now goes down each column of boxes, then across, in JuraPDF, Acrobat and other readers.", "success");
+    } catch (e) {
+      problem(e, "set the Tab order");
     }
   });
 }

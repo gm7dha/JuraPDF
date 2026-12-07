@@ -85,7 +85,8 @@ export function HelpDialog() {
       <p>
         <strong>Fill in a form</strong>: the boxes of any PDF form are tinted blue. Click one to type in it, tick it or pick a choice; Tab goes to the next one, and each
         answer is one step you can undo. When a PDF has a form, the More list has two more: <strong>Empty the form</strong> and <strong>Make the answers part of the
-        pages</strong>, which keeps what's filled in but takes the boxes away so nobody can change the answers.
+        pages</strong>, which keeps what's filled in but takes the boxes away so nobody can change the answers. <strong>Tab order: across, then down</strong> and
+        <strong>Tab order: down, then across</strong> set which box Tab goes to next, here and in Acrobat or any other reader.
       </p>
       <p>
         <strong>Headers and footers</strong> (in the More list): page numbers, Bates numbers or words along the top and bottom of the pages. Type{" "}
