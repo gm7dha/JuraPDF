@@ -5,6 +5,11 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.32 — Links work
+- Links in a PDF can now be clicked: a link to another page takes you there, and a link to a web address or email
+  address opens it in a new tab. Rest the pointer on a link to see where it goes.
+- Only ordinary web and email links are opened, so a PDF can't use a link to do anything sneaky.
+
 ## v0.31 — Claude can use the font pack
 - JuraPDF for Claude now carries the font pack, so you can ask Claude to write words, watermarks, headers and footers
   in any of its 16 fonts: "sign it in Great Vibes", "a heading in Bebas Neue" and so on.

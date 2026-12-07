@@ -45,6 +45,9 @@ export function HelpDialog() {
         that are scans or photos have no words to find until you use <strong>Read words in pictures</strong>; the search bar offers to do that for you.
       </p>
       <p>
+        <strong>Links</strong>: click a link in a PDF to go to the page it points to, or to open its web address in a new tab. Rest the pointer on a link to see where it goes.
+      </p>
+      <p>
         <strong>Bookmarks</strong> (the tab beside <strong>Pages</strong> on the left) lists the PDF's chapters and sections: click one to go there. <strong>+</strong> bookmarks the page
         you're on; you can rename (double-click), delete, move bookmarks up and down, put one inside another, and fold them away. They're saved in the PDF, so other PDF readers show them too. Drag the panel's right edge to make it wider or narrower.
       </p>

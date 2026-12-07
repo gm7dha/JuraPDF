@@ -178,6 +178,8 @@
   300 dpi with pale colours turned white (`inkOnly`) and lists the page's own level words; `readPicture` (src/pdf/ocr.ts) runs
   Tesseract from `ocr/` (worker, core, eng.traineddata.gz, copied by `ocrFiles` in vite.config.ts); `wordsToAdd` (src/model/ocr.ts)
   keeps sure words not already on the page; `addHiddenWords` writes them invisibly (render mode 3, squeezed to the word's width).
+- Links (v0.32): `pageLinks` (pdfjs.ts) → `linkBoxesFrom`/`safeUrl`/`namedPage` (src/model/links.ts); `LinksLayer.tsx` (per PageSlot while
+  near, `linksOn` WeakMap per version) puts an `<a>` over each; web links open in a new tab, others call `goToPage`.
 - Find words (`SearchBar.tsx`, `searchActions.ts`, `SearchHits.tsx`; `search` in the store, null when closed): `src/model/search.ts`
   (pure) folds each page's pdf.js text bits (capitals and accents unless Match capitals, curly quotes, dashes, spaces, line
   ends) keeping which bit and letters each folded letter came from, so a hit is a list of pieces (bit, from, to). The words

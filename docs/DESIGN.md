@@ -144,5 +144,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   /Tabs (`tabWaysIn`). More list: "Tab order: across, then down" / "down, then across".
 - **v0.31 (done)** — **Claude and the font pack**: the extension carries public/fonts (with the OFL licences) and
   reads them from disk (`setPackFontSource`); add_words, add_watermark and add_headers take pack:<File>-<Style>.
+- **v0.32 (done)** — **links work**: `pageLinks` (pdfjs.ts) reads a page's Link annotations (`linkBoxesFrom`, src/model/links.ts:
+  safe web addresses only, `safeUrl`; GoTo destinations through `pageOf` from bookmarks.ts; Named next/previous/first/last);
+  `LinksLayer.tsx` lays an `<a>` over each (new tab for web, `goToPage` for pages), hidden while a tool is in use.
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

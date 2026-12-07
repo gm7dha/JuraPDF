@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { chromium } from "playwright";
-import { concatTransformationMatrix, drawObject, PDFDict, PDFDocument, PDFName, popGraphicsState, pushGraphicsState } from "pdf-lib";
+import { concatTransformationMatrix, drawObject, PDFDict, PDFDocument, PDFName, PDFString, popGraphicsState, pushGraphicsState } from "pdf-lib";
 
 const inCI = process.env.GITHUB_ACTIONS === "true";
 const annotate = (level, title, message) => {
@@ -1529,6 +1529,33 @@ await step("a phone photo stays the right way up once added", async () => {
   }, box);
   expect(top[2] > 200 && top[0] < 80 && bottom[0] > 200, `the photo's top half is blue and its bottom half white: ${top} / ${bottom}`);
   await page.keyboard.press("Control+z");
+});
+
+// Links in a PDF: one to another page goes there, one to a web address opens it in a new tab.
+await step("links on a page go to other pages and open web addresses", async () => {
+  const doc = await PDFDocument.create();
+  const one = doc.addPage([400, 500]);
+  doc.addPage([400, 500]);
+  const three = doc.addPage([400, 500]);
+  const ctx = doc.context;
+  const link = (rect, action) => ctx.register(ctx.obj({ Type: "Annot", Subtype: "Link", Rect: rect, Border: [0, 0, 0], ...action }));
+  one.node.set(PDFName.of("Annots"), ctx.obj([link([50, 400, 200, 440], { Dest: [three.ref, "Fit"] }), link([50, 300, 200, 340], { A: { S: "URI", URI: PDFString.of("https://example.com/") } })]));
+  page.once("dialog", (d) => void d.accept().catch(() => {}));
+  await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], "Links.pdf", { type: "application/pdf" }));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, Buffer.from(await doc.save()).toString("base64"));
+  await page.waitForFunction(() => window.jurapdfStore.getState().pdf?.fileName === "Links.pdf", null, { timeout: 15_000 });
+  const toPage = page.locator('.page[data-page="1"] .page-link[title="Go to page 3"]');
+  await toPage.waitFor({ timeout: 10_000 });
+  await toPage.click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 2, null, { timeout: 5_000 });
+  await page.evaluate(() => window.jurapdfStore.getState().goToPage(0));
+  await page.waitForTimeout(300);
+  const web = page.locator('.page[data-page="1"] .page-link[title="Open https://example.com/"]');
+  expect((await web.getAttribute("target")) === "_blank" && (await web.getAttribute("href")) === "https://example.com/", "the web link opens in a new tab");
 });
 
 await step("reading: pages side by side, full screen, and dark pages at night", async () => {
