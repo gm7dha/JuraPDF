@@ -22,7 +22,7 @@ export function HelpDialog() {
   return (
     <Modal title="Help and shortcuts" onClose={() => openDialog(null)} width={620}>
       <p>
-        JuraPDF shows and edits PDF files, right here in your browser. <strong>Open</strong> a PDF (or drag one onto the window), move round it with the page list on the left, and{" "}
+        JuraPDF shows and edits PDF files, right here in your browser. <strong>Open</strong> a PDF (or drag one onto the window, or click <strong>New</strong> to start one of blank pages: A4, Letter and more, standing up or on its side), move round it with the page list on the left, and{" "}
         <strong>Save</strong> it back to your computer. Your files never leave your computer.
       </p>
       <p>

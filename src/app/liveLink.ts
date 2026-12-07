@@ -47,6 +47,7 @@ const host: LiveHost = {
     if (s.dialog === "compress") return "The user has the Make smaller window open in JuraPDF.";
     if (s.dialog === "print") return "The user has the Print window open in JuraPDF.";
     if (s.dialog === "password") return "JuraPDF is asking the user for a password.";
+    if (s.dialog === "newPdf") return "The user has the New PDF window open in JuraPDF.";
     if (s.draft || s.placing) return "The user is adding words or a picture to a page in JuraPDF.";
     return null;
   },

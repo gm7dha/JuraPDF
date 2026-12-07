@@ -9,6 +9,8 @@ import { isPdfName, looksLikePdf, PDF_EXTENSION, PDF_MIME, nameFromFileName } fr
 import { hasUnsavedChanges, useStore } from "../model/store";
 import { loadPdf, NeedsPassword, pageSizes } from "../pdf/pdfjs";
 import { primeForEditing, sizesNow } from "../pdf/watermark";
+import { blankPdf } from "../pdf/pages";
+import { newPageSize, pageCount, type NewPdfChoice } from "../model/newPdf";
 import { downloadFile, safeFileName } from "./download";
 
 /** From this many pages on, page sizes are read with pdf-lib when opening (see sizesNow). */
@@ -155,14 +157,27 @@ export async function pickFiles(kinds: FileKind[], description: string): Promise
 let opened = 0;
 
 /** Ask before a new file replaces changes that haven't been saved. True = go ahead. */
-export function okToReplace(): boolean {
+export function okToReplace(doing = "Open another PDF"): boolean {
   const s = useStore.getState();
   if (!hasUnsavedChanges(s)) return true;
-  return window.confirm(`${s.pdf?.fileName ?? "This PDF"} has changes you haven't saved. Open another PDF anyway, and lose them?`);
+  return window.confirm(`${s.pdf?.fileName ?? "This PDF"} has changes you haven't saved. ${doing} anyway, and lose them?`);
 }
 
-/** Open a PDF (from a picker, dropped on the window, or double-clicked once installed). Returns true if it worked. */
-export async function openFile(file: File, password?: string): Promise<boolean> {
+/** Start a new PDF of blank pages (the New PDF window) and show it. Returns true if it worked. */
+export async function startNewPdf(choice: NewPdfChoice): Promise<boolean> {
+  if (!okToReplace("Start a new PDF")) return false;
+  try {
+    const bytes = await blankPdf(pageCount(choice.pages), newPageSize(choice.size, choice.landscape));
+    const name = `${safeFileName(choice.name.replace(/\.pdf$/i, ""), "New PDF")}${PDF_EXTENSION}`;
+    return await openFile(new File([bytes], name, { type: PDF_MIME }), undefined, true);
+  } catch (e) {
+    useStore.getState().showToast(`Couldn't start a new PDF: ${e instanceof Error ? e.message : String(e)}`, "error");
+    return false;
+  }
+}
+
+/** Open a PDF (from a picker, dropped on the window, double-clicked once installed, or just started). Returns true if it worked. */
+export async function openFile(file: File, password?: string, alreadyAsked = false): Promise<boolean> {
   const s = useStore.getState();
   s.setOpening(file.name);
   try {
@@ -174,7 +189,7 @@ export async function openFile(file: File, password?: string): Promise<boolean> 
       );
       return false;
     }
-    if (!password && !okToReplace()) return false;
+    if (!password && !alreadyAsked && !okToReplace()) return false;
     const doc = await loadPdf(bytes, password);
     // Very long PDFs: their page sizes come quicker from reading the file once than from pdf.js page by page.
     const sizes = (!password && doc.numPages > MANY_PAGES ? await sizesNow(bytes) : null) ?? (await pageSizes(doc));

@@ -122,5 +122,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.22 (done)** — **form boxes line up**: while a form box draft is dragged or sized, `snapMove` / `snapSize`
   (src/model/snap.ts) snap its edges and middle to the page's other form boxes (pdf.js `formBoxesOn`, less the box being
   changed) within `SNAP_POINTS` 4 pt, and its size to theirs, with pink guide lines; Alt turns it off.
+- **v0.24 (done)** — **new PDF**: the New PDF window (TopBar "New", and the start screen) makes blank pages
+  (`blankPdf` in src/pdf/pages.ts; sizes in src/model/newPdf.ts, shared with Claude's new_pdf) and opens them like a file.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — recent files, keeping work in the browser between visits, replying to notes.

@@ -66,6 +66,9 @@ export function TopBar() {
           <Icons.Export size={18} style={{ transform: "rotate(180deg)" }} /> <span className="button-label">Install</span>
         </button>
       )}
+      <button className="text-button" onClick={() => openDialog("newPdf")} title="Start a new PDF of blank pages (choose the paper size, which way round and how many)">
+        <Icons.AddPage size={18} /> <span className="button-label">New</span>
+      </button>
       <button className="text-button" onClick={() => void openFromFile()} title={`Open a PDF (${shortcut(platform, "O")}). You can also drag one onto the window.`}>
         <Icons.Open size={18} /> <span className="button-label">Open</span>
       </button>
