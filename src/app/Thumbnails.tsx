@@ -35,9 +35,9 @@ export function Thumbnails() {
   const organize = useStore((s) => s.organize);
   const gridSize = useStore((s) => s.gridSize);
   const listWidth = useStore((s) => s.sideWidth.pages);
-  const thumbWidth = useSettled(
-    organize ? GRID_WIDTH[gridSize] : thumbWidthFor(listWidth),
-  );
+  // The list's pictures are drawn again only once a drag of its edge pauses; the grid's sizes are picked, so straight away.
+  const listThumbWidth = useSettled(thumbWidthFor(listWidth));
+  const thumbWidth = organize ? GRID_WIDTH[gridSize] : listThumbWidth;
   const list = useRef<HTMLDivElement>(null);
   // Organize pages fills the window: the grid needs to know how wide it is.
   const [areaWidth, setAreaWidth] = useState(0);
@@ -67,6 +67,10 @@ export function Thumbnails() {
     setRange((r) => (r[0] === next[0] && r[1] === next[1] ? r : next));
   };
   useLayoutEffect(updateRange, [layout]);
+  // Measured straight away (before the first paint), so the grid never starts as one narrow column.
+  useLayoutEffect(() => {
+    if (list.current) setAreaWidth(list.current.clientWidth);
+  }, [organize]);
   useEffect(() => {
     const el = list.current;
     if (!el) return;

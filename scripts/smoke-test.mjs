@@ -1669,7 +1669,9 @@ await step("Organize pages: the pages in a grid, dragged into a new order, doubl
   await (await toolButton("Organize pages")).click();
   await page.locator(".thumbnails.grid").waitFor();
   await page.locator(".organize-bar").getByText("Organize pages").waitFor();
-  const lefts = await page.locator(".thumbnails.grid .thumb").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  const sideBySide = () => page.locator(".thumbnails.grid .thumb").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  await page.waitForFunction(() => new Set([...document.querySelectorAll(".thumbnails.grid .thumb")].map((e) => Math.round(e.getBoundingClientRect().left))).size === 3, null, { timeout: 5_000 }).catch(() => {});
+  const lefts = await sideBySide();
   expect(lefts.length === 3 && new Set(lefts).size === 3, `the three pages side by side: ${JSON.stringify(lefts)}`);
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-organize.png" });
   // Drag page 3 before page 1.
