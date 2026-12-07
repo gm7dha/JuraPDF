@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 
-import { THUMB_EXTRA, thumbLayout, thumbWidthFor } from "../model/sidePanel";
+import { GRID_WIDTH, THUMB_EXTRA, thumbGrid, thumbLayout, thumbWidthFor } from "../model/sidePanel";
 import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
 import { drawPage, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
@@ -32,18 +32,24 @@ export function Thumbnails() {
   const pdf = useStore((s) => s.pdf);
   const current = useStore((s) => s.currentPage);
   const selected = useStore((s) => s.selected);
-  const thumbWidth = useSettled(
-    thumbWidthFor(useStore((s) => s.sideWidth.pages)),
-  );
+  const organize = useStore((s) => s.organize);
+  const gridSize = useStore((s) => s.gridSize);
+  const listWidth = useStore((s) => s.sideWidth.pages);
+  // The list's pictures are drawn again only once a drag of its edge pauses; the grid's sizes are picked, so straight away.
+  const listThumbWidth = useSettled(thumbWidthFor(listWidth));
+  const thumbWidth = organize ? GRID_WIDTH[gridSize] : listThumbWidth;
   const list = useRef<HTMLDivElement>(null);
+  // Organize pages fills the window: the grid needs to know how wide it is.
+  const [areaWidth, setAreaWidth] = useState(0);
   /** Where dragged pages would land: before this page (count = at the end). */
   const [dropAt, setDropAt] = useState<number | null>(null);
 
   const sizes = pdf?.sizes;
-  const layout = useMemo(
-    () => thumbLayout(sizes ?? [], thumbWidth),
-    [sizes, thumbWidth],
-  );
+  const layout = useMemo(() => {
+    if (!organize || !areaWidth) return { ...thumbLayout(sizes ?? [], thumbWidth), lefts: null };
+    const grid = thumbGrid(sizes ?? [], areaWidth, thumbWidth);
+    return { boxes: grid.boxes, height: grid.height, lefts: grid.boxes.map((b) => b.left) };
+  }, [sizes, thumbWidth, organize, areaWidth]);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
 
@@ -61,10 +67,17 @@ export function Thumbnails() {
     setRange((r) => (r[0] === next[0] && r[1] === next[1] ? r : next));
   };
   useLayoutEffect(updateRange, [layout]);
+  // Measured straight away (before the first paint), so the grid never starts as one narrow column.
+  useLayoutEffect(() => {
+    if (list.current) setAreaWidth(list.current.clientWidth);
+  }, [organize]);
   useEffect(() => {
     const el = list.current;
     if (!el) return;
-    const ro = new ResizeObserver(updateRange);
+    const ro = new ResizeObserver(() => {
+      updateRange();
+      setAreaWidth(el.clientWidth);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -88,7 +101,9 @@ export function Thumbnails() {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const at = e.clientY < box.top + box.height / 2 ? i : i + 1;
+    // In the grid pages go side by side, so it's which half across.
+    const before = layoutRef.current.lefts ? e.clientX < box.left + box.width / 2 : e.clientY < box.top + box.height / 2;
+    const at = before ? i : i + 1;
     if (at !== dropAt) setDropAt(at);
   };
   const onDrop = (e: DragEvent) => {
@@ -102,7 +117,7 @@ export function Thumbnails() {
 
   return (
     <nav
-      className="thumbnails"
+      className={`thumbnails${layout.lefts ? " grid" : ""}`}
       ref={list}
       aria-label="Pages"
       onDragLeave={(e) => {
@@ -122,6 +137,7 @@ export function Thumbnails() {
               index={i}
               size={size}
               top={layout.boxes[i].top}
+              left={layout.lefts?.[i] ?? null}
               width={thumbWidth}
               active={i === current}
               picked={picked.has(i)}
@@ -164,6 +180,8 @@ interface ThumbProps {
   size: Size;
   /** Where it sits down the list, in CSS pixels. */
   top: number;
+  /** Where it sits across (Organize pages), or null to sit in the middle. */
+  left: number | null;
   /** How wide it is, in CSS pixels. */
   width: number;
   active: boolean;
@@ -179,6 +197,7 @@ const Thumb = memo(function Thumb({
   index,
   size,
   top,
+  left,
   width,
   active,
   picked,
@@ -247,12 +266,19 @@ const Thumb = memo(function Thumb({
         top,
         height: height + THUMB_EXTRA,
         width: width + 16,
-        left: `calc(50% - ${(width + 16) / 2}px)`,
+        left: left ?? `calc(50% - ${(width + 16) / 2}px)`,
       }}
       aria-current={active ? "page" : undefined}
       aria-pressed={picked}
       title={`Page ${index + 1}. Click to go to it, ${isMac() ? "⌘" : "Ctrl"}-click or Shift-click to pick several, drag to move.`}
       onClick={click}
+      onDoubleClick={() => {
+        // In Organize pages, a double-click opens the page to read.
+        const s = useStore.getState();
+        if (!s.organize) return;
+        s.setOrganize(false);
+        s.goToPage(index);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();

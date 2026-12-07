@@ -50,3 +50,39 @@ export function thumbLayout(sizes: [number, number][], thumbWidth: number): { bo
   });
   return { boxes, height: y - (sizes.length ? THUMB_GAP : 0) + THUMB_PAD };
 }
+
+export type GridSize = "small" | "medium" | "large";
+/** How wide the page pictures are in Organize pages, in CSS pixels. */
+export const GRID_WIDTH: Record<GridSize, number> = { small: 110, medium: 160, large: 240 };
+const GRID_GAP = 14;
+const GRID_PAD = 16;
+/** Room each picture has round it: its frame (as in the list). */
+const FRAME = 16;
+
+/** A picture's place in the Organize pages grid, in CSS pixels. */
+export interface GridBox {
+  top: number;
+  left: number;
+  height: number;
+}
+
+/**
+ * Where each page picture sits in the Organize pages grid: as many to a row as
+ * fit `areaWidth`, the rows centred and as tall as their tallest picture
+ * (landscape pages are as wide as the rest, so shorter). Pure.
+ */
+export function thumbGrid(sizes: [number, number][], areaWidth: number, thumbWidth: number): { boxes: GridBox[]; height: number; columns: number } {
+  const cell = thumbWidth + FRAME;
+  const columns = Math.max(1, Math.floor((areaWidth - GRID_PAD * 2 + GRID_GAP) / (cell + GRID_GAP)));
+  const used = columns * cell + (columns - 1) * GRID_GAP;
+  const left0 = Math.max(GRID_PAD, Math.floor((areaWidth - used) / 2));
+  const boxes: GridBox[] = [];
+  let top = GRID_PAD;
+  for (let r = 0; r * columns < sizes.length; r++) {
+    const row = sizes.slice(r * columns, (r + 1) * columns);
+    const tallest = Math.max(...row.map(([w, h]) => Math.round((h * thumbWidth) / Math.max(1, w)))) + THUMB_EXTRA;
+    row.forEach((_, c) => boxes.push({ top, left: left0 + c * (cell + GRID_GAP), height: tallest }));
+    top += tallest + GRID_GAP;
+  }
+  return { boxes, height: top - (sizes.length ? GRID_GAP : 0) + GRID_PAD, columns };
+}

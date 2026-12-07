@@ -37,6 +37,7 @@ export function ViewBar() {
   const zoom = useStore((s) => s.zoom);
   const shown = useStore((s) => s.shownZoom);
   const sidebar = useStore((s) => s.sidebar);
+  const organizing = useStore((s) => s.organize);
   const placing = useStore((s) => s.placing?.kind ?? null);
   const draftKind = useStore((s) => s.draft?.kind ?? null);
   const placingShape = useStore((s) => (s.placing?.kind === "shape" ? s.placing.shape : null));
@@ -291,9 +292,17 @@ export function ViewBar() {
       <ToolMenu
         label="Pages"
         icon={<Icons.AddPage size={16} />}
-        active={trimming}
+        active={trimming || organizing}
         title={`Turn, move, delete, add, trim or save ${these}`}
         items={[
+          {
+            label: "Organize pages",
+            icon: <Icons.Grid size={16} />,
+            run: () => s().setOrganize(!s().organize),
+            active: organizing,
+            group: true,
+            title: "See all the pages side by side in a grid, big enough to pick and drag into a new order",
+          },
           { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), title: `Turn ${these} a quarter turn anticlockwise` },
           { label: "Turn right", icon: <Icons.TurnRight size={16} />, run: () => void turnChosen(90), title: `Turn ${these} a quarter turn clockwise` },
           { label: "Move up", icon: <Icons.MoveUp size={16} />, run: () => void moveChosen(-1), disabled: pages[0] === 0, title: `Move ${these} one place earlier (or drag pages in the page list)` },

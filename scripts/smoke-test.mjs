@@ -102,7 +102,7 @@ const page = await context.newPage();
 const problems = [];
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Organize pages", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
@@ -1662,6 +1662,27 @@ await step("read aloud starts on the page being read, and stops", async () => {
   expect(aloud === null || aloud.page === 0, `it reads page 1: ${JSON.stringify(aloud)}`);
   if (aloud) await page.getByRole("toolbar", { name: "Reading aloud" }).getByRole("button", { name: "Stop" }).click({ timeout: 3_000 }).catch(() => undefined);
   await page.waitForFunction(() => window.jurapdfStore.getState().aloud === null, null, { timeout: 5_000 });
+});
+
+await step("Organize pages: the pages in a grid, dragged into a new order, double-click to read one", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await (await toolButton("Organize pages")).click();
+  await page.locator(".thumbnails.grid").waitFor();
+  await page.locator(".organize-bar").getByText("Organize pages").waitFor();
+  const sideBySide = () => page.locator(".thumbnails.grid .thumb").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  await page.waitForFunction(() => new Set([...document.querySelectorAll(".thumbnails.grid .thumb")].map((e) => Math.round(e.getBoundingClientRect().left))).size === 3, null, { timeout: 5_000 }).catch(() => {});
+  const lefts = await sideBySide();
+  expect(lefts.length === 3 && new Set(lefts).size === 3, `the three pages side by side: ${JSON.stringify(lefts)}`);
+  if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-organize.png" });
+  // Drag page 3 before page 1.
+  await page.locator('.thumb[data-thumb="3"]').dragTo(page.locator('.thumb[data-thumb="1"]'), { targetPosition: { x: 8, y: 40 } });
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, steps);
+  expect(/move/i.test(await page.evaluate(() => window.jurapdfStore.getState().past.at(-1).label)), "dragging in the grid moving the page");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  await page.locator('.thumb[data-thumb="2"]').dblclick();
+  await page.locator(".thumbnails.grid").waitFor({ state: "detached" });
+  expect((await page.evaluate(() => window.jurapdfStore.getState().currentPage)) === 1, "a double-click reading that page");
 });
 
 await step("files attached to the PDF: dropped on the Files tab, saved out, and taken off", async () => {
