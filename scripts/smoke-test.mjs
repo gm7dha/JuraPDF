@@ -100,6 +100,15 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 const problems = [];
+
+// Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
+const PAGES_MENU = new Set(["Add a blank page", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const toolButton = async (name, options = {}) => {
+  const menu = PAGES_MENU.has(name) ? "Pages" : "More";
+  if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
+  return page.locator(`.tool-menu[aria-label="${menu}"]`).getByRole("button", { name, ...options });
+};
+
 // Connect to Claude looks for the extension on each of its ports: the ones with nothing there say so in the console.
 const liveProbeRefused = (e) => /^WebSocket connection to 'ws:\/\/127\.0\.0\.1:476(5[5-9]|6[0-4])\/jurapdf-live' failed: .*net::ERR_CONNECTION_REFUSED/.test(e);
 page.on("console", (msg) => {
@@ -453,7 +462,7 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   }
 
   // Turn them a quarter turn: page 1 (A4 upright) lies on its side, page 3 (landscape) stands up.
-  await page.getByRole("button", { name: "Turn right" }).click();
+  await (await toolButton("Turn right")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "turn pages 1 and 3");
   let now = await st();
   expect(now.sizes[0][0] > now.sizes[0][1] && now.sizes[2][0] < now.sizes[2][1], `pages 1 and 3 should be turned: ${JSON.stringify(now.sizes)}`);
@@ -470,7 +479,7 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
 
   // Move it back down with the button (it's still the page being read).
   expect((await st()).current === 0, "the moved page should be the one being read");
-  await page.getByRole("button", { name: "Move down" }).click();
+  await (await toolButton("Move down")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "move page 1 down");
   expect((await wordsAre(1, "Smoke page 1")) && (await wordsAre(2, "Smoke page 3")), "page 1 should be first again, with page 3 after it");
   // Undo both moves.
@@ -487,20 +496,20 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes.length === 1);
   await page.getByText("Deleted pages 1 and 2").waitFor();
   expect((await wordsAre(1, "Smoke page 3")), "only page 3 should be left");
-  expect(await page.getByRole("button", { name: "Delete pages" }).isDisabled(), "the last page can't be deleted");
+  expect(await (await toolButton("Delete pages")).isDisabled(), "the last page can't be deleted");
   await page.keyboard.press("Control+z");
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes.length === 3);
 
   // Add a blank page after page 3 (landscape, like it).
   await thumb(3).click();
-  await page.getByRole("button", { name: "Add a blank page" }).click();
+  await (await toolButton("Add a blank page")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes.length === 4);
   now = await st();
   expect(now.sizes[3][0] === 842 && now.sizes[3][1] === 595 && now.current === 3, `a landscape blank page 4 should be added and shown: ${JSON.stringify(now)}`);
 
   // Bring in the pages of another PDF after page 1.
   await thumb(1).click();
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Bring in pages from another PDF" }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), (await toolButton("Bring in pages from another PDF")).click()]);
   await chooser.setFiles({ name: "Other.pdf", mimeType: "application/pdf", buffer: pdf });
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes.length === 7, null, { timeout: 15_000 });
   await page.getByText("Brought in 3 pages from Other.pdf").waitFor();
@@ -508,7 +517,7 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   expect((await wordsAre(2, "Smoke page 1")) && (await wordsAre(3, "Smoke page 2")), "the new pages should come after page 1");
 
   // Save the picked pages as a new PDF of their own.
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save pages as a new PDF" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), (await toolButton("Save pages as a new PDF")).click()]);
   expect(download.suggestedFilename() === "Smoke test (3 pages).pdf", `saved as ${download.suggestedFilename()}`);
   const part = await readFile(await download.path());
   const partPages = await pagesIn(part);
@@ -778,7 +787,7 @@ await step("reading the words in a picture so they can be picked", async () => {
   await page.keyboard.press("Control+f");
   await page.getByLabel("Words to find").fill("invoice 4815");
   await countIs("Not found");
-  await page.getByRole("button", { name: "Read words in pictures" }).click();
+  await (await toolButton("Read words in pictures")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "read the words in the pictures on page 3", null, { timeout: 90_000 });
   await page.waitForFunction(() => /INVOICE\s*4815/.test(document.querySelector('.page[data-page="3"] .textLayer')?.textContent ?? ""), null, { timeout: 15_000 });
   const told = await page.evaluate(() => window.jurapdfStore.getState().toasts.map((t) => t.text).join(" | "));
@@ -849,7 +858,7 @@ await step("bringing in a picture as a page, and saving pages as pictures and th
   await page.keyboard.press("Home");
   const count = () => page.evaluate(() => window.jurapdfStore.getState().pdf.sizes.length);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAEElEQVR4nGP4z8DAwMDAAAAN/gH/w+1JvwAAAABJRU5ErkJggg==", "base64");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Bring in pages from another PDF or pictures" }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), (await toolButton("Bring in pages from another PDF or pictures")).click()]);
   await chooser.setFiles({ name: "Photo.png", mimeType: "image/png", buffer: png });
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "bring in Photo.png as a page");
   expect((await count()) === 4, `a picture becomes one new page: ${await count()}`);
@@ -857,20 +866,20 @@ await step("bringing in a picture as a page, and saving pages as pictures and th
   // One page as a picture.
   await page.evaluate(() => window.jurapdfStore.getState().setSelected([]));
   await page.evaluate(() => window.jurapdfStore.getState().goToPage(0));
-  const [one] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save pages as pictures" }).click()]);
+  const [one] = await Promise.all([page.waitForEvent("download"), (await toolButton("Save pages as pictures")).click()]);
   expect(one.suggestedFilename() === "Smoke test - page 1.png", `saved as ${one.suggestedFilename()}`);
   const pic = await readFile(await one.path());
   expect(pic.subarray(1, 4).toString() === "PNG" && pic.readUInt32BE(16) > 1500, `page 1 as a PNG about 200 dots to the inch wide: ${pic.readUInt32BE(16)}`);
 
   // Several pages go in a zip.
   await page.evaluate(() => window.jurapdfStore.getState().setSelected([0, 1]));
-  const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save pages as pictures" }).click()]);
+  const [zip] = await Promise.all([page.waitForEvent("download"), (await toolButton("Save pages as pictures")).click()]);
   expect(zip.suggestedFilename() === "Smoke test (pages 1 and 2).zip", `saved as ${zip.suggestedFilename()}`);
   const zipped = await readFile(await zip.path());
   expect(zipped.readUInt32LE(0) === 0x04034b50 && zipped.includes("Smoke test - page 2.png"), "the zip holds the pictures");
 
   // All the words as text.
-  const [txt] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save the words as text" }).click()]);
+  const [txt] = await Promise.all([page.waitForEvent("download"), (await toolButton("Save the words as text")).click()]);
   const text = (await readFile(await txt.path())).toString("utf8");
   expect(txt.suggestedFilename() === "Smoke test.txt" && /--- Page 1 ---\nSmoke page 1/.test(text) && /--- Page 3 ---/.test(text), `the words as text: ${text.slice(0, 200)}`);
 
@@ -963,7 +972,7 @@ await step("adding a form box, filling it in, and making the answer part of the 
   expect(typed === "W245354", `the words typed should be in the PDF's form: ${typed}`);
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-form.png" });
   // The form's own buttons: make the answers part of the page (no form left), then Undo.
-  await page.getByRole("button", { name: "Make the answers part of the pages" }).click();
+  await (await toolButton("Make the answers part of the pages")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "make the answers part of the pages");
   const flat = Buffer.from(await page.evaluate(() => Array.from(window.jurapdfStore.getState().pdf.bytes)));
   expect((await PDFDocument.load(flat)).getForm().getFields().length === 0, "no form boxes should be left");
@@ -1051,7 +1060,7 @@ await step("a list box where several can be picked, which must be filled in", as
 
 await step("adding page numbers, then taking them off", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
-  await page.getByRole("button", { name: "Headers and footers", exact: true }).click();
+  await (await toolButton("Headers and footers")).click();
   await page.locator('.modal:has-text("Headers, footers and page numbers")').waitFor();
   await page.getByRole("button", { name: "Page 1 of 9" }).click();
   await page.getByRole("button", { name: /^(Add to|Change on) every page$/ }).click();
@@ -1059,7 +1068,7 @@ await step("adding page numbers, then taking them off", async () => {
   await page.locator('.page[data-page="1"] .textLayer', { hasText: "Page 1 of 3" }).waitFor();
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-headers.png" });
   // Opened again, it knows they're there and can take them off.
-  await page.getByRole("button", { name: "Headers and footers", exact: true }).click();
+  await (await toolButton("Headers and footers")).click();
   await page.getByRole("button", { name: "Take them off" }).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "take off headers and footers");
   for (let i = 0; i < 2; i++) await page.keyboard.press("Control+z");
@@ -1241,7 +1250,7 @@ await step("notes: add a sticky note, read it in the Notes list, change it and d
 await step("comparing with another PDF: the differences listed, shown and marked", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   const older = testPdf((i) => (i === 1 ? "Smoke sheet 2" : `Smoke page ${i + 1}`));
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Compare with another PDF" }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), (await toolButton("Compare with another PDF")).click()]);
   await chooser.setFiles({ name: "Older.pdf", mimeType: "application/pdf", buffer: older });
   // (The pages also have the watermark added earlier, which Older.pdf hasn't: those words are put in.)
   await page.locator(".changes-summary").getByText(/differences from Older\.pdf: .*1 changed\./).waitFor();
@@ -1305,11 +1314,11 @@ await step("making a PDF smaller shrinks a big photo", async () => {
     }
     return c.toDataURL("image/jpeg", 0.95).split(",")[1];
   });
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Bring in pages from another PDF or pictures" }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), (await toolButton("Bring in pages from another PDF or pictures")).click()]);
   await chooser.setFiles({ name: "Big photo.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpg, "base64") });
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "bring in Big photo.jpg as a page");
   const before = await page.evaluate(() => window.jurapdfStore.getState().pdf.bytes.length);
-  await page.getByRole("button", { name: "Make smaller" }).click();
+  await (await toolButton("Make smaller")).click();
   await page.getByText("Pictures bigger than the pages need").waitFor();
   if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-compress.png" });
   await page.locator(".modal").getByRole("button", { name: "Make smaller" }).click();
@@ -1558,7 +1567,7 @@ await step("recent PDFs open again where you left off, changes and all", async (
     return { name: s.pdf.fileName, pages: s.pdf.sizes.length, last };
   });
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Turn right" }).click();
+  await (await toolButton("Turn right")).click();
   await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label?.startsWith("turn"));
   await page.waitForTimeout(2000);
   await page.reload();

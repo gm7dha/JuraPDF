@@ -8,6 +8,7 @@ import { parsePageNumber, parseZoom, zoomIn, zoomLabel, zoomOut } from "../model
 import { SHAPE_NAMES, type ShapeKind } from "../model/additions";
 import { cancelAdding, startChanging, startField, startInk, startPicture, startShape, startWords } from "./addActions";
 import { Icons } from "./icons";
+import { ToolMenu } from "./ToolMenu";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
 import { readWordsInPictures } from "./ocrActions";
 import { emptyForm, fixAnswers, hasForm } from "./formActions";
@@ -181,54 +182,7 @@ export function ViewBar() {
         100%
       </button>
       <span className="viewbar-divider" />
-      <div className="page-tools" role="group" aria-label="Change pages">
-        <button type="button" className="icon-button" onClick={() => void turnChosen(-90)} aria-label="Turn left" title={`Turn ${these} a quarter turn anticlockwise`}>
-          <Icons.TurnLeft />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void turnChosen(90)} aria-label="Turn right" title={`Turn ${these} a quarter turn clockwise`}>
-          <Icons.TurnRight />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void moveChosen(-1)} disabled={pages[0] === 0} aria-label="Move up" title={`Move ${these} one place earlier (or drag pages in the page list)`}>
-          <Icons.MoveUp />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => void moveChosen(1)}
-          disabled={pages[pages.length - 1] === count - 1}
-          aria-label="Move down"
-          title={`Move ${these} one place later (or drag pages in the page list)`}
-        >
-          <Icons.MoveDown />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => void deleteChosen()}
-          disabled={pages.length >= count}
-          aria-label="Delete pages"
-          title={pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`}
-        >
-          <Icons.Bin />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void addBlank()} aria-label="Add a blank page" title={`Add a blank page after ${which}`}>
-          <Icons.AddPage />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void insertFromFile()} aria-label="Bring in pages from another PDF or pictures" title={`Bring in all the pages of another PDF, or pictures (PNG or JPG) as new pages, after ${which}`}>
-          <Icons.BringIn />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void saveChosenAsNew()} aria-label="Save pages as a new PDF" title={`Save ${these} as a new PDF`}>
-          <Icons.SaveOut />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void savePagesAsPictures()} aria-label="Save pages as pictures" title={`Save ${these} as pictures (PNG; several pages come in a zip file)`}>
-          <Icons.SavePicture />
-        </button>
-        <button type="button" className="icon-button" onClick={() => void saveWordsAsText()} aria-label="Save the words as text" title="Save all the words in this PDF as a text file">
-          <Icons.SaveText />
-        </button>
-      </div>
-      <span className="viewbar-divider" />
-      <div className="page-tools" role="group" aria-label="Add to a page">
+      <div className="quick-tools" role="group" aria-label="Add to a page">
         <button
           type="button"
           className={`icon-button${changing ? " active" : ""}`}
@@ -282,15 +236,6 @@ export function ViewBar() {
         </button>
         <button
           type="button"
-          className={`icon-button${fielding ? " active" : ""}`}
-          onClick={() => (fielding ? cancelAdding() : void startField())}
-          aria-label="Add a form box"
-          title="Add a form box: a box to type in, a tick box or a list to choose from, that Acrobat, Preview and other readers can fill in (F)"
-        >
-          <Icons.Form />
-        </button>
-        <button
-          type="button"
           className={`icon-button${noting ? " active" : ""}`}
           onClick={() => (noting ? cancelAdding() : void startNoting())}
           aria-label="Add a note"
@@ -298,13 +243,7 @@ export function ViewBar() {
         >
           <Icons.Note />
         </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => s().openDialog("sign")}
-          aria-label="Sign"
-          title="Sign: draw, type or bring in your signature, then click where it goes (S)"
-        >
+        <button type="button" className="icon-button" onClick={() => s().openDialog("sign")} aria-label="Sign" title="Sign: draw, type or bring in your signature, then click where it goes (S)">
           <Icons.Sign />
         </button>
         <button
@@ -316,89 +255,93 @@ export function ViewBar() {
         >
           <Icons.RubberStamp />
         </button>
-        <button
-          type="button"
-          className={`icon-button${marking ? " active" : ""}`}
-          onClick={() => (marking ? stopMarking() : startMarking())}
-          aria-label="Black out"
-          title="Black out (redact): drag over words or pictures to hide them for good, so they can't be read, copied or found (B)"
-        >
-          <Icons.BlackOut />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => s().openDialog("headers")}
-          aria-label="Headers and footers"
-          title="Headers, footers and page numbers: words or numbers along the top and bottom of the pages (Bates numbers too)"
-        >
-          <Icons.PageNumbers />
-        </button>
-        <button
-          type="button"
-          className={`icon-button${trimming ? " active" : ""}`}
-          onClick={() => (trimming ? stopTrimming() : startTrimming())}
-          aria-label="Trim pages"
-          title="Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them (C)"
-        >
-          <Icons.Trim />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => s().openDialog("compress")}
-          aria-label="Make smaller"
-          title="Make smaller: shrink the PDF's big pictures and tidy it, for email or the web"
-        >
-          <Icons.Squeeze />
-        </button>
-        <button
-          type="button"
-          className={`icon-button${comparing ? " active" : ""}`}
-          onClick={() => (comparing ? s().setSidePane("changes") : void startComparing())}
-          aria-label="Compare with another PDF"
-          title="Compare: find the words that differ between this PDF and another one (an older version, say)"
-        >
-          <Icons.Compare />
-        </button>
-        {form && (
-          <>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => void emptyForm()}
-              aria-label="Empty the form"
-              title="Empty the form: take out everything typed, ticked or picked in its boxes (Undo brings it back)"
-            >
-              <Icons.Eraser />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => void fixAnswers()}
-              aria-label="Make the answers part of the pages"
-              title="Make the answers part of the pages: what's filled in stays where it is, but the form boxes go, so nobody can change the answers (Undo brings them back)"
-            >
-              <Icons.Lock />
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className={`icon-button${reading !== null ? " active" : ""}`}
-          onClick={() => void readWordsInPictures()}
-          disabled={reading !== null}
-          aria-label="Read words in pictures"
-          title={`Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`}
-        >
-          <Icons.ReadWords />
-        </button>
-        {reading !== null && (
-          <span className="reading-note muted" role="status">
-            Reading… {Math.round(reading * 100)}%
-          </span>
-        )}
       </div>
+      <span className="viewbar-divider" />
+      <ToolMenu
+        label="Pages"
+        icon={<Icons.AddPage size={16} />}
+        active={trimming}
+        title={`Turn, move, delete, add, trim or save ${these}`}
+        items={[
+          { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), title: `Turn ${these} a quarter turn anticlockwise` },
+          { label: "Turn right", icon: <Icons.TurnRight size={16} />, run: () => void turnChosen(90), title: `Turn ${these} a quarter turn clockwise` },
+          { label: "Move up", icon: <Icons.MoveUp size={16} />, run: () => void moveChosen(-1), disabled: pages[0] === 0, title: `Move ${these} one place earlier (or drag pages in the page list)` },
+          { label: "Move down", icon: <Icons.MoveDown size={16} />, run: () => void moveChosen(1), disabled: pages[pages.length - 1] === count - 1, title: `Move ${these} one place later (or drag pages in the page list)` },
+          {
+            label: "Delete pages",
+            icon: <Icons.Bin size={16} />,
+            run: () => void deleteChosen(),
+            disabled: pages.length >= count,
+            key: "Del",
+            title: pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`,
+          },
+          { label: "Add a blank page", icon: <Icons.AddPage size={16} />, run: () => void addBlank(), group: true, title: `Add a blank page after ${which}` },
+          { label: "Bring in pages from another PDF or pictures", icon: <Icons.BringIn size={16} />, run: () => void insertFromFile(), title: `Bring in all the pages of another PDF, or pictures (PNG or JPG) as new pages, after ${which}` },
+          {
+            label: "Trim pages",
+            icon: <Icons.Trim size={16} />,
+            run: () => (trimming ? stopTrimming() : startTrimming()),
+            active: trimming,
+            key: "C",
+            title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
+          },
+          { label: "Save pages as a new PDF", icon: <Icons.SaveOut size={16} />, run: () => void saveChosenAsNew(), group: true, title: `Save ${these} as a new PDF` },
+          { label: "Save pages as pictures", icon: <Icons.SavePicture size={16} />, run: () => void savePagesAsPictures(), title: `Save ${these} as pictures (PNG; several pages come in a zip file)` },
+        ]}
+      />
+      <ToolMenu
+        label="More"
+        icon={<Icons.Form size={16} />}
+        active={fielding || marking || comparing || reading !== null}
+        title="Form boxes, headers and page numbers, black out, make smaller, compare and more"
+        items={[
+          {
+            label: "Add a form box",
+            icon: <Icons.Form size={16} />,
+            run: () => (fielding ? cancelAdding() : void startField()),
+            active: fielding,
+            key: "F",
+            title: "Add a form box: a box to type in, a tick box or a list to choose from, that Acrobat, Preview and other readers can fill in",
+          },
+          ...(form
+            ? [
+                { label: "Empty the form", icon: <Icons.Eraser size={16} />, run: () => void emptyForm(), title: "Empty the form: take out everything typed, ticked or picked in its boxes (Undo brings it back)" },
+                {
+                  label: "Make the answers part of the pages",
+                  icon: <Icons.Lock size={16} />,
+                  run: () => void fixAnswers(),
+                  title: "Make the answers part of the pages: what's filled in stays where it is, but the form boxes go, so nobody can change the answers (Undo brings them back)",
+                },
+              ]
+            : []),
+          { label: "Headers and footers", icon: <Icons.PageNumbers size={16} />, run: () => s().openDialog("headers"), group: true, title: "Headers, footers and page numbers: words or numbers along the top and bottom of the pages (Bates numbers too)" },
+          { label: "Watermark", icon: <Icons.Stamp size={16} />, run: () => s().openDialog("watermark"), title: "Add a watermark (words or a picture) to the pages, saved into the PDF" },
+          {
+            label: "Black out",
+            icon: <Icons.BlackOut size={16} />,
+            run: () => (marking ? stopMarking() : startMarking()),
+            active: marking,
+            key: "B",
+            title: "Black out (redact): drag over words or pictures to hide them for good, so they can't be read, copied or found",
+          },
+          {
+            label: "Read words in pictures",
+            icon: <Icons.ReadWords size={16} />,
+            run: () => void readWordsInPictures(),
+            disabled: reading !== null,
+            group: true,
+            title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
+          },
+          { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
+          { label: "Make smaller", icon: <Icons.Squeeze size={16} />, run: () => s().openDialog("compress"), title: "Make smaller: shrink the PDF's big pictures and tidy it, for email or the web" },
+          { label: "Save the words as text", icon: <Icons.SaveText size={16} />, run: () => void saveWordsAsText(), title: "Save all the words in this PDF as a text file" },
+        ]}
+      />
+      {reading !== null && (
+        <span className="reading-note muted" role="status">
+          Reading… {Math.round(reading * 100)}%
+        </span>
+      )}
       <div className="topbar-spacer" />
       <span className="doc-facts muted" title="This page's paper size, how many pages the PDF has, and its file size">
         {size ? paperName(size[0], size[1]) : ""} · {count} {count === 1 ? "page" : "pages"} · {sizeLabel(pdf.bytes.length)}

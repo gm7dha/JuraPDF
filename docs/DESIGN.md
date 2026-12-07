@@ -131,5 +131,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   `src/model/fontPack.ts`; a font choice is a built-in font or "pack:<File>-<Style>". Written with pdf-lib + fontkit,
   subset; shown while typing via FontFace with the font's hhea heights as overrides (so `packBaseline` is right in every
   browser). Used by words, watermarks, headers and typed signatures. Claude's tools keep to the built-in fonts for now.
+- **v0.27 (done)** — **tidier tools**: the ViewBar keeps the everyday adding tools as icons (`.quick-tools`, scrolls
+  rather than being cut off) and moves the rest into two labelled lists (`ToolMenu.tsx`): Pages and More.
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — replying to notes.
