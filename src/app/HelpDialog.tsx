@@ -31,8 +31,8 @@ export function HelpDialog() {
         marked; your PDF isn't changed.
       </p>
       <p>
-        <strong>Watermark</strong> saves words or a picture into the pages. The page buttons in the bar under the top bar turn, move, delete and add pages, bring in pages from another PDF, and
-        save some pages as a new PDF. They work on the pages picked in the page list, or else the page you're on. <strong>Undo</strong> takes back any change.
+        <strong>Watermark</strong> saves words or a picture into the pages. The <strong>Pages</strong> list in the bar under the top bar turns, moves, deletes, adds and trims pages, brings in pages from another PDF, and
+        saves some pages as a new PDF. Less-used tools (form boxes, headers and footers, black out, compare, make smaller and more) are in the <strong>More</strong> list beside it. They work on the pages picked in the page list, or else the page you're on. <strong>Undo</strong> takes back any change.
       </p>
       <p>
         <strong>Find words</strong> (the magnifying glass, or Ctrl+F): type some words and every place they're in the PDF is coloured in, with how many there are. Enter goes to the
@@ -66,7 +66,7 @@ export function HelpDialog() {
         covered over, and the new ones are written in the PDF's own font, size and colour when it has the letters). Best for short fixes, as a PDF doesn't move the rest of the line along.
       </p>
       <p>
-        <strong>Read words in pictures</strong> (the button after the arrow): finds the words in a scanned page or a photo, so they can be picked, copied, highlighted and found
+        <strong>Read words in pictures</strong> (in the More list): finds the words in a scanned page or a photo, so they can be picked, copied, highlighted and found
         with Find words. It runs on your computer; the first time it fetches its reader (about 7 MB), then it works offline.
       </p>
       <p>
@@ -79,11 +79,11 @@ export function HelpDialog() {
       </p>
       <p>
         <strong>Fill in a form</strong>: the boxes of any PDF form are tinted blue. Click one to type in it, tick it or pick a choice; Tab goes to the next one, and each
-        answer is one step you can undo. When a PDF has a form, two more buttons show: <strong>Empty the form</strong> (the eraser) and <strong>Make the answers part of the
-        pages</strong> (the padlock), which keeps what's filled in but takes the boxes away so nobody can change the answers.
+        answer is one step you can undo. When a PDF has a form, the More list has two more: <strong>Empty the form</strong> and <strong>Make the answers part of the
+        pages</strong>, which keeps what's filled in but takes the boxes away so nobody can change the answers.
       </p>
       <p>
-        <strong>Headers and footers</strong> (the numbered page button): page numbers, Bates numbers or words along the top and bottom of the pages. Type{" "}
+        <strong>Headers and footers</strong> (in the More list): page numbers, Bates numbers or words along the top and bottom of the pages. Type{" "}
         {"{page}"} for the page number, {"{pages}"} for the number of pages, {"{date}"} for today's date and {"{file}"} for the file's name, or use the buttons. Open it
         again to change them or take them off.
       </p>
@@ -113,7 +113,7 @@ export function HelpDialog() {
         outside are hidden, not thrown away: <strong>Show whole pages</strong> brings them back. Things you added stay where they were.
       </p>
       <p>
-        <strong>Compare</strong> (two pages with arrows): pick another PDF, an older version say, and every word that differs is found. The <strong>Changes</strong> tab
+        <strong>Compare with another PDF</strong> (in the More list): pick another PDF, an older version say, and every word that differs is found. The <strong>Changes</strong> tab
         lists them; click one (or press F4 and Shift+F4) to see it on its page: new words in green, changed ones in amber, a red bar where words were taken out.{" "}
         <strong>Mark them on this PDF</strong> highlights them for good, with a red sticky note saying what was taken out or what it used to say.
       </p>

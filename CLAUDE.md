@@ -50,8 +50,8 @@
   the page being read (fitted on its own, zoom "page"); the wheel flips pages through `wheelFlip` (zoom.ts) once a
   zoomed-in page can't scroll further (`wheelResting`: a glide is let go by after a flip, a fresh flick after a pause isn't), the pages
   ahead are drawn early (`pagesAhead` in zoom.ts: three on in the flick direction, one back; `drawAhead` in `src/app/pageCanvases.ts`, which keeps the last 8 drawings per version for any slot), and App's shortcuts flip with ↑/↓/Page Up/Page Down.
-- Pages (`src/model/pages.ts` pure: picking and new orders; `src/pdf/pages.ts` writing): the page buttons in the
-  ViewBar (`src/app/pageActions.ts`) work on the picked pages (`selected` in the store, cleared by every change, plain
+- Pages (`src/model/pages.ts` pure: picking and new orders; `src/pdf/pages.ts` writing): the page tools in the
+  ViewBar's Pages list (v0.27: `ToolMenu.tsx`; the smoke test and bench open lists with `toolButton`; less-used tools are in its More list) (`src/app/pageActions.ts`) work on the picked pages (`selected` in the store, cleared by every change, plain
   click = just go to the page) or else the page being read. Thumbnails are drag sources and drop targets for moving.
 - Bookmarks (`src/model/bookmarks.ts` pure tree changes by path; `src/pdf/bookmarks.ts` reads them from a pdf.js
   document it's given and writes the whole outline with pdf-lib): the side panel (`SidePanel.tsx`, `sidePane` in the

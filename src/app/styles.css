@@ -3101,3 +3101,142 @@ textarea.form-box {
   margin-top: 4px;
   font-size: 13px;
 }
+
+/* ------------------------------------------------------------------ The view bar's tools: quick ones, then menus */
+
+.quick-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-tools::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-tools .icon-button {
+  flex: none;
+}
+
+.tool-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  margin-left: 2px;
+}
+
+.tool-menu-button svg:last-child {
+  opacity: 0.6;
+}
+
+.tool-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 250px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  animation: menu-in 0.12s ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.tool-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-menu-item.group {
+  position: relative;
+  margin-top: 9px;
+}
+
+.tool-menu-item.group::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background: var(--line-2);
+}
+
+.tool-menu-item:hover:not(:disabled),
+.tool-menu-item:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.tool-menu-item.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tool-menu-item:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.tool-menu-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.tool-menu-item:disabled .tool-menu-icon {
+  color: var(--ink-3);
+}
+
+.tool-menu-label {
+  flex: 1;
+}
+
+.tool-menu-item kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: 11px/16px inherit;
+  color: var(--ink-3);
+}
+
+/* A narrower window: the less-used top bar buttons lose their words first, so the PDF's name keeps room. */
+@media (max-width: 1320px) {
+  .button-label.minor,
+  .badge-extra {
+    display: none;
+  }
+}
+
+.topbar .doc-title {
+  min-width: 60px;
+  flex: 0 1 auto;
+}
+
+.topbar .save-state {
+  flex: none;
+  white-space: nowrap;
+}

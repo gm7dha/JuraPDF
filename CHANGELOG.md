@@ -5,6 +5,16 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.27 — Tidier tools
+- The bar under the top bar is much tidier. The tools you use most (change, words, picture, highlight, shapes, pen,
+  note, sign, stamp) stay one click away; the rest are in two lists with their names written out:
+  - **Pages**: turn, move, delete, add a blank page, bring in pages, trim, and save pages as a new PDF or pictures.
+  - **More**: form boxes, headers and footers, watermark, black out, read words in pictures, compare, make smaller
+    and save the words as text.
+- Nothing is cut off any more in a smaller window: every tool can always be reached.
+- In a smaller window the PDF's name keeps its room in the top bar (Install, New and Open show just their pictures).
+- The lists open with a click and can be used with the arrow keys; Escape closes them.
+
 ## v0.26 — Font pack
 - 16 free fonts now come with JuraPDF, 35 styles in all: everyday ones (Lato, Atkinson Hyperlegible, Comic Neue), a
   book font (Crimson Text), a nicer typewriter (Courier Prime), six handwriting fonts (Kalam, Indie Flower, Great
