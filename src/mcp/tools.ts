@@ -29,6 +29,8 @@ import { addHeaders, HeaderProblem, removeHeaders } from "../pdf/headers";
 import { inReadingOrder, NOTE_COLOURS, NOTE_SIZE, readPdfDate } from "../model/notes";
 import { addNote, listNotes, NoteProblem, removeNote, replyToNote } from "../pdf/notes";
 import { squeeze } from "../pdf/compress";
+import { countLabel, HIDDEN_KINDS, removedLabel, type HiddenCounts, type HiddenKind } from "../model/sanitize";
+import { hiddenIn, removeHidden } from "../pdf/sanitize";
 import { AddProblem, addItems, addPicture, addShape, addWords, changeItems, pictureType } from "../pdf/additions";
 import { keptIn } from "../pdf/items";
 import { changedBoxes, formBoxesIn, formChangeLabel, sameBox, takesSize, type FormBoxChange, type FormBoxRef } from "../model/formBoxes";
@@ -55,7 +57,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -809,6 +811,43 @@ export const TOOLS: ToolDef[] = [
       const clean = cleanRanges(ranges, count);
       await change(s, (bytes) => setPageLabels(bytes, clean), "numbered the pages");
       return say(describe(clean));
+    },
+  },
+  {
+    name: "remove_hidden_info",
+    title: "Remove hidden information",
+    description:
+      "What the PDF carries besides its pages, and taking it out before it's sent to someone: details (title, author, the program it was made in, dates), notes and markings, attached files, form answers (the boxes stay, empty), scripts, bookmarks. With no remove it only says what's there. Objects nothing uses (often bits of earlier versions) always go too. Words changed with JuraPDF still have the old words underneath: mark_for_black_out takes those out for good.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        remove: {
+          type: "array",
+          items: { type: "string", enum: [...HIDDEN_KINDS.map((k) => k.kind), "everything"] },
+          description: "The kinds to take out, e.g. [\"details\", \"notes\"], or [\"everything\"].",
+        },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["remove"], "remove_hidden_info");
+      const doc = needDoc(s);
+      const found = await hiddenIn(doc.bytes);
+      const report = (f: HiddenCounts) => {
+        const lines = HIDDEN_KINDS.map((k) => `- ${k.kind}: ${countLabel(k.kind, f[k.kind]) || "none"}`);
+        if (f.covered) lines.push(`(${plural(f.covered, "place")} where words were changed still ${f.covered === 1 ? "has" : "have"} the old words underneath.)`);
+        return lines;
+      };
+      if (a.remove === undefined) return say("What this PDF carries besides its pages:", ...report(found));
+      if (!Array.isArray(a.remove) || !a.remove.length) throw new InputError(`remove should be a list of kinds: ${HIDDEN_KINDS.map((k) => k.kind).join(", ")}, or ["everything"].`);
+      const kinds = new Set<HiddenKind>();
+      for (const k of a.remove) {
+        if (k === "everything") HIDDEN_KINDS.forEach((h) => kinds.add(h.kind));
+        else kinds.add(oneOf(k, HIDDEN_KINDS.map((h) => h.kind), "remove"));
+      }
+      const list = [...kinds].filter((k) => found[k] > 0);
+      if (!list.length) return say("None of that is in this PDF, so nothing was changed.");
+      await change(s, (bytes) => removeHidden(bytes, list), removedLabel(list).replace(/^remove/, "removed"));
+      return say(`Took out ${list.map((k) => countLabel(k, found[k])).join(", ")}. Save the PDF to keep it this way.`, ...(found.covered ? [`(${plural(found.covered, "place")} where words were changed still ${found.covered === 1 ? "has" : "have"} the old words underneath: mark_for_black_out takes them out for good.)`] : []));
     },
   },
   {

@@ -210,8 +210,15 @@ describe("reading and changing a PDF", () => {
     expect(await bad(s, "number_pages", { ranges: [{ from_page: 1, numbers: "x" }] })).toMatch(/numbers/);
     expect(await ok(s, "number_pages", { take_off: true })).toMatch(/^Took off the page numbering/);
     expect(await ok(s, "number_pages", { take_off: true })).toMatch(/already numbered/);
+    // Hidden information.
+    expect(await ok(s, "remove_hidden_info")).toMatch(/^What this PDF carries besides its pages:\n- details: \d+ details\n- notes: none/);
     expect(await ok(s, "pdf_details", { title: "Report", keywords: "a, b" })).toBe("Changed the title, keywords.");
     expect(await ok(s, "pdf_details")).toMatch(/^Title: Report\nAuthor: \(none\)\nSubject: \(none\)\nKeywords: a, b/);
+    expect(await ok(s, "remove_hidden_info")).toMatch(/- details: \d+ details/);
+    expect(await bad(s, "remove_hidden_info", { remove: ["secrets"] })).toMatch(/remove/);
+    expect(await ok(s, "remove_hidden_info", { remove: ["details"] })).toMatch(/^Took out \d+ details\. Save the PDF/);
+    expect(await ok(s, "pdf_details")).toMatch(/^Title: \(none\)/);
+    expect(await ok(s, "remove_hidden_info", { remove: ["details"] })).toBe("None of that is in this PDF, so nothing was changed.");
     expect(await ok(s, "add_picture", { page: 1, picture: "logo.png", x: 400, y: 50 })).toBe("Added logo.png to page 1: 72 × 72 points, its top-left corner 400 points from the left and 50 from the top.");
     expect(await ok(s, "add_shape", { page: 1, shape: "highlight", x1: 100, y1: 690, x2: 220, y2: 704 })).toBe("Added a highlight to page 1.");
     expect(await ok(s, "add_shape", { page: 1, shape: "arrow", x1: 300, y1: 300, x2: 200, y2: 200, colour: "blue", thickness: 3 })).toBe("Added an arrow to page 1.");

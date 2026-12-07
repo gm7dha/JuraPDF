@@ -1769,6 +1769,21 @@ await step("PDF details: change the title, which is saved in the PDF", async () 
   expect(title === "Smoke test title", `pdf.js reads the new title: ${title}`);
 });
 
+await step("remove hidden information: the PDF's details taken out, then put back with Undo", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await (await toolButton("Remove hidden information")).click();
+  const dialog = page.getByRole("dialog", { name: "Remove hidden information" });
+  const details = dialog.getByRole("checkbox", { name: /Details/ });
+  await details.waitFor();
+  expect(await details.isChecked(), "the details ticked, as there are some");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, steps, { timeout: 15_000 });
+  const title = await page.evaluate(async () => (await window.jurapdfStore.getState().pdf.doc.getMetadata()).info.Title);
+  expect(!title, `the title taken out: ${title}`);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("reading: pages side by side, full screen, and dark pages at night", async () => {
   await page.evaluate(() => {
     const s = window.jurapdfStore.getState();

@@ -196,5 +196,10 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   in place (`replaceInText`). One version: `changeItems` then `addItems`. Search leaves out bits under JuraPDF's covers
   (`hiddenBits`, read via `keptKnown`, or `keptIn` in the background and then looked through again, so the first search
   stays quick). Claude's replace_words shares `planReplace`/`changedWords` (black on white: Node can't read colours).
+- **v0.45 (done)** — **remove hidden information**: `src/model/sanitize.ts` (kinds, labels), `src/pdf/sanitize.ts`
+  (`hiddenIn` counts details/Info + XMP, notes = annotations other than links/form boxes/popups, attached files incl.
+  FileAttachment notes, form answers via `answerIn`, scripts (Names/JavaScript, JS OpenAction, every AA, JS link actions),
+  bookmarks, and covered words; `removeHidden` takes the chosen kinds out and always `dropUnused`). `SanitizeDialog.tsx`
+  (More list, dialog "sanitize"). Claude's remove_hidden_info.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.
