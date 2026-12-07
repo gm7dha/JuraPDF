@@ -10,7 +10,10 @@
 import { foldQuery, findOnPage, pageWords, stepHit, type SearchHit, type SearchState } from "../model/search";
 import { useStore } from "../model/store";
 import type { TextBit } from "../model/textOut";
-import { pageTextBits, type PDFDocumentProxy } from "../pdf/pdfjs";
+import { pageBitDetails, pageTextBits, type PDFDocumentProxy } from "../pdf/pdfjs";
+import { keptIn, keptKnown } from "../pdf/items";
+import type { Kept } from "../model/additions";
+import { hiddenBits } from "../model/replace";
 import { readWordsInPictures } from "./ocrActions";
 
 /** Each version's pages' words, as read. */
@@ -22,10 +25,45 @@ function bitsFor(doc: PDFDocumentProxy, page: number): Promise<TextBit[]> {
   let bits = pages.get(page);
   if (!bits) {
     // A page whose words can't be read counts as having none (it still shows).
-    bits = pageTextBits(doc, page).catch(() => []);
+    bits = readBits(doc, page).catch(() => []);
     pages.set(page, bits);
   }
   return bits;
+}
+
+/**
+ * A page's words to look through. Words JuraPDF covered over when they were
+ * changed or replaced are still in the page underneath, out of sight: they're
+ * left out, so only the words that show are found.
+ */
+async function readBits(doc: PDFDocumentProxy, page: number): Promise<TextBit[]> {
+  const kept = keptSoon(doc);
+  const covers = (kept?.[page] ?? []).flatMap((k) => (k.item.kind === "words" && k.item.cover ? [k.item.cover] : []));
+  if (!covers.length) return pageTextBits(doc, page);
+  const details = await pageBitDetails(doc, page);
+  const hidden = hiddenBits(details, covers);
+  return details.map((d, i) => ({ str: hidden[i] ? "" : d.str, hasEOL: d.hasEOL }));
+}
+
+/**
+ * JuraPDF's additions in this version, if already read (usually: they're noted
+ * after every change). If not, they're read in the background (so the first
+ * search isn't held up), and if any cover old words the search is run again.
+ */
+const askedFor = new WeakSet<PDFDocumentProxy>();
+function keptSoon(doc: PDFDocumentProxy): Kept[][] | null {
+  const pdf = useStore.getState().pdf;
+  if (!pdf || pdf.doc !== doc) return null;
+  const known = keptKnown(pdf.bytes);
+  if (known || askedFor.has(doc)) return known;
+  askedFor.add(doc);
+  void keptIn(pdf.bytes).then((all) => {
+    if (!all.some((onPage) => onPage.some((k) => k.item.kind === "words" && k.item.cover))) return;
+    if (useStore.getState().pdf?.doc !== doc) return;
+    bitsCache.delete(doc);
+    if (useStore.getState().search) void lookThrough("stay");
+  });
+  return null;
 }
 
 /** Folded words per page bits, for each way of matching. */
@@ -47,17 +85,30 @@ const blank = (query = "", matchCase = false): SearchState => ({ query, matchCas
 let runs = 0;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
-/** Open the search bar (or, if it's open, just put the typing spot in it). */
-export function openSearch(): void {
+/** Open the search bar (or, if it's open, just put the typing spot in it); `replace` opens its Replace row too. */
+export function openSearch(replace = false): void {
   const s = useStore.getState();
   if (!s.pdf) return;
   if (!s.search) s.setSearch(blank());
+  if (replace) showReplace(true);
   // After the bar is on the page.
   requestAnimationFrame(() => {
     const box = document.querySelector<HTMLInputElement>(".search-bar input");
     box?.focus();
     box?.select();
   });
+}
+
+/** Show or hide the Replace row. */
+export function showReplace(on: boolean): void {
+  const s = useStore.getState().search;
+  if (!s) return;
+  if (on !== (typeof s.replace === "string")) update({ replace: on ? "" : null });
+}
+
+/** Typed in the Replace row. */
+export function setReplacement(replace: string): void {
+  update({ replace });
 }
 
 export function closeSearch(): void {
@@ -110,7 +161,7 @@ export async function lookThrough(how: "jump" | "stay"): Promise<void> {
   const total = pdf.sizes.length;
   const fromPage = Math.min(total - 1, how === "stay" && search.current >= 0 ? (search.hits[search.current]?.page ?? st.currentPage) : st.currentPage);
   if (!folded) {
-    useStore.getState().setSearch({ ...blank(search.query, search.matchCase), total, read: total, run });
+    useStore.getState().setSearch({ ...blank(search.query, search.matchCase), replace: search.replace, total, read: total, run });
     return;
   }
   // Places on the pages before the one being read, and from it on.

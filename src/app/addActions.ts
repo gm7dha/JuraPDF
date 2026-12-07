@@ -4,7 +4,6 @@
  */
 import {
   additionLabel,
-  baselineOf,
   changeLabel,
   DEFAULT_INK,
   DEFAULT_WORDS,
@@ -16,6 +15,7 @@ import {
   type AddItem,
   type Kept,
   type Rect,
+  type WordsItem,
   type ShapeItem,
   keepOnPage,
   SHAPE_NAMES,
@@ -36,15 +36,15 @@ import {
   type ShapeKind,
 } from "../model/additions";
 import type { ChosenPicture } from "../model/additions";
-import { fontLabel } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import { useStore } from "../model/store";
 import { fitInBox } from "../model/signature";
-import { nearestFont, type FontChoice } from "../model/watermark";
+import type { FontChoice } from "../model/watermark";
 import { AddProblem, addItems, addShapes, changeItem, pictureType } from "../pdf/additions";
 import { keptIn, keptKnown } from "../pdf/items";
 import { changePicture, picturesOn } from "../pdf/pictures";
-import { pageTextBoxes, screenFontFor, wordRuns } from "../pdf/pdfjs";
+import { pageTextBoxes, screenFontFor, wordRuns, type WordRun } from "../pdf/pdfjs";
+import { changedWords } from "../model/replace";
 import { onRun, quarterTurned } from "../model/redact";
 import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
@@ -554,25 +554,7 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
   const run = lineAt(await wordRuns(pdf.doc, page), x, y);
   if (useStore.getState().placing?.kind !== "change") return;
   if (run) {
-    const family = run.family === "serif" ? "serif" : run.family === "monospace" ? "mono" : "sans";
-    const font = nearestFont(family, !!run.font?.bold, !!run.font?.italic);
-    const size = Math.round(run.size * 100) / 100;
-    const pad = Math.max(1, size * 0.08);
-    const cover = { x: run.x - pad, y: run.y - pad, width: run.width + pad * 2, height: run.height + pad * 2 };
-    const { ink, paper } = coloursIn(page, { x: run.x, y: run.y, width: run.width, height: run.height });
-    s.setDraft({
-      kind: "words",
-      page,
-      x: run.x,
-      y: run.baseline - baselineOf(font) * size,
-      text: run.text,
-      font,
-      size,
-      colour: ink,
-      cover,
-      coverColour: paper,
-      own: run.font ? { base: run.font.base, label: fontLabel(run.font.base), screen: run.font.screen } : undefined,
-    });
+    s.setDraft(wordsChangeFor(run, page, run.text));
     draftPast = [];
     s.setPlacing(null);
     dropHint();
@@ -597,6 +579,17 @@ async function pickToChange(page: number, x: number, y: number): Promise<void> {
   dropHint();
 }
 
+/**
+ * Words already on a page, changed to `text`: covered over in the colour
+ * behind them and written again where they were, in the PDF's own font where
+ * it has the letters (else the nearest built-in one) and their own colour.
+ * `canvas` is the page drawn (the one on show if left out), to read colours from.
+ */
+export function wordsChangeFor(run: WordRun, page: number, text: string, canvas?: HTMLCanvasElement | null): WordsItem {
+  const { ink, paper } = coloursIn(page, { x: run.x, y: run.y, width: run.width, height: run.height }, canvas);
+  return changedWords(run, page, text, ink, paper);
+}
+
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
 /**
@@ -604,9 +597,9 @@ const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.r
  * (the commonest colour in their box) and their ink (the colours furthest
  * from the paper).
  */
-function coloursIn(page: number, box: Rect): { ink: string; paper: string } {
+function coloursIn(page: number, box: Rect, drawn?: HTMLCanvasElement | null): { ink: string; paper: string } {
   const plain = { ink: "#000000", paper: "#ffffff" };
-  const canvas = canvasOf(page);
+  const canvas = drawn ?? canvasOf(page);
   const size = useStore.getState().pdf?.sizes[page];
   const ctx = canvas?.getContext("2d");
   if (!canvas || !size || !ctx) return plain;

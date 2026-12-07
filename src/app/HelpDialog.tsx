@@ -45,6 +45,11 @@ export function HelpDialog() {
         that are scans or photos have no words to find until you use <strong>Read words in pictures</strong>; the search bar offers to do that for you.
       </p>
       <p>
+        <strong>Replace</strong> (the pencil in the search bar, or Ctrl+H): type the new words, then <strong>Replace</strong> (or Enter) changes the place being
+        shown and goes on to the next, and <strong>Replace all</strong> changes every place at once. The old words are covered over in the colour behind them and
+        the new ones written in the same font, size and colour where the PDF has the letters. Leave the box empty to take the words out. Undo puts them back.
+      </p>
+      <p>
         <strong>Read aloud</strong> (the speaker button): your computer's voice reads from the page you're on, turning the pages as it goes. The bar that shows has Pause, Speed and Stop.
       </p>
       <p>

@@ -205,7 +205,8 @@
   layer has one span per bit in the same order (`spans()` from `drawTextLayer`), so `SearchHits` colours them in from
   Range rects, kept as shares of the page so they follow the zoom. `lookThrough` reads pages from the one being read on, then
   from the start, 24 at a time, keeping each version's words (WeakMap by pdf.js document); it runs again by itself whenever
-  `pdf.doc` changes. `showHit` scrolls to a hit already drawn, or else goes to its page and sets `scrollTo` for SearchHits.
+  `pdf.doc` changes. Words under JuraPDF's covers (changed words) are left out (`readBits`, `hiddenBits`). v0.44 Replace row
+  (`replace` in SearchState, Ctrl+H): `replaceFound` in `replaceActions.ts` (`pageBitDetails` in pdfjs.ts, `wordsChangeFor` in addActions.ts; pure `bitDetailsFrom`, `planReplace`, `changedWords` in src/model/replace.ts, shared with Claude's replace_words via `bitDetails` in src/mcp/reading.ts, which loads fonts with getOperatorList so their names are known). `showHit` scrolls to a hit already drawn, or else goes to its page and sets `scrollTo` for SearchHits.
 - JuraPDF for Claude (`src/mcp/`, `src/live/`, `claude-extension/manifest.json`): JuraDAW's extension and live link
   (which are JuraCAD's) with the names changed, so a fix in one belongs in the others. Ports **47655–47664** (JuraCAD
   47615–47624, JuraDAW 47635–47644), path `/jurapdf-live`, sub-protocol `jurapdf-live.1`, `JURAPDF_LIVE_DEV=1` lets in
@@ -213,7 +214,7 @@
   (`name` on hello/doc/change); `MAX_MESSAGE_BYTES` 150 MB. The session holds a `PdfDoc` {name, bytes}, Claude's own
   undo list and a `label` per change ("turned page 2") that becomes the tab's undo step ("Claude: turned page 2",
   `describeChange`). `tools.ts`: format_guide, live_status, describe_pdf, read_words, list_pdfs, open_pdf, new_pdf,
-  save_pdf, number_pages, add_watermark, add_words, add_picture, add_shape, add_form_box, change_form_boxes (JuraPDF's own boxes, by name; one box can also move/size/rename), read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, attached_files, attach_file, mark_for_black_out, undo —
+  save_pdf, number_pages, replace_words, add_watermark, add_words, add_picture, add_shape, add_form_box, change_form_boxes (JuraPDF's own boxes, by name; one box can also move/size/rename), read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, attached_files, attach_file, mark_for_black_out, undo —
   page numbers from 1 (`pagesOf`), changes through `src/pdf/pages.ts` and `watermark.ts`. `reading.ts` reads words with
   pdf.js's legacy build in Node (the worker imported into the bundle as `globalThis.pdfjsWorker`). `quietStdout.ts` is
   imported first by server.ts so nothing pdf.js prints reaches stdout. In the app: `LiveButton` in the TopBar (with a

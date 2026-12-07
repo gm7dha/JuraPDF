@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.44 — Find and replace
+- The search bar can now replace words: click the pencil beside it (or press Ctrl+H), type the new words, and click
+  **Replace** (or press Enter) for the place shown, or **Replace all** for every place at once (one Undo puts them all back).
+- The new words go where the old ones were, in the PDF's own font, size and colour where it has the letters (like
+  changing words with the pencil). Leave the box empty to take the words out.
+- Words you've changed or replaced are no longer found by the search: only the words you can see are.
+- JuraPDF for Claude can replace words too (replace_words): ask "replace W245354 with W245400 everywhere".
+
 ## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
 - New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the
   front pages, then 1, 2, 3 from where the real page 1 is, or A-1, A-2 for an appendix. Like Acrobat's page labels.

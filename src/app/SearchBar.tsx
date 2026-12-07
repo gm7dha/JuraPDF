@@ -7,7 +7,8 @@ import { noWordsNote, searchCount } from "../model/search";
 import { useStore } from "../model/store";
 import { Icons } from "./icons";
 import { markFound } from "./redactActions";
-import { closeSearch, readPagesWithoutWords, setMatchCase, setQuery, step } from "./searchActions";
+import { closeSearch, readPagesWithoutWords, setMatchCase, setQuery, setReplacement, showReplace, step } from "./searchActions";
+import { replaceFound } from "./replaceActions";
 
 export function SearchBar() {
   const search = useStore((s) => s.search);
@@ -17,6 +18,8 @@ export function SearchBar() {
   const done = search.read >= search.total;
   const note = search.query.trim() && done ? noWordsNote(search.noWords, search.total, search.hits.length > 0) : "";
   const none = !!search.query.trim() && done && !search.hits.length;
+  const replacing = typeof search.replace === "string";
+  const into = search.replace ?? "";
   return (
     <div className="search-bar" role="search" aria-label="Find words">
       <div className="search-row">
@@ -67,10 +70,47 @@ export function SearchBar() {
         >
           <Icons.BlackOut size={16} />
         </button>
+        <button
+          type="button"
+          className={`icon-button small${replacing ? " active" : ""}`}
+          onClick={() => showReplace(!replacing)}
+          aria-pressed={replacing}
+          aria-label="Replace"
+          title="Replace the words found with other words (Ctrl+H)"
+        >
+          <Icons.Pencil size={16} />
+        </button>
         <button type="button" className="icon-button small" onClick={() => closeSearch()} aria-label="Close the search" title="Close (Esc)">
           <Icons.Cross size={14} />
         </button>
       </div>
+      {replacing && (
+        <div className="search-row replace-row">
+          <span className="replace-arrow" aria-hidden="true">↳</span>
+          <input
+            value={into}
+            placeholder="Replace with (empty takes the words out)"
+            aria-label="Replace with"
+            spellCheck={false}
+            onChange={(e) => setReplacement(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void replaceFound("this", into);
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                closeSearch();
+              }
+            }}
+          />
+          <button type="button" className="text-button small" onClick={() => void replaceFound("this", into)} disabled={search.current < 0} title="Replace the place being shown, then go on to the next (Enter)">
+            Replace
+          </button>
+          <button type="button" className="text-button small" onClick={() => void replaceFound("all", into)} disabled={!search.hits.length || !done} title="Replace every place found, as one change (Undo puts them all back)">
+            Replace all
+          </button>
+        </div>
+      )}
       {note && (
         <div className="search-note">
           <span>{note}</span>
