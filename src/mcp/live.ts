@@ -10,7 +10,7 @@
  */
 import { base64ToBytes, bytesToBase64 } from "../model/base64";
 import { looksLikePdf } from "../model/pdfFile";
-import { isNewer, parseAppMessage, type AppMessage, type ExtensionMessage } from "../live/protocol";
+import { isNewer, parseAppMessage, type AppMessage, type ExtensionMessage, type LiveMark } from "../live/protocol";
 import type { LiveLink, LiveStatus, PdfDoc, Session } from "./session";
 import type { ToolResult } from "./toolKit";
 
@@ -65,6 +65,8 @@ export class LiveBridge implements LiveLink {
   private adopted: string | null = null;
   private nextId = 1;
   private pending = new Map<number, Pending>();
+  /** Marks sent to the tab, waiting for it to say they're on show. */
+  private markWaits = new Map<number, (r: { shown: number } | { problem: string }) => void>();
   private queue: Promise<unknown> = Promise.resolve();
   /** The port listened on, or why the link couldn't start. */
   port: number | null = null;
@@ -149,8 +151,20 @@ export class LiveBridge implements LiveLink {
         this.setDesign(doc, msg.version);
         return;
       }
+      case "marked": {
+        const w = this.markWaits.get(msg.id);
+        this.markWaits.delete(msg.id);
+        w?.({ shown: msg.shown });
+        return;
+      }
       case "applied":
       case "refused": {
+        const w = this.markWaits.get(msg.id);
+        if (w && msg.type === "refused") {
+          this.markWaits.delete(msg.id);
+          w({ problem: msg.reason === "changed" ? "The user changed the PDF in JuraPDF at that moment, so the marks weren't shown. Look again and try again." : `JuraPDF didn't show the marks: ${msg.message}` });
+          return;
+        }
         const p = this.pending.get(msg.id);
         if (!p) return;
         this.pending.delete(msg.id);
@@ -183,6 +197,8 @@ export class LiveBridge implements LiveLink {
     this.adopted = null;
     for (const p of this.pending.values()) p.resolve?.({ type: "disconnected" });
     this.pending.clear();
+    for (const w of this.markWaits.values()) w({ problem: "The JuraPDF tab disconnected before it showed the marks." });
+    this.markWaits.clear();
     this.log("Live link: JuraPDF disconnected.");
   }
 
@@ -205,6 +221,30 @@ export class LiveBridge implements LiveLink {
         ? `Live: not available — ${this.startProblem} The tools work on Claude's own copy of a PDF from the JuraPDF folder; save_pdf saves it there for the user to open in JuraPDF.`
         : `Live: not connected. The tools work on Claude's own copy of a PDF from the JuraPDF folder (open_pdf; save_pdf saves it back). To work live on the PDF the user has open in JuraPDF instead, ask them to open https://gm7dha.github.io/JuraPDF/ (Chrome, Edge, Firefox or Safari), open their PDF and click "Connect to Claude" in the top bar (the extension is ready ${where ?? "for it"}). If the user says JuraPDF already shows a green "Live with Claude" badge, this chat started after the tab connected: the tab links new chats by itself within a few seconds, so wait a moment and call live_status again; if it still isn't connected, ask them to click the badge, Disconnect, then Connect to Claude again. In Safari, Connect to Claude opens a small "JuraPDF ↔ Claude" window that must stay open (Safari may ask to allow the pop-up); if the user closed it, ask them to click Connect to Claude again. If live doesn't work for them, put the PDF in the JuraPDF folder and use open_pdf.`,
     };
+  }
+
+  /**
+   * Show places to black out in the user's tab, as marks for them to check and
+   * black out for good themselves. They're for the PDF version the session
+   * took, `doc` (the tab turns them away if it has changed since).
+   */
+  showMarks(doc: PdfDoc, marks: LiveMark[], message: string): Promise<{ shown: number } | { problem: string }> {
+    const conn = this.conn;
+    if (!conn || !this.ready) return Promise.resolve({ problem: "JuraPDF isn't connected live." });
+    if (doc !== this.doc) return Promise.resolve({ problem: "The user changed the PDF in JuraPDF while the marks were being found, so they weren't shown. Try again." });
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.markWaits.delete(id);
+        resolve({ problem: "The JuraPDF tab didn't answer in time. Ask the user whether the marks show; if not, they may need to reload JuraPDF to get its latest version." });
+      }, this.replyTimeout);
+      (timer as { unref?: () => void }).unref?.();
+      this.markWaits.set(id, (r) => {
+        clearTimeout(timer);
+        resolve(r);
+      });
+      this.send(conn, { type: "marks", id, base: this.version, marks, message });
+    });
   }
 
   /** Run one tool: on the open JuraPDF PDF when connected, one at a time, sending any change back. */

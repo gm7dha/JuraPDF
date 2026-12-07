@@ -8,7 +8,7 @@
  * React and the store (they come in through `LiveHost`), so it's tested in
  * Node against real extension links.
  */
-import { decideChange, LIVE_PATH, LIVE_PORTS, LIVE_SUBPROTOCOL, MAX_MESSAGE_BYTES, parseExtensionMessage, type AppMessage } from "./protocol";
+import { decideChange, LIVE_PATH, LIVE_PORTS, LIVE_SUBPROTOCOL, MAX_MESSAGE_BYTES, parseExtensionMessage, type AppMessage, type LiveMark } from "./protocol";
 
 export type BrowserKind = "chrome" | "edge" | "firefox" | "safari" | "other";
 export type PermissionState = "granted" | "denied" | "prompt" | "unknown";
@@ -23,6 +23,12 @@ export interface LiveHost {
   busy(): string | null;
   /** Apply Claude's change as one undo step. Returns (or resolves to) a problem in words, or null when done. */
   apply(name: string, file: string, label: string, replace: boolean): string | null | Promise<string | null>;
+  /**
+   * Show Claude's places to black out as marks for the user to check. Returns
+   * a problem in words, or null when they're on show. Optional (older hosts
+   * and tests): without it, marks are turned away kindly.
+   */
+  showMarks?(marks: LiveMark[], message: string): string | null;
   /** Call `listener` after every change in the app. Returns how to stop. */
   subscribe(listener: () => void): () => void;
   /** The browser's "apps on this device" (loopback) permission, if it can tell. */
@@ -399,6 +405,18 @@ export class LiveClient {
     }
     // Anything the user did just before this arrived goes first (and makes the change out of date).
     this.pushAll();
+    if (msg.type === "marks") {
+      if (msg.base !== link.version) {
+        this.sendTo(link.socket, { type: "refused", id: msg.id, version: link.version, reason: "changed", message: "The PDF changed in JuraPDF." });
+        return;
+      }
+      const problem = this.host.showMarks ? this.host.showMarks(msg.marks, msg.message) : "this JuraPDF can't show marks to black out";
+      this.sendTo(
+        link.socket,
+        problem ? { type: "refused", id: msg.id, version: link.version, reason: "busy", message: problem } : { type: "marked", id: msg.id, shown: msg.marks.length },
+      );
+      return;
+    }
     const decision = decideChange(link.version, msg.base, this.host.busy());
     if (!decision.apply) {
       this.sendTo(link.socket, { type: "refused", id: msg.id, version: link.version, reason: decision.reason, message: decision.message });

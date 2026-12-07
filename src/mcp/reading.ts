@@ -4,10 +4,11 @@
  * engines the app uses, so Claude sees what the user sees.
  */
 import { PDFDocument } from "pdf-lib";
-import { getDocument, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, Util, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 // pdf.js runs its "worker" in this same process when it finds it here (no separate file to load once bundled).
 import * as pdfjsWorker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
 
+import { textBoxFrom, type TextBox } from "../model/redact";
 import { normalRotation } from "../model/watermark";
 import { LockedPdf } from "../pdf/watermark";
 
@@ -101,6 +102,34 @@ export async function pageWords(bytes: Uint8Array, pages: number[]): Promise<str
           .filter(Boolean)
           .join("\n"),
       );
+      page.cleanup();
+    }
+    return out;
+  } catch (e) {
+    if (e instanceof Error && /password/i.test(e.name + e.message)) throw new LockedPdf();
+    throw e;
+  } finally {
+    void doc?.destroy();
+  }
+}
+
+/** The chosen pages' bits of words with their boxes as shown, in points from the top-left (as the app's pageTextBoxes). */
+export async function pageBoxes(bytes: Uint8Array, pages: number[]): Promise<(TextBox & { hasEOL: boolean })[][]> {
+  let doc: PDFDocumentProxy | null = null;
+  try {
+    doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise;
+    const out: (TextBox & { hasEOL: boolean })[][] = [];
+    for (const i of pages) {
+      const page = await doc.getPage(i + 1);
+      const unit = page.getViewport({ scale: 1 });
+      const bits: (TextBox & { hasEOL: boolean })[] = [];
+      for (const item of (await page.getTextContent()).items) {
+        if (!("str" in item)) continue;
+        const box = textBoxFrom(item.str, Util.transform(unit.transform, item.transform), item.width, item.height);
+        // A bit with no box keeps its place (hits count bits in order), as an empty one.
+        bits.push(box ? { ...box, hasEOL: item.hasEOL } : { str: item.str, x: 0, y: 0, width: 0, height: 0, hasEOL: item.hasEOL });
+      }
+      out.push(bits);
       page.cleanup();
     }
     return out;

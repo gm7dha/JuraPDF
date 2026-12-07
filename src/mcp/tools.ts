@@ -32,7 +32,10 @@ import { squeeze } from "../pdf/compress";
 import { AddProblem, addItems, addPicture, addShape, addWords, pictureType } from "../pdf/additions";
 import { moveTo, sameOrder } from "../model/pages";
 import { InputError, bool, noExtras, num, object, oneOf, text } from "./args";
-import { isLocked, pageBits, pageFacts, pageWords } from "./reading";
+import { isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
+import { lettersBox, markFrom, marksLabel, type Mark } from "../model/redact";
+import { findOnPage, foldQuery, pageWords as searchWords } from "../model/search";
+import { MOST_MARKS } from "../live/protocol";
 import { changesBetween, changesText, wordsIn, type WordAt } from "../model/compare";
 import { Cancelled, type PdfDoc, type Session } from "./session";
 import { checkFree, fileNameFor, needFolder, say, writeOut, type ToolDef, type ToolResult } from "./toolKit";
@@ -45,7 +48,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages. undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -797,6 +800,87 @@ export const TOOLS: ToolDef[] = [
       if ("problem" in target) throw new InputError(target.problem);
       await change(s, (bytes) => addLink(bytes, place, target), `added a link on page ${page + 1} to ${targetLabel(target)}`);
       return say(`Added a link on page ${page + 1} that goes to ${targetLabel(target)}.`);
+    },
+  },
+  {
+    name: "mark_for_black_out",
+    title: "Mark words to black out",
+    description:
+      "Mark words (every place they're found, e.g. a name, an account number or an email address) or boxes on pages to black out for good (redaction: what's under them is gone from the PDF, not just covered). Live only: the marks show in the user's open JuraPDF tab for them to check, and nothing is blacked out until they click \"Black out for good\" there. Give words and/or boxes (points from the page's top-left as it shows; read_words gives the words).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        words: {
+          anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+          description: "Words to find and mark everywhere they're found: some text, or a list of them.",
+        },
+        match_capitals: { type: "boolean", description: "Only find words with the same capitals (off if left out)." },
+        pages: { ...PAGES, description: `Where to look for the words (all pages if left out). ${PAGES.description}` },
+        boxes: {
+          type: "array",
+          description: "Boxes to mark as well: each {page (from 1), x, y, width, height} in points from the page's top-left as it shows.",
+          items: { type: "object", properties: { page: { type: "number" }, x: { type: "number" }, y: { type: "number" }, width: { type: "number" }, height: { type: "number" } }, required: ["page", "x", "y", "width", "height"] },
+        },
+        message: { type: "string", description: "A short note shown to the user with the marks, e.g. why they're marked." },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["words", "match_capitals", "pages", "boxes", "message"], "mark_for_black_out");
+      const doc = needDoc(s);
+      if (!s.live?.connected || !s.live.showMarks) {
+        throw new InputError(
+          "Blacking out can't be taken back once the PDF is saved, so it's done by the user in JuraPDF, where they check the marks first. Ask them to open this PDF in JuraPDF (https://gm7dha.github.io/JuraPDF/) and click \"Connect to Claude\" (live_status says how), then mark again: the marks will show there for them to black out.",
+        );
+      }
+      const facts = await pageFacts(doc.bytes);
+      const matchCase = bool(a.match_capitals, "match_capitals");
+      const marks: Mark[] = [];
+      const found: string[] = [];
+      if (a.words !== undefined && a.words !== null && a.words !== "") {
+        const list = Array.isArray(a.words) ? a.words.map((w, i) => text(w, `words[${i}]`)) : [text(a.words, "words")];
+        const pages = a.pages === undefined ? facts.map((_, i) => i) : pagesOf(a.pages, facts.length, "pages");
+        const boxes = await pageBoxes(doc.bytes, pages);
+        for (const w of list) {
+          const folded = foldQuery(w, matchCase);
+          if (!folded) continue;
+          let count = 0;
+          pages.forEach((page, k) => {
+            const bits = boxes[k];
+            for (const hit of findOnPage(searchWords(bits, matchCase), folded, page)) {
+              count++;
+              for (const piece of hit.pieces) {
+                const bit = bits[piece.bit];
+                if (bit && bit.width > 0) marks.push(lettersBox(bit, piece.from, piece.to, page));
+              }
+            }
+          });
+          found.push(`${JSON.stringify(w)}: ${count ? `found ${plural(count, "time")}` : "not found"}`);
+        }
+      }
+      if (a.boxes !== undefined) {
+        if (!Array.isArray(a.boxes)) throw new InputError("boxes should be a list of {page, x, y, width, height}.");
+        a.boxes.forEach((b, i) => {
+          const o = object(b, `boxes[${i}]`);
+          const page = num(o.page, `boxes[${i}].page`, { min: 1, max: facts.length, integer: true }) - 1;
+          const { width, height } = facts[page];
+          const x = num(o.x, `boxes[${i}].x`, { min: 0, max: width });
+          const y = num(o.y, `boxes[${i}].y`, { min: 0, max: height });
+          const m = markFrom(page, x, y, x + num(o.width, `boxes[${i}].width`, { min: 0 }), y + num(o.height, `boxes[${i}].height`, { min: 0 }), width, height);
+          if (!m) throw new InputError(`boxes[${i}] is too small to mark (at least 2 points each way).`);
+          marks.push(m);
+        });
+      }
+      if (!marks.length) {
+        if (found.length) throw new InputError(`Nothing to mark: ${found.join("; ")}. Scanned pages have no words until they're read (the user can use "Read words in pictures" in JuraPDF).`);
+        throw new InputError("Give words to find, or boxes to mark.");
+      }
+      if (marks.length > MOST_MARKS) throw new InputError(`That's ${marks.length} places, more than ${MOST_MARKS} at once: mark fewer pages at a time.`);
+      const shown = await s.live.showMarks(doc, marks, typeof a.message === "string" ? a.message.trim().slice(0, 300) : "");
+      if ("problem" in shown) throw new InputError(shown.problem);
+      return say(
+        `Marked ${marksLabel(marks)} to black out in the user's JuraPDF tab.${found.length ? ` (${found.join("; ")}.)` : ""}`,
+        "Nothing is blacked out yet: the user checks the marks there (dropping or adding any) and clicks \"Black out for good\". Once they do, the change comes back to you like any other. Tell them that's what's next.",
+      );
     },
   },
   {

@@ -53,6 +53,8 @@ class FakeApp implements LiveHost {
   bytes: Uint8Array<ArrayBuffer>;
   inTheWay: string | null = null;
   applied: { label: string; replace: boolean }[] = [];
+  marks: { page: number; x: number; y: number; width: number; height: number }[] = [];
+  markNote = "";
   private listeners = new Set<() => void>();
   constructor(name: string, bytes: Uint8Array<ArrayBuffer>) {
     this.name = name;
@@ -76,6 +78,12 @@ class FakeApp implements LiveHost {
     this.applied.push({ label, replace });
     // Like the real store, which tells its listeners (the live link among them) straight away.
     this.listeners.forEach((f) => f());
+    return null;
+  }
+  showMarks(marks: FakeApp["marks"], message: string) {
+    if (this.inTheWay) return this.inTheWay;
+    this.marks.push(...marks);
+    this.markNote = message;
     return null;
   }
   subscribe(fn: () => void) {
@@ -193,6 +201,33 @@ describe("Live with Claude", () => {
     expect(app.name).toBe("From Claude.pdf");
     expect(await pagesIn(app.bytes)).toBe(4);
     expect(app.applied[app.applied.length - 1]).toEqual({ label: "Claude: started a new PDF, From Claude.pdf", replace: true });
+  });
+
+  it("shows Claude's black-out marks in the tab for the user to check, changing nothing", async () => {
+    const { app, client, bridge, session } = await setup("Secret.pdf", 3);
+    const bad = async (args: unknown) => textOf(await callTool(session, "mark_for_black_out", args));
+    // Not connected: the user must check marks in JuraPDF, so nothing is done here.
+    await ok(session, "new_pdf", { name: "Own", pages: 1 });
+    expect(await bad({ words: "page" })).toMatch(/Connect to Claude/);
+    await client.connect();
+    await until(() => bridge.connected, "the tab");
+    const said = await ok(session, "mark_for_black_out", { words: ["secret page 2", "nowhere"], boxes: [{ page: 3, x: 10, y: 10, width: 50, height: 20 }], message: "the name" });
+    expect(said).toMatch(/Marked 2 places on 2 pages/);
+    expect(said).toMatch(/"nowhere": not found/);
+    expect(app.marks.map((m) => m.page)).toEqual([1, 2]);
+    // The words sit 60 points in from the left, 82 down from the top (842 − 760), 24-point letters.
+    const [m] = app.marks;
+    expect(m.x).toBeCloseTo(59, 0);
+    expect(m.y).toBeGreaterThan(55);
+    expect(m.y + m.height).toBeGreaterThan(82);
+    expect(m.y).toBeLessThan(82);
+    expect(app.markNote).toBe("the name");
+    expect(app.applied).toHaveLength(0);
+    expect(app.past).toHaveLength(0);
+    // Busy in the app: turned away kindly.
+    app.inTheWay = "The user has the Print window open in JuraPDF.";
+    expect(await bad({ words: "Secret" })).toMatch(/Print window/);
+    expect(await bad({})).toMatch(/Give words/);
   });
 
   it("refuses a change made from an older PDF or while the user is busy, and loses nothing", async () => {

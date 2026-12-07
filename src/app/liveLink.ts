@@ -8,6 +8,8 @@ import { useStore } from "../model/store";
 import { base64ToBytes, bytesToBase64 } from "../model/base64";
 import { looksLikePdf } from "../model/pdfFile";
 import { applyClaudeChange } from "./editing";
+import { marksLabel } from "../model/redact";
+import { startMarking } from "./redactActions";
 import { LiveClient, type LiveHost, type LiveState, type PermissionState, type SocketFactory, type SocketLike } from "../live/client";
 import { RelayTransport, type RelayEnv, type RelayWindow } from "../live/relayTransport";
 import { RELAY_WINDOW } from "../live/protocol";
@@ -55,6 +57,27 @@ const host: LiveHost = {
     const bytes = base64ToBytes(file);
     if (!bytes || !looksLikePdf(bytes)) return "what arrived wasn't a PDF";
     return applyClaudeChange(name, bytes, label, replace);
+  },
+  showMarks(marks, message) {
+    const s = useStore.getState();
+    if (!s.pdf) return "The user has no PDF open in JuraPDF.";
+    // Already marking to black out is fine: Claude's marks join the user's.
+    if (s.placing?.kind !== "redact") {
+      const busy = host.busy();
+      if (busy) return busy;
+    }
+    const sizes = s.pdf.sizes;
+    const kept = marks.filter((m) => m.page < sizes.length && m.width > 0 && m.height > 0);
+    if (!kept.length) return "none of the marks were on the PDF's pages";
+    startMarking();
+    const now = useStore.getState();
+    now.setMarks([...now.marks, ...kept]);
+    now.showToast(
+      `${message ? `Claude: ${message} ` : ""}Claude marked ${marksLabel(kept)} to black out. Check them (click a mark's × to drop it, or drag to add more), then click “Black out for good”. Nothing is blacked out until you do.`,
+      "info",
+    );
+    now.goToPage(kept[0].page);
+    return null;
   },
   subscribe: (listener) => useStore.subscribe(listener),
   permission: loopbackPermission,
