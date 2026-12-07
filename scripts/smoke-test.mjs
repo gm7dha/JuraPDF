@@ -1694,8 +1694,10 @@ await step("tools without room on a narrow bar are in its Add list", async () =>
   await page.locator(".tool-menu-button", { hasText: "Add" }).click();
   await page.locator('.tool-menu[aria-label="Add"]').getByRole("button", { name: "Stamp" }).waitFor();
   await page.keyboard.press("Escape");
-  await page.setViewportSize({ width: 1280, height: 860 });
+  // A wide window has room for them all.
+  await page.setViewportSize({ width: 1700, height: 860 });
   await page.locator(".tool-menu-button", { hasText: "Add" }).waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1280, height: 860 });
 });
 
 await step("page numbering: i for the first page, then 1, 2, in the page box and page list", async () => {
