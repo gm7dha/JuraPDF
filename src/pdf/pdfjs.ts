@@ -322,3 +322,48 @@ export async function pageLabelsOf(doc: PDFDocumentProxy): Promise<string[] | nu
     return null;
   }
 }
+
+/** One bit of a page's words (as `pageTextBits` gives them, in the same order), with what replacing it needs. */
+export interface BitDetails {
+  str: string;
+  hasEOL: boolean;
+  /** Inside one of JuraPDF's own additions: its id on the page (from its /JuraPDF<id> mark), else null. */
+  mark: number | null;
+  /** Its box as shown (points from the top-left), or null if it can't be told. */
+  box: TextBox | null;
+  /** The words as a run to change, or null when they don't run straight across (turned or mirrored). */
+  run: WordRun | null;
+}
+
+/** Every bit of a page's words with its box, its run, and whether JuraPDF wrote it. */
+export async function pageBitDetails(doc: PDFDocumentProxy, index: number): Promise<BitDetails[]> {
+  const page = await doc.getPage(index + 1);
+  const unit = page.getViewport({ scale: 1 });
+  const content = await page.getTextContent({ includeMarkedContent: true });
+  const out: BitDetails[] = [];
+  const marks: (number | null)[] = [];
+  for (const item of content.items) {
+    if (!("str" in item)) {
+      const m = item as { type: string; tag?: string };
+      if (m.type === "beginMarkedContent" || m.type === "beginMarkedContentProps") {
+        const id = /^JuraPDF(\d+)$/.exec(m.tag ?? "");
+        marks.push(id ? Number(id[1]) : null);
+      } else if (m.type === "endMarkedContent") marks.pop();
+      continue;
+    }
+    const mark = [...marks].reverse().find((v) => v !== null) ?? null;
+    const t = pdfjs.Util.transform(unit.transform, item.transform);
+    const box = textBoxFrom(item.str, t, item.width, item.height);
+    const [a, b, c, d, e, f] = t;
+    let run: WordRun | null = null;
+    if (item.str.trim() && Math.abs(b) <= Math.abs(a) * 0.05 && a > 0) {
+      const size = Math.hypot(c, d) || Math.hypot(a, b);
+      const style = content.styles[item.fontName];
+      const ascent = style?.ascent && style.ascent > 0.5 ? style.ascent : 0.8;
+      const descent = style?.descent && style.descent < 0 ? -style.descent : 0.2;
+      run = { text: item.str, x: e, y: f - ascent * size, width: item.width, height: (ascent + descent) * size, baseline: f, size, family: style?.fontFamily ?? "sans-serif", font: fontFacts(page, item.fontName) };
+    }
+    out.push({ str: item.str, hasEOL: !!item.hasEOL, mark, box: box ? { ...box } : null, run });
+  }
+  return out;
+}

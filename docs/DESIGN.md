@@ -189,5 +189,12 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   catalog's /PageLabels number tree (Kids followed). The app shows pdf.js's `getPageLabels()` (`usePageLabels` in
   `labelActions.ts`, per version) in the ViewBar page box and the page list; `PageLabelsDialog.tsx` (Pages list) changes
   them. Claude's number_pages; describe_pdf mentions them. Ranges stay by page position when pages move.
+- **v0.44 (done)** — **find and replace**: the search bar's Replace row (`replace` in `SearchState`, Ctrl+H).
+  `replaceFound` (src/app/replaceActions.ts) turns hits into per-bit edits (`editsFor`/`applyEdits`, src/model/replace.ts);
+  `pageBitDetails` (pdfjs.ts) gives each bit its run, box and JuraPDF mark (marked content). Page words: each changed run
+  becomes a covered words item (`wordsChangeFor` in addActions.ts, shared with the pencil); JuraPDF's own words are changed
+  in place (`replaceInText`). One version: `changeItems` then `addItems`. Search leaves out bits under JuraPDF's covers
+  (`hiddenBits`, read via `keptKnown`, or `keptIn` in the background and then looked through again, so the first search
+  stays quick).
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

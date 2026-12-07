@@ -205,7 +205,8 @@
   layer has one span per bit in the same order (`spans()` from `drawTextLayer`), so `SearchHits` colours them in from
   Range rects, kept as shares of the page so they follow the zoom. `lookThrough` reads pages from the one being read on, then
   from the start, 24 at a time, keeping each version's words (WeakMap by pdf.js document); it runs again by itself whenever
-  `pdf.doc` changes. `showHit` scrolls to a hit already drawn, or else goes to its page and sets `scrollTo` for SearchHits.
+  `pdf.doc` changes. Words under JuraPDF's covers (changed words) are left out (`readBits`, `hiddenBits`). v0.44 Replace row
+  (`replace` in SearchState, Ctrl+H): `replaceFound` in `replaceActions.ts` (`pageBitDetails` in pdfjs.ts, `wordsChangeFor` in addActions.ts, src/model/replace.ts). `showHit` scrolls to a hit already drawn, or else goes to its page and sets `scrollTo` for SearchHits.
 - JuraPDF for Claude (`src/mcp/`, `src/live/`, `claude-extension/manifest.json`): JuraDAW's extension and live link
   (which are JuraCAD's) with the names changed, so a fix in one belongs in the others. Ports **47655–47664** (JuraCAD
   47615–47624, JuraDAW 47635–47644), path `/jurapdf-live`, sub-protocol `jurapdf-live.1`, `JURAPDF_LIVE_DEV=1` lets in

@@ -3704,3 +3704,20 @@ textarea.form-box {
 .dialog-hint.error-text {
   color: var(--danger, #c62828);
 }
+
+/* The search bar's Replace row (v0.44). */
+.replace-row {
+  margin-top: 2px;
+}
+
+.replace-arrow {
+  width: 16px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.replace-row .text-button.small {
+  padding: 3px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
