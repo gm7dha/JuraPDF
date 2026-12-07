@@ -154,5 +154,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.34 (done)** — **PDF details**: `DetailsDialog.tsx` (More list); `readDetails`/`writeDetails` (src/pdf/details.ts: the
   Info dictionary, empty ones deleted, ModDate set, the catalog's XMP /Metadata taken out so Acrobat doesn't show the old
   title); `src/model/details.ts` pure. Claude's pdf_details.
+- **v0.35 (done)** — **copy pages and split**: `duplicatePages` / `splitPdf` (src/pdf/pages.ts), `splitEvery` / `splitAt` /
+  `partName` (src/model/pages.ts), `SplitDialog.tsx` (every N pages or at each top-level bookmark; a zip via `saveSplit`).
+  Claude's copy_pages and split_pdf.
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

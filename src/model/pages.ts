@@ -68,3 +68,27 @@ export function pagesLabel(pages: number[]): string {
   if (pages.length === 2) return `pages ${pages[0] + 1} and ${pages[1] + 1}`;
   return `${pages.length} pages`;
 }
+
+/** Pages 0…count-1 in groups of `every` (the last may be shorter). */
+export function splitEvery(count: number, every: number): number[][] {
+  const n = Math.max(1, Math.floor(every) || 1);
+  const out: number[][] = [];
+  for (let i = 0; i < count; i += n) out.push(Array.from({ length: Math.min(n, count - i) }, (_, k) => i + k));
+  return out;
+}
+
+/** Pages 0…count-1 in groups starting at each of `starts` (pages before the first start go with the first group). */
+export function splitAt(count: number, starts: readonly number[]): number[][] {
+  const cuts = [...new Set(starts.filter((p) => p > 0 && p < count))].sort((a, b) => a - b);
+  const edges = [0, ...cuts, count];
+  return edges.slice(0, -1).map((from, i) => Array.from({ length: edges[i + 1] - from }, (_, k) => from + k));
+}
+
+/** A file name for one part of a split: "Report (part 02, pages 3-4).pdf"; `titled` uses a bookmark's title instead. */
+export function partName(base: string, part: number, parts: number, pages: readonly number[], titled?: string): string {
+  const digits = String(parts).length;
+  const n = String(part + 1).padStart(digits, "0");
+  const span = pages.length === 1 ? `page ${pages[0] + 1}` : `pages ${pages[0] + 1}-${pages[pages.length - 1] + 1}`;
+  const clean = titled?.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return `${base} (${n}${clean ? ` ${clean}` : `, ${span}`}).pdf`;
+}

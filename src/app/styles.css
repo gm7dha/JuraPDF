@@ -3043,6 +3043,11 @@ textarea.form-box {
   pointer-events: none;
 }
 
+.split-every {
+  margin-top: 12px;
+  max-width: 12rem;
+}
+
 .details-form {
   display: grid;
   gap: 8px;

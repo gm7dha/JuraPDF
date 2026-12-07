@@ -150,6 +150,31 @@ export async function insertPdf(bytes: Uint8Array, other: Uint8Array, otherName:
   return { bytes: await save(doc), added: copied.length };
 }
 
+/** Copies of these pages, put in just after the last of them (in the same order). Gives where the copies start. */
+export async function duplicatePages(bytes: Uint8Array, pages: number[]): Promise<{ bytes: Uint8Array<ArrayBuffer>; at: number }> {
+  const doc = await loadForEditing(bytes);
+  const chosen = [...new Set(pages)].filter((i) => i >= 0 && i < doc.getPageCount()).sort((a, b) => a - b);
+  if (!chosen.length) throw new PageProblem("Pick some pages to copy first.");
+  const copies = await doc.copyPages(doc, chosen);
+  const at = chosen[chosen.length - 1] + 1;
+  copies.forEach((page, k) => doc.insertPage(at + k, page));
+  return { bytes: await save(doc), at };
+}
+
+/** The PDF split into several new PDFs, one for each group of pages (the PDF itself doesn't change). */
+export async function splitPdf(bytes: Uint8Array, groups: number[][]): Promise<Uint8Array<ArrayBuffer>[]> {
+  const source = await loadForEditing(bytes);
+  const out: Uint8Array<ArrayBuffer>[] = [];
+  for (const pages of groups) {
+    const doc = await PDFDocument.create();
+    doc.setProducer("JuraPDF");
+    const copied = await doc.copyPages(source, pages);
+    copied.forEach((p) => doc.addPage(p));
+    out.push((await doc.save()) as Uint8Array<ArrayBuffer>);
+  }
+  return out;
+}
+
 /** A new PDF of just these pages, in this order. */
 export async function extractPages(bytes: Uint8Array, pages: number[]): Promise<Uint8Array<ArrayBuffer>> {
   const source = await loadForEditing(bytes);

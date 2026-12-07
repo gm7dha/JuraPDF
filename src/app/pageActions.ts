@@ -7,7 +7,7 @@ import { isPdfName, looksLikePdf, nameFromFileName, PDF_EXTENSION } from "../mod
 import { moveBy, moveTo, newPlaces, pagesLabel, sameOrder, targetPages } from "../model/pages";
 import { useStore } from "../model/store";
 import { pictureType, type PictureFile } from "../pdf/additions";
-import { addBlankPage, deletePages, extractPages, insertPdf, insertPictures, PageProblem, reorderPages, turnPages } from "../pdf/pages";
+import { addBlankPage, deletePages, duplicatePages, extractPages, insertPdf, insertPictures, PageProblem, reorderPages, turnPages } from "../pdf/pages";
 import { LockedPdf } from "../pdf/watermark";
 import { safeFileName } from "./download";
 import { applyChange } from "./editing";
@@ -155,6 +155,19 @@ async function insertFile(file: File): Promise<void> {
   s.setSelected(Array.from({ length: out.added }, (_, k) => at + k));
   s.goToPage(at);
   s.showToast(`Brought in ${label}. Save to keep ${out.added === 1 ? "it" : "them"}.`, "success");
+}
+
+/** Put copies of the chosen pages just after them. */
+export function duplicateChosen(): Promise<void> {
+  return run("copy the pages", async () => {
+    const pages = chosenPages();
+    const out = await duplicatePages(useStore.getState().pdf!.bytes, pages);
+    await applyChange(out.bytes, `copy ${pagesLabel(pages)}`);
+    const s = useStore.getState();
+    s.setSelected(pages.map((_, k) => out.at + k));
+    s.goToPage(out.at);
+    s.showToast(`Copied ${pagesLabel(pages)}: the ${pages.length === 1 ? "copy is" : "copies are"} just after.`, "success");
+  });
 }
 
 /** Save the chosen pages as a new PDF of their own (the open PDF doesn't change). */

@@ -46,6 +46,12 @@ export const Icons = {
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" />
     </Svg>
   ),
+  Split: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M5 3h6v8H5zM13 13h6v8h-6z" />
+      <path d="M14 5h5v5M7 14v5h5" />
+    </Svg>
+  ),
   Info: (p: IconProps) => (
     <Svg {...p}>
       <circle cx="12" cy="12" r="9" />

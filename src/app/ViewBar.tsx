@@ -18,7 +18,7 @@ import { startTrimming, stopTrimming } from "./trimActions";
 import { startLinking, stopLinking } from "./linkActions";
 import { startNoting } from "./noteActions";
 import { startMarking, stopMarking } from "./redactActions";
-import { addBlank, deleteChosen, insertFromFile, moveChosen, saveChosenAsNew, turnChosen } from "./pageActions";
+import { addBlank, deleteChosen, duplicateChosen, insertFromFile, moveChosen, saveChosenAsNew, turnChosen } from "./pageActions";
 import { detectPlatform, shortcut } from "./platform";
 import { closeSearch, openSearch } from "./searchActions";
 
@@ -292,6 +292,7 @@ export function ViewBar() {
             key: "Del",
             title: pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`,
           },
+          { label: "Copy pages", icon: <Icons.Copy size={16} />, run: () => void duplicateChosen(), title: `Put a copy of ${these} just after ${pages.length === 1 ? "it" : "them"}` },
           { label: "Add a blank page", icon: <Icons.AddPage size={16} />, run: () => void addBlank(), group: true, title: `Add a blank page after ${which}` },
           { label: "Bring in pages from another PDF or pictures", icon: <Icons.BringIn size={16} />, run: () => void insertFromFile(), title: `Bring in all the pages of another PDF, or pictures (PNG or JPG) as new pages, after ${which}` },
           {
@@ -303,6 +304,7 @@ export function ViewBar() {
             title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
           },
           { label: "Save pages as a new PDF", icon: <Icons.SaveOut size={16} />, run: () => void saveChosenAsNew(), group: true, title: `Save ${these} as a new PDF` },
+          { label: "Split into several PDFs", icon: <Icons.Split size={16} />, run: () => s().openDialog("split"), title: "Split this PDF into several PDFs: every so many pages, or at each bookmark (saved in a zip file)" },
           { label: "Save pages as pictures", icon: <Icons.SavePicture size={16} />, run: () => void savePagesAsPictures(), title: `Save ${these} as pictures (PNG; several pages come in a zip file)` },
         ]}
       />
