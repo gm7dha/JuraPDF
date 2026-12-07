@@ -3804,6 +3804,41 @@ textarea.form-box {
   padding: 6px 8px;
 }
 
+/* A narrow window (a small laptop or tablet): the bar under the top bar goes onto two rows rather than hiding its
+   Pages and More lists off the right edge, and the top bar drops Watermark (it's in the More list too). */
+@media (max-width: 960px) {
+  .viewbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 42px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    row-gap: 4px;
+    overflow-x: visible;
+  }
+
+  .viewbar .topbar-spacer {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar-watermark {
+    display: none;
+  }
+}
+
+/* A phone-sized window: the top bar goes onto two rows too, so Save and Help stay in reach. */
+@media (max-width: 640px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 46px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    row-gap: 6px;
+  }
+
 /* Measure tool (v0.46). */
 .measure-bar {
   flex-wrap: wrap;

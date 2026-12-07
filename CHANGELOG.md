@@ -15,6 +15,13 @@ The point in the history for each version is the commit shown (see https://githu
 - **Add to page** draws the measurement onto the page in red, with its size written beside it. It can be moved or
   changed later like anything else you add.
 
+## v0.45.2 — Fits smaller windows
+- On a narrow window or a tablet, the bar under the top bar now goes onto two rows, so the **Pages** and **More** lists
+  are always in reach (before, they were pushed off the right-hand edge). On a phone-sized window the top bar does
+  the same, so **Save** and **Help** don't disappear.
+- The **Replace with** box in the search bar has a shorter hint that isn't cut off (rest the pointer on it for more).
+- **Help** now explains Organize pages, Page numbering, the Files tab, Remove hidden information and the Add list.
+
 ## v0.45.1 — Fixes from a look round
 - On a narrower window (a laptop, or JuraPDF beside another window) the drawing tools that don't fit on the bar now go
   in an **Add** list beside it. Before, the line, arrow, pen, note, sign and stamp buttons simply vanished.
