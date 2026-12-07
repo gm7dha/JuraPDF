@@ -152,10 +152,18 @@ async function workOut(run: number): Promise<void> {
   const { words, bits } = await readWords(pdf.doc, (read) => {
     if (run === runs && useStore.getState().pdf?.doc === pdf.doc) patch({ progress: `Reading this PDF: page ${read} of ${pages}…` });
   });
-  const c = useStore.getState().compare;
+  let c = useStore.getState().compare;
   if (run !== runs || !c) return;
   // The file changed while its words were being read: start again on the new version.
   if (useStore.getState().pdf?.doc !== pdf.doc) return workOut(run);
+  // Long files take a moment to compare: say so, and let it show before starting.
+  if (c.other.length + words.length > 50_000) {
+    patch({ progress: "Comparing the words…" });
+    await new Promise((done) => setTimeout(done, 30));
+    c = useStore.getState().compare;
+    if (run !== runs || !c) return;
+    if (useStore.getState().pdf?.doc !== pdf.doc) return workOut(run);
+  }
   const changes = changesBetween(c.other, words);
   const places = (changes ?? []).map((ch) => placesFor(ch, bits));
   // Keep to the change being shown when the file changes under it (as near as there is).
