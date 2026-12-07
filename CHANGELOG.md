@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.45 — Remove hidden information
+- New in the More list: **Remove hidden information**. Before you send a PDF to someone, see what it carries that
+  doesn't show on its pages, and tick what to take out: its details (title, author, the program it was made in,
+  dates), notes and markings, attached files, form answers, scripts and bookmarks. Like Acrobat's "Remove hidden
+  information" and Tungsten's "Sanitize".
+- Leftover bits of earlier versions of the file go too, so it often gets smaller.
+- It warns you if words you changed still have the old words underneath (Black out takes those out for good).
+- JuraPDF for Claude can do it too (remove_hidden_info).
+
 ## v0.44 — Find and replace
 - The search bar can now replace words: click the pencil beside it (or press Ctrl+H), type the new words, and click
   **Replace** (or press Enter) for the place shown, or **Replace all** for every place at once (one Undo puts them all back).
