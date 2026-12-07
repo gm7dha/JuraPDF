@@ -1525,6 +1525,41 @@ await step("a phone photo stays the right way up once added", async () => {
   await page.keyboard.press("Control+z");
 });
 
+await step("reading: pages side by side, full screen, and dark pages at night", async () => {
+  await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    s.openDialog(null);
+    s.goToPage(0);
+  });
+  const pages = await page.evaluate(() => window.jurapdfStore.getState().pdf.sizes.length);
+  for (let n = pages; n < 3; n++) {
+    await (await toolButton("Add a blank page")).click();
+    await page.waitForFunction((want) => window.jurapdfStore.getState().pdf.sizes.length === want, n + 1);
+  }
+  await page.getByRole("button", { name: "Pages side by side" }).click();
+  await page.waitForFunction(() => document.querySelector('.page[data-page="2"]'));
+  await page.waitForTimeout(300);
+  const [a, b] = await page.evaluate(() => [1, 2].map((n) => document.querySelector(`.page[data-page="${n}"]`).getBoundingClientRect()).map((r) => ({ top: r.top, left: r.left, right: r.right, height: r.height })));
+  expect(Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) < 2 && b.left > a.right, `pages 1 and 2 sit side by side: ${JSON.stringify([a, b])}`);
+  await page.getByRole("button", { name: "Pages side by side" }).click();
+  await page.getByRole("button", { name: "Read full screen" }).click();
+  await page.getByRole("toolbar", { name: "Reading full screen" }).waitFor();
+  expect(!(await page.locator(".topbar").isVisible()), "the top bar is hidden while reading full screen");
+  const was = await page.evaluate(() => window.jurapdfStore.getState().currentPage);
+  await page.keyboard.press(was === 0 ? "Space" : "Shift+Space");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().currentPage === n, was === 0 ? 1 : was - 1);
+  await page.getByRole("button", { name: "Leave full screen" }).click();
+  await page.locator(".topbar").waitFor();
+  const after = await page.evaluate(() => ({ one: window.jurapdfStore.getState().onePage, side: window.jurapdfStore.getState().sidebar }));
+  expect(!after.one && after.side, `leaving full screen puts the view back: ${JSON.stringify(after)}`);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Dark pages for reading at night").check();
+  const filter = await page.evaluate(() => getComputedStyle(document.querySelector(".page canvas")).filter);
+  expect(filter.includes("invert"), `pages are shown dark at night: ${filter}`);
+  await page.getByLabel("Dark pages for reading at night").uncheck();
+  await page.keyboard.press("Escape");
+});
+
 await step("words in a font from the font pack land where they were typed", async () => {
   await page.evaluate(() => {
     const s = window.jurapdfStore.getState();

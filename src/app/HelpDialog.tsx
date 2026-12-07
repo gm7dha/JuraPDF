@@ -27,6 +27,11 @@ export function HelpDialog() {
         <strong>Save</strong> it back to your computer. Your files never leave your computer.
       </p>
       <p>
+        For reading, the buttons beside the zoom show <strong>one page at a time</strong>, <strong>pages side by side</strong> like an open book, or{" "}
+        <strong>Read full screen</strong> (just the pages; Space flips them, Escape leaves). Settings (the cog) can show the pages dark with light words for reading at
+        night; printing and saving aren't changed by it.
+      </p>
+      <p>
         <strong>Print</strong> can write <strong>UNCONTROLLED DOCUMENT</strong> and words of your own (such as a work order number) across every printed page. Only the printout is
         marked; your PDF isn't changed.
       </p>

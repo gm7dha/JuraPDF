@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./app/styles.css";
 import { useStore } from "./model/store";
-import { initTheme } from "./app/theme";
+import { initNightPages, initTheme } from "./app/theme";
 import { keepRecentUpToDate } from "./app/recentFiles";
 import { isInstalledApp } from "./app/install";
 import { PACK_FONTS } from "./model/fontPack";
@@ -28,6 +28,7 @@ if (new URLSearchParams(window.location.search).has("smoke")) {
 
 // Light or dark, before the first paint.
 initTheme();
+initNightPages();
 
 // Installed as an app: fetch the font pack once in the background, so every font works offline.
 if (import.meta.env.PROD && isInstalledApp()) {

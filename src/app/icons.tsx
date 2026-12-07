@@ -220,6 +220,19 @@ export const Icons = {
       <path d="M9.5 3.5 12 1.8l2.5 1.7M9.5 20.5l2.5 1.7 2.5-1.7" />
     </Svg>
   ),
+  /** Pages side by side: two pages, like an open book. */
+  TwoPages: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="2.5" y="5" width="8.5" height="14" rx="1.2" />
+      <rect x="13" y="5" width="8.5" height="14" rx="1.2" />
+    </Svg>
+  ),
+  /** Full screen: four corners pointing out. */
+  FullScreen: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+    </Svg>
+  ),
   /** Rename: a pencil. */
   Pencil: (p: IconProps) => (
     <Svg {...p}>

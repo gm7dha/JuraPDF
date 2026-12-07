@@ -71,6 +71,10 @@ interface State {
   sideWidth: Record<SidePane, number>;
   /** Show one whole page at a time (the wheel and keys flip pages), rather than pages one under another. */
   onePage: boolean;
+  /** Show pages two side by side, like an open book (not with one page at a time). */
+  sideBySide: boolean;
+  /** Reading full screen: the bars are hidden, one page at a time. */
+  fullScreen: boolean;
   dialog: DialogName;
   passwordFor: PendingPassword | null;
   toasts: Toast[];
@@ -127,6 +131,9 @@ interface State {
   setSideWidth(p: SidePane, width: number, remember?: boolean): void;
   /** One page at a time on or off; it shows the whole page on, and fits the width off. */
   setOnePage(on: boolean): void;
+  /** Pages side by side on or off (remembered on this computer). */
+  setSideBySide(on: boolean): void;
+  setFullScreen(on: boolean): void;
   openDialog(d: DialogName): void;
   askPassword(p: PendingPassword | null): void;
   showToast(text: string, kind?: Toast["kind"]): void;
@@ -147,6 +154,7 @@ let toastId = 0;
 
 /** "One page at a time" is remembered on this computer. */
 const ONE_PAGE_KEY = "jurapdf.onePage";
+const SIDE_BY_SIDE_KEY = "jurapdf.sideBySide";
 /** So is which side panel shows. */
 const SIDE_PANE_KEY = "jurapdf.sidePane";
 const SIDE_WIDTH_KEY = "jurapdf.sideWidth";
@@ -184,6 +192,8 @@ export const useStore = create<State>((set, get) => ({
   sidePane: rememberedPane(),
   sideWidth: rememberedWidths(),
   onePage: remembered(ONE_PAGE_KEY),
+  sideBySide: !remembered(ONE_PAGE_KEY) && remembered(SIDE_BY_SIDE_KEY),
+  fullScreen: false,
   dialog: null,
   passwordFor: null,
   toasts: [],
@@ -283,8 +293,20 @@ export const useStore = create<State>((set, get) => ({
     } catch {
       // Not remembered; still works now.
     }
+    if (onePage && get().sideBySide) get().setSideBySide(false);
     set({ onePage, zoom: onePage ? "page" : "width", goTo: get().pdf ? { page: get().currentPage, n: (get().goTo?.n ?? 0) + 1 } : get().goTo });
   },
+  setSideBySide(sideBySide) {
+    if (sideBySide === get().sideBySide) return;
+    try {
+      globalThis.localStorage?.setItem(SIDE_BY_SIDE_KEY, sideBySide ? "1" : "0");
+    } catch {
+      // Not remembered; still works now.
+    }
+    if (sideBySide && get().onePage) get().setOnePage(false);
+    set({ sideBySide, zoom: sideBySide ? "page" : "width", goTo: get().pdf ? { page: get().currentPage, n: (get().goTo?.n ?? 0) + 1 } : get().goTo });
+  },
+  setFullScreen: (fullScreen) => set({ fullScreen }),
   openDialog: (dialog) => set({ dialog, signBox: dialog === "sign" ? get().signBox : null }),
   askPassword: (passwordFor) => set({ passwordFor, dialog: passwordFor ? "password" : null }),
   showToast(text, kind = "info") {

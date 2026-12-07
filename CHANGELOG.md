@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.28 — Reading comfort
+- **Pages side by side**: a new button beside the zoom shows the pages two at a time, like an open book. The zoom
+  buttons fit both pages to the window.
+- **Read full screen** (the four-corners button, or Ctrl + L): just the pages, filling the screen, one whole page at
+  a time. Space or the arrow keys flip pages, a small bar at the bottom shows the page number, and Escape puts
+  everything back as it was.
+- **Dark pages for reading at night**: tick it in Settings (the cog) and the pages show dark with light words, easier
+  on the eyes. It's only on screen: printing and saving use the pages' own colours.
+
 ## v0.27 — Tidier tools
 - The bar under the top bar is much tidier. The tools you use most (change, words, picture, highlight, shapes, pen,
   note, sign, stamp) stay one click away; the rest are in two lists with their names written out:

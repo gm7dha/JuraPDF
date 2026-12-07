@@ -133,5 +133,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   browser). Used by words, watermarks, headers and typed signatures. Claude's tools keep to the built-in fonts for now.
 - **v0.27 (done)** — **tidier tools**: the ViewBar keeps the everyday adding tools as icons (`.quick-tools`, scrolls
   rather than being cut off) and moves the rest into two labelled lists (`ToolMenu.tsx`): Pages and More.
+- **v0.28 (done)** — **reading comfort**: pages side by side (`layoutPages(…, sideBySide)` gives each page a `shift`
+  from the middle; `resolveZoom` fits pairs, `pairSizes`), full screen reading (`fullScreen.ts`: bars hidden, one page
+  at a time, the view put back on leaving) and dark pages at night (a CSS filter on the page pictures only).
 - **Next (Tungsten-style)** — a form's tab order; picking several form boxes to change together.
 - **Later** — replying to notes.

@@ -3240,3 +3240,58 @@ textarea.form-box {
   flex: none;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------ Reading full screen */
+
+.app.full-screen .topbar,
+.app.full-screen .viewbar {
+  display: none;
+}
+
+.app.full-screen .workspace {
+  grid-row: 1 / -1;
+}
+
+.app.full-screen .page-scroller {
+  background: #1b1f24;
+}
+
+.full-screen-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  transform: translateX(-50%);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  transition: opacity 0.4s;
+}
+
+.full-screen-bar.asleep {
+  opacity: 0;
+}
+
+.full-screen-bar.asleep:hover,
+.full-screen-bar:focus-within {
+  opacity: 1;
+}
+
+.full-screen-page {
+  min-width: 70px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* Night reading: pages dark with light words, colours kept roughly the same hue. Only on screen. */
+:root[data-night-pages] .page canvas,
+:root[data-night-pages] .thumb-picture canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}

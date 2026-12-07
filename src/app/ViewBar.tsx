@@ -9,6 +9,7 @@ import { SHAPE_NAMES, type ShapeKind } from "../model/additions";
 import { cancelAdding, startChanging, startField, startInk, startPicture, startShape, startWords } from "./addActions";
 import { Icons } from "./icons";
 import { ToolMenu } from "./ToolMenu";
+import { startFullScreen } from "./fullScreen";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
 import { readWordsInPictures } from "./ocrActions";
 import { emptyForm, fixAnswers, hasForm } from "./formActions";
@@ -48,6 +49,7 @@ export function ViewBar() {
   const inking = useStore((s) => s.placing?.kind === "ink" || (s.draft?.kind === "ink" && s.draft.id === undefined));
   const selected = useStore((s) => s.selected);
   const onePage = useStore((s) => s.onePage);
+  const sideBySide = useStore((s) => s.sideBySide);
   const searching = useStore((s) => !!s.search);
   const s = useStore.getState;
   const count = pdf?.sizes.length ?? 0;
@@ -177,6 +179,19 @@ export function ViewBar() {
         title={onePage ? "Show the pages one under another again" : "Show one whole page at a time: scrolling or the arrow keys flip to the next or previous page"}
       >
         <Icons.OnePage />
+      </button>
+      <button
+        type="button"
+        className={`icon-button${sideBySide && !onePage ? " active" : ""}`}
+        onClick={() => s().setSideBySide(!(sideBySide && !onePage))}
+        aria-pressed={sideBySide && !onePage}
+        aria-label="Pages side by side"
+        title={sideBySide && !onePage ? "Show the pages one under another again" : "Show the pages two side by side, like an open book"}
+      >
+        <Icons.TwoPages />
+      </button>
+      <button type="button" className="icon-button" onClick={() => void startFullScreen()} aria-label="Read full screen" title={`Read full screen: just the pages, one at a time (${shortcut(platform, "L")}; Escape to leave)`}>
+        <Icons.FullScreen />
       </button>
       <button type="button" className={`text-button compact${zoom === 1 ? " active" : ""}`} onClick={() => s().setZoom(1)} title={`Real size (${shortcut(platform, "1")})`}>
         100%

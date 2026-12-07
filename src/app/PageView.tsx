@@ -32,6 +32,7 @@ export function PageView() {
   const zoomMode = useStore((s) => s.zoom);
   const goTo = useStore((s) => s.goTo);
   const onePage = useStore((s) => s.onePage);
+  const sideBySide = useStore((s) => s.sideBySide && !s.onePage);
   const placing = useStore((s) => !!s.placing);
   const current = useStore((s) => s.currentPage);
   const scroller = useRef<HTMLDivElement>(null);
@@ -53,8 +54,8 @@ export function PageView() {
   const shownPage = Math.min(current, allSizes.length - 1);
   const sizes = useMemo(() => (onePage && allSizes.length ? [allSizes[shownPage]] : allSizes), [onePage, allSizes, shownPage]);
   const first = onePage ? shownPage : 0;
-  const zoom = view[0] > 0 ? resolveZoom(zoomMode, sizes, view) : 1;
-  const layout = useMemo(() => layoutPages(sizes, zoom), [sizes, zoom]);
+  const zoom = view[0] > 0 ? resolveZoom(zoomMode, sizes, view, sideBySide) : 1;
+  const layout = useMemo(() => layoutPages(sizes, zoom, sideBySide), [sizes, zoom, sideBySide]);
 
   // The pages near the window (two and a half windows above and below): only these are on the page (drawn when within one and a half).
   const [range, setRange] = useState<[number, number]>([0, 4]);
@@ -419,7 +420,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
         void clickPage(index, x, y);
       }}
       data-page={index + 1}
-      style={{ top: box.top, width: box.width, height: box.height, left: `calc(50% - ${box.width / 2}px)`, ["--scale-factor" as string]: cssScale }}
+      style={{ top: box.top, width: box.width, height: box.height, left: `calc(50% - ${box.width / 2 - (box.shift ?? 0)}px)`, ["--scale-factor" as string]: cssScale }}
     >
       <div className="page-canvas" ref={holder} />
       <SearchHits index={index} spans={spans} />

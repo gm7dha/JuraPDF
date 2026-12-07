@@ -43,11 +43,26 @@ export function fitPageZoom(pages: Size[], view: Size): number {
   return clampZoom(Math.min((view[0] - 2 * PAGE_MARGIN_X) / (widest * CSS_PER_PT), (view[1] - 2 * PAGE_MARGIN_Y) / (tallest * CSS_PER_PT)));
 }
 
-/** The zoom a mode works out to for these pages in a window of this size. */
-export function resolveZoom(mode: ZoomMode, pages: Size[], view: Size): number {
-  if (mode === "width") return fitWidthZoom(pages, view);
-  if (mode === "page") return fitPageZoom(pages, view);
+/**
+ * The zoom a mode works out to for these pages in a window of this size.
+ * Side by side, each pair of pages is fitted as one (with the gap between them).
+ */
+export function resolveZoom(mode: ZoomMode, pages: Size[], view: Size, sideBySide = false): number {
+  const rows = sideBySide ? pairSizes(pages) : pages;
+  const room: Size = sideBySide ? [view[0] - PAGE_GAP, view[1]] : view;
+  if (mode === "width") return fitWidthZoom(rows, room);
+  if (mode === "page") return fitPageZoom(rows, room);
   return clampZoom(mode);
+}
+
+/** Pages side by side, two to a row (1 and 2, 3 and 4, …): each row's size, the two widths added together. */
+export function pairSizes(pages: Size[]): Size[] {
+  const rows: Size[] = [];
+  for (let i = 0; i < pages.length; i += 2) {
+    const [a, b] = [pages[i], pages[i + 1]];
+    rows.push(b ? [a[0] + b[0], Math.max(a[1], b[1])] : a);
+  }
+  return rows;
 }
 
 /** The next zoom step up from `z`. */
@@ -89,18 +104,31 @@ export interface PageBox {
   top: number;
   width: number;
   height: number;
+  /** Side by side: how far the page's middle is from the middle of the view (left is less than 0). */
+  shift?: number;
 }
 
-export function layoutPages(pages: Size[], zoom: number): { boxes: PageBox[]; height: number; width: number } {
+export function layoutPages(pages: Size[], zoom: number, sideBySide = false): { boxes: PageBox[]; height: number; width: number } {
   const k = zoom * CSS_PER_PT;
   let y = PAGE_MARGIN_Y;
   let width = 0;
-  const boxes = pages.map(([w, h]) => {
-    const box = { top: y, width: Math.round(w * k), height: Math.round(h * k) };
-    y += box.height + PAGE_GAP;
-    width = Math.max(width, box.width);
-    return box;
-  });
+  const boxes: PageBox[] = [];
+  const step = sideBySide ? 2 : 1;
+  for (let i = 0; i < pages.length; i += step) {
+    const row = pages.slice(i, i + step).map(([w, h]) => ({ width: Math.round(w * k), height: Math.round(h * k) }));
+    const rowH = Math.max(...row.map((b) => b.height));
+    if (row.length === 2) {
+      // The pair meets in the middle, each page centred up and down in the row.
+      const [l, r] = row;
+      boxes.push({ top: y + Math.round((rowH - l.height) / 2), ...l, shift: -(PAGE_GAP / 2 + l.width / 2) });
+      boxes.push({ top: y + Math.round((rowH - r.height) / 2), ...r, shift: PAGE_GAP / 2 + r.width / 2 });
+      width = Math.max(width, l.width + r.width + PAGE_GAP);
+    } else {
+      boxes.push({ top: y, ...row[0] });
+      width = Math.max(width, sideBySide ? 2 * row[0].width + PAGE_GAP : row[0].width);
+    }
+    y += rowH + PAGE_GAP;
+  }
   return { boxes, height: y - (pages.length ? PAGE_GAP : 0) + PAGE_MARGIN_Y, width: width + 2 * PAGE_MARGIN_X };
 }
 

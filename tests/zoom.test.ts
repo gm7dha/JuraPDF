@@ -17,6 +17,7 @@ import {
   fitWidthZoom,
   keepSpotInView,
   layoutPages,
+  pairSizes,
   parsePageNumber,
   parseZoom,
   resolveZoom,
@@ -159,5 +160,33 @@ describe("pagesAhead", () => {
   it("stays within the PDF", () => {
     expect(pagesAhead(0, -1, 3)).toEqual([1]);
     expect(pagesAhead(1, 1, 3)).toEqual([2, 0]);
+  });
+});
+
+describe("pages side by side", () => {
+  it("pairs pages up, two to a row", () => {
+    expect(pairSizes([A4, A4, A4])).toEqual([[A4[0] * 2, A4[1]], A4]);
+  });
+
+  it("lays each pair out on one row, meeting in the middle", () => {
+    const { boxes, width } = layoutPages([A4, A4, A4], 1, true);
+    expect(boxes[0].top).toBe(boxes[1].top);
+    expect(boxes[2].top).toBe(boxes[0].top + boxes[0].height + PAGE_GAP);
+    expect(boxes[0].shift).toBeCloseTo(-(PAGE_GAP / 2 + boxes[0].width / 2));
+    expect(boxes[1].shift).toBeCloseTo(PAGE_GAP / 2 + boxes[1].width / 2);
+    // A page left on its own sits in the middle.
+    expect(boxes[2].shift).toBeUndefined();
+    expect(width).toBe(2 * boxes[0].width + PAGE_GAP + 2 * PAGE_MARGIN_X);
+  });
+
+  it("centres a shorter page up and down beside a taller one", () => {
+    const { boxes } = layoutPages([A4, [595.28, 420]], 1, true);
+    expect(boxes[1].top - boxes[0].top).toBe(Math.round((boxes[0].height - boxes[1].height) / 2));
+  });
+
+  it("fits the pair, not one page, to the window", () => {
+    const view: Size = [1200, 800];
+    expect(resolveZoom("width", [A4, A4], view, true)).toBeCloseTo(fitWidthZoom([[A4[0] * 2, A4[1]]], [view[0] - PAGE_GAP, view[1]]));
+    expect(resolveZoom("page", [A4, A4], [900, 800], true)).toBeLessThan(resolveZoom("page", [A4, A4], [900, 800]));
   });
 });
