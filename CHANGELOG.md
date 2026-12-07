@@ -5,6 +5,12 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.36 — Read aloud
+- The speaker button (by Read full screen) reads the PDF aloud, from the page you're on, turning the pages as it
+  goes. Pause, carry on, change the speed (from 0.75× to 2×) or stop from the bar that shows while it reads.
+- It uses your computer's own voices, so it works offline too. Scanned pages have no words to read until
+  “Read words in pictures” finds them.
+
 ## v0.35 — Copy pages, and split a PDF
 - **Copy pages** (in the Pages list): puts a copy of the page you're on, or the pages you've picked, just after
   them. Handy for a second copy of a form page.

@@ -3043,6 +3043,12 @@ textarea.form-box {
   pointer-events: none;
 }
 
+.aloud-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .split-every {
   margin-top: 12px;
   max-width: 12rem;

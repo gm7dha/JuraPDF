@@ -10,6 +10,7 @@ import { cancelAdding, startChanging, startField, startInk, startPicture, startS
 import { Icons } from "./icons";
 import { ToolMenu } from "./ToolMenu";
 import { startFullScreen } from "./fullScreen";
+import { canReadAloud, startReadingAloud, stopReadingAloud } from "./readAloud";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
 import { readWordsInPictures } from "./ocrActions";
 import { emptyForm, fixAnswers, hasForm, setFormTabOrder } from "./formActions";
@@ -47,6 +48,7 @@ export function ViewBar() {
   const comparing = useStore((s) => !!s.compare);
   const trimming = useStore((s) => s.placing?.kind === "trim");
   const linking = useStore((s) => s.placing?.kind === "link");
+  const aloud = useStore((s) => !!s.aloud);
   const noting = useStore((s) => s.placing?.kind === "note");
   const inking = useStore((s) => s.placing?.kind === "ink" || (s.draft?.kind === "ink" && s.draft.id === undefined));
   const selected = useStore((s) => s.selected);
@@ -195,6 +197,18 @@ export function ViewBar() {
       <button type="button" className="icon-button" onClick={() => void startFullScreen()} aria-label="Read full screen" title={`Read full screen: just the pages, one at a time (${shortcut(platform, "L")}; Escape to leave)`}>
         <Icons.FullScreen />
       </button>
+      {canReadAloud() && (
+        <button
+          type="button"
+          className={`icon-button${aloud ? " active" : ""}`}
+          onClick={() => (aloud ? stopReadingAloud() : startReadingAloud())}
+          aria-pressed={aloud}
+          aria-label="Read aloud"
+          title={aloud ? "Stop reading aloud" : "Read aloud: the page you're on, then the next, turning the pages as it goes"}
+        >
+          <Icons.Speaker />
+        </button>
+      )}
       <button type="button" className={`text-button compact${zoom === 1 ? " active" : ""}`} onClick={() => s().setZoom(1)} title={`Real size (${shortcut(platform, "1")})`}>
         100%
       </button>

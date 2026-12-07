@@ -183,6 +183,8 @@
   near, `linksOn` WeakMap per version) puts an `<a>` over each; web links open in a new tab, others call `goToPage`.
   Making links (v0.33): `src/pdf/links.ts` `addLink`/`removeLinksIn`, `linkTarget` (model), `linkActions.ts`/`LinkBar.tsx` (placing {kind: "link"},
   `linkBox` in the store, Ctrl+K, `linkPicked` from PickedWordsBar). Claude: add_link.
+- Read aloud (v0.36): `src/app/readAloud.ts` (speechSynthesis, one run number so a stop lets earlier speech go; turns pages with
+  `goToPage`), `AloudBar.tsx`, `aloud` in the store, `src/model/aloud.ts` pure (`pageSpeech`, `speechPieces`, `ALOUD_RATES`).
 - PDF details (v0.34): `DetailsDialog.tsx` (More list, dialog "details"), `src/pdf/details.ts` (Info dict; XMP /Metadata dropped on write),
   `src/model/details.ts`. Claude: pdf_details.
 - Find words (`SearchBar.tsx`, `searchActions.ts`, `SearchHits.tsx`; `search` in the store, null when closed): `src/model/search.ts`

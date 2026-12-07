@@ -157,5 +157,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.35 (done)** — **copy pages and split**: `duplicatePages` / `splitPdf` (src/pdf/pages.ts), `splitEvery` / `splitAt` /
   `partName` (src/model/pages.ts), `SplitDialog.tsx` (every N pages or at each top-level bookmark; a zip via `saveSplit`).
   Claude's copy_pages and split_pdf.
+- **v0.36 (done)** — **read aloud**: `readAloud.ts` (the browser's speechSynthesis; `pageSpeech`/`speechPieces` in
+  src/model/aloud.ts cut each page into short pieces; `aloud` in the store; `AloudBar.tsx`; speed in localStorage
+  `jurapdf.aloudRate`; stops when another PDF opens).
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

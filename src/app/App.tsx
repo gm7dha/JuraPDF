@@ -25,6 +25,7 @@ import { PickedWordsBar } from "./PickedWordsBar";
 import { RedactBar } from "./RedactBar";
 import { TrimBar } from "./TrimBar";
 import { LinkBar } from "./LinkBar";
+import { AloudBar } from "./AloudBar";
 import { startLinking } from "./linkActions";
 import { startTrimming } from "./trimActions";
 import { startNoting } from "./noteActions";
@@ -63,6 +64,7 @@ export function App() {
           <RedactBar />
           <TrimBar />
           <LinkBar />
+          <AloudBar />
           {fullScreen && <FullScreenBar />}
         </main>
       ) : (

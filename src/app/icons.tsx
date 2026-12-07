@@ -52,6 +52,12 @@ export const Icons = {
       <path d="M14 5h5v5M7 14v5h5" />
     </Svg>
   ),
+  Speaker: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </Svg>
+  ),
   Info: (p: IconProps) => (
     <Svg {...p}>
       <circle cx="12" cy="12" r="9" />
