@@ -106,6 +106,8 @@ interface State {
   trimBox: Mark | null;
   /** The box being made into a link (the Link tool). */
   linkBox: Mark | null;
+  /** Reading aloud: the page being read, and whether it's paused (null when not reading). */
+  aloud: { page: number; paused: boolean } | null;
   /** A form's signature box being signed (the Sign window is open for it): page, and points from its top-left as shown. */
   signBox: { page: number; x: number; y: number; width: number; height: number } | null;
   /** Comparing with another PDF: its words and the differences found, or null when not comparing. Ends when another file is opened. */
@@ -115,6 +117,7 @@ interface State {
   setCompare(compare: CompareState | null): void;
   setTrimBox(box: Mark | null): void;
   setLinkBox(box: Mark | null): void;
+  setAloud(aloud: { page: number; paused: boolean } | null): void;
   setPdf(pdf: OpenPdf | null): void;
   /** A change to the PDF (labelled for Undo); `pdf` is the new version. */
   changePdf(pdf: OpenPdf, label: string): void;
@@ -217,11 +220,13 @@ export const useStore = create<State>((set, get) => ({
   compare: null,
   trimBox: null,
   linkBox: null,
+  aloud: null,
   signBox: null,
 
   setNote: (note) => set({ note }),
   setTrimBox: (trimBox) => set({ trimBox }),
   setLinkBox: (linkBox) => set({ linkBox }),
+  setAloud: (aloud) => set({ aloud }),
   setCompare(compare) {
     // The Changes tab goes with the comparison.
     set(compare || get().sidePane !== "changes" ? { compare } : { compare, sidePane: rememberedPane() });

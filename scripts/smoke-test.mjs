@@ -1590,6 +1590,17 @@ await step("copying a page, and splitting the PDF into several PDFs", async () =
   await page.waitForFunction((n) => window.jurapdfStore.getState().pdf.sizes.length === n, before, { timeout: 15_000 });
 });
 
+await step("read aloud starts on the page being read, and stops", async () => {
+  await page.evaluate(() => window.jurapdfStore.getState().goToPage(0));
+  await page.getByRole("button", { name: "Read aloud" }).click();
+  // Headless Chromium may have no voices, which stops reading by itself (with a message); otherwise Stop does.
+  await page.waitForTimeout(300);
+  const aloud = await page.evaluate(() => window.jurapdfStore.getState().aloud);
+  expect(aloud === null || aloud.page === 0, `it reads page 1: ${JSON.stringify(aloud)}`);
+  if (aloud) await page.getByRole("toolbar", { name: "Reading aloud" }).getByRole("button", { name: "Stop" }).click({ timeout: 3_000 }).catch(() => undefined);
+  await page.waitForFunction(() => window.jurapdfStore.getState().aloud === null, null, { timeout: 5_000 });
+});
+
 await step("PDF details: change the title, which is saved in the PDF", async () => {
   await (await toolButton("PDF details")).click();
   const dialog = page.getByRole("dialog", { name: "PDF details" });
