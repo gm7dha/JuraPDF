@@ -29,7 +29,9 @@ import { addHeaders, HeaderProblem, removeHeaders } from "../pdf/headers";
 import { inReadingOrder, NOTE_COLOURS, NOTE_SIZE, readPdfDate } from "../model/notes";
 import { addNote, listNotes, NoteProblem, removeNote, replyToNote } from "../pdf/notes";
 import { squeeze } from "../pdf/compress";
-import { AddProblem, addItems, addPicture, addShape, addWords, pictureType } from "../pdf/additions";
+import { AddProblem, addItems, addPicture, addShape, addWords, changeItems, pictureType } from "../pdf/additions";
+import { keptIn } from "../pdf/items";
+import { changedBoxes, formBoxesIn, formChangeLabel, sameBox, takesSize, type FormBoxChange, type FormBoxRef } from "../model/formBoxes";
 import { moveTo, sameOrder } from "../model/pages";
 import { InputError, bool, noExtras, num, object, oneOf, text } from "./args";
 import { isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
@@ -50,7 +52,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -67,6 +69,26 @@ const COLOURS: Record<string, string> = { red: "#d1373a", grey: "#808080", gray:
 const MOST_WORDS = 60_000;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** "line up 3 form boxes" → "lined up 3 form boxes", for the undo list. */
+const pastTense = (label: string) =>
+  label.replace(/^(line up|make|set|fit|space out|change)/, (w) => ({ "line up": "lined up", make: "made", set: "set", fit: "fitted", "space out": "spaced out", change: "changed" })[w] ?? w);
+
+/** Where a JuraPDF form box sits, for read_form (change_form_boxes can change those). */
+function whereBoxes(boxes: readonly FormBoxRef[]): string {
+  if (!boxes.length) return "";
+  const at = boxes.map((b) => `${Math.round(b.item.x)}, ${Math.round(b.item.y)} (${Math.round(b.item.width)} × ${Math.round(b.item.height)})`);
+  return `added with JuraPDF, at ${at.join(" and ")}`;
+}
+
+/** The one group change change_form_boxes was asked for, for its undo label. */
+function changeFor(key: string, a: Record<string, unknown>): FormBoxChange {
+  if (key === "required") return { kind: "required", on: a.required === true };
+  if (key === "letter_size") return { kind: "size", size: Number(a.letter_size) };
+  if (key === "same_size") return { kind: "sameSize", which: a.same_size as "both" };
+  if (key === "space_out") return { kind: "spread", way: a.space_out as "across" };
+  return { kind: "lineUp", edge: a.line_up as "left" };
+}
 
 function liveLine(s: Session): string {
   return s.live ? s.live.status().text : "Live: not available in this copy of the extension. save_pdf saves the PDF in the JuraPDF folder to open in JuraPDF.";
@@ -351,7 +373,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "read_form",
     title: "Read the form",
-    description: "The PDF's form boxes (any PDF's, not only ones added with add_form_box): each one's name, kind, what's in it now, its choices and its pages. fill_form fills them in.",
+    description: "The PDF's form boxes (any PDF's, not only ones added with add_form_box): each one's name, kind, what's in it now, its choices and its pages, and for ones added with JuraPDF where they sit (left, top, then width × height, in points from the page's top-left; change_form_boxes changes those). fill_form fills them in.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
     async run(s, a) {
@@ -359,6 +381,7 @@ export const TOOLS: ToolDef[] = [
       const doc = needDoc(s);
       const fields = await formFields(doc.bytes);
       if (!fields.length) return say("This PDF has no form boxes to fill in. add_form_box adds some.");
+      const ours = formBoxesIn(await keptIn(doc.bytes));
       const shown = (v: FormValue) => (typeof v === "boolean" ? (v ? "ticked" : "not ticked") : Array.isArray(v) ? (v.length ? v.map((x) => JSON.stringify(x)).join(", ") : "nothing picked") : v === "" ? "empty" : JSON.stringify(v));
       return say(
         `${plural(fields.length, "form box", "form boxes")}:`,
@@ -369,6 +392,7 @@ export const TOOLS: ToolDef[] = [
             f.options?.length ? `choices ${f.options.map((o) => JSON.stringify(o)).join(", ")}` : "",
             f.readOnly ? "can't be changed" : "",
             f.required ? "must be filled in" : "",
+            whereBoxes(ours.filter((b) => b.item.name === f.name)),
           ];
           return bits.filter(Boolean).join("; ");
         }),
@@ -1064,6 +1088,136 @@ export const TOOLS: ToolDef[] = [
       };
       await change(s, (bytes) => addItems(bytes, [item]), additionLabel(item).replace(/^add/, "added"));
       return say(`Added ${additionLabel(item).replace(/^add /, "")}.`);
+    },
+  },
+  {
+    name: "change_form_boxes",
+    title: "Change form boxes",
+    description:
+      "Change form boxes added with JuraPDF (read_form says which): line them up, make them the same size, space them out evenly, make them required or not, set the letter size of text boxes, or take them off. For one box you can also move it (x, y), size it (width, height), rename it (new_name) or change a list's choices. Boxes are picked by name (a set of round buttons by its name, every button in it); left out, every JuraPDF form box (on pages, if given). Lining up and sizing go by the first box picked on each page (top to bottom, then left to right). Everything asked is one change.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        names: { type: "array", items: { type: "string" }, description: "The boxes' names, as read_form gives them. Left out: every form box JuraPDF added." },
+        pages: { ...PAGES, description: `Only boxes on these pages. ${PAGES.description}` },
+        line_up: { type: "string", enum: ["left", "right", "top", "bottom", "middle", "centre"], description: "Line up their left sides, right sides, tops, bottoms, middles (across) or centres (up and down) with the first box's." },
+        same_size: { type: "string", enum: ["width", "height", "both"], description: "Make them as wide, as tall, or the same size as the first box (tick boxes and round buttons only match each other)." },
+        space_out: { type: "string", enum: ["across", "down"], description: "Space three or more boxes on a page evenly across or down, keeping the outside ones where they are." },
+        required: { type: "boolean", description: "true: they must be filled in; false: they needn't be." },
+        letter_size: { type: "number", description: "Text, date and list boxes: the letter size in points, or 0 to fit the box." },
+        x: { type: "number", description: "One box: points from the page's left edge to its left side." },
+        y: { type: "number", description: "One box: points from the page's top edge to its top." },
+        width: { type: "number", description: "One box: its width in points." },
+        height: { type: "number", description: "One box: its height in points (tick boxes and round buttons stay square)." },
+        new_name: { type: "string", description: "One box (not a round button): its new name in the form." },
+        choices: { type: "array", items: { type: "string" }, description: "One choice list or list box: its new choices." },
+        delete: { type: "boolean", description: "true: take the boxes off (on its own, with nothing else asked)." },
+      },
+    },
+    async run(s, a) {
+      const asks = ["line_up", "same_size", "space_out", "required", "letter_size", "x", "y", "width", "height", "new_name", "choices", "delete"];
+      noExtras(a, ["names", "pages", ...asks], "change_form_boxes");
+      const doc = needDoc(s);
+      const facts = await pageFacts(doc.bytes);
+      const all = formBoxesIn(await keptIn(doc.bytes));
+      if (!all.length) throw new InputError("This PDF has no form boxes added with JuraPDF to change (form boxes made by other programs can be filled in with fill_form, but not moved). add_form_box adds some.");
+      let picked = all;
+      if (a.pages !== undefined) {
+        const pages = new Set(pagesOf(a.pages, facts.length, "pages"));
+        picked = picked.filter((b) => pages.has(b.page));
+      }
+      if (a.names !== undefined) {
+        if (!Array.isArray(a.names) || !a.names.length || !a.names.every((n) => typeof n === "string")) throw new InputError("names should be a list of form box names, e.g. [\"Work order\", \"Date\"].");
+        const known = [...new Set(all.map((b) => b.item.name))];
+        const wanted = (a.names as string[]).map((n) => {
+          const name = known.find((k) => k === n) ?? known.find((k) => k.toLowerCase() === n.toLowerCase());
+          if (!name) throw new InputError(`There's no form box added with JuraPDF called ${JSON.stringify(n)}. These can be changed: ${known.map((k) => JSON.stringify(k)).join(", ")}.`);
+          return name;
+        });
+        picked = picked.filter((b) => wanted.includes(b.item.name)).sort((p, q) => wanted.indexOf(p.item.name) - wanted.indexOf(q.item.name) || p.page - q.page);
+      }
+      if (!picked.length) throw new InputError("None of JuraPDF's form boxes are on those pages.");
+      const given = asks.filter((k) => a[k] !== undefined);
+      if (!given.length) throw new InputError(`Say what to change: ${asks.join(", ")}.`);
+      const count = plural(picked.length, "form box", "form boxes");
+      if (a.delete !== undefined) {
+        if (!bool(a.delete, "delete")) throw new InputError("delete should be true to take the boxes off, or left out.");
+        if (given.length > 1) throw new InputError("delete takes the boxes off, so ask for it on its own.");
+        await change(s, (bytes) => changeItems(bytes, changedBoxes(picked, { kind: "delete" }, [])), formChangeLabel({ kind: "delete" }, picked.length).replace(/^delete/, "deleted"));
+        return say(`Took off ${count}.`);
+      }
+      const sizes = facts.map((f) => [f.width, f.height] as const);
+      // Each change goes on from the last one's boxes; only the end result is written.
+      let boxes = picked.map((b) => ({ ...b }));
+      const apply = (c: FormBoxChange) => {
+        const next = changedBoxes(boxes, c, sizes);
+        boxes = boxes.map((b) => {
+          const n = next.find((x) => x.page === b.page && x.id === b.id);
+          return n?.next ? { ...b, item: n.next } : b;
+        });
+      };
+      const one = ["x", "y", "width", "height", "new_name", "choices"].filter((k) => a[k] !== undefined);
+      if (one.length) {
+        if (a.new_name !== undefined && picked.some((b) => b.item.field === "round")) throw new InputError("A round button's name is its set's name, shared by every button in the set, so it can't be renamed here.");
+        if (picked.length !== 1) {
+          const sets = new Set(picked.map((b) => b.item.name));
+          if (!(sets.size === 1 && picked[0].item.field === "round" && one.every((k) => k === "width" || k === "height"))) throw new InputError(`${one.join(", ")} change one box at a time: name just one (${count} picked).`);
+        }
+        const b = boxes[0];
+        const i = b.item;
+        const [pw, ph] = sizes[b.page];
+        const square = i.field === "tick" || i.field === "round";
+        // Tick boxes and round buttons stay square: either side sets both.
+        const width = num(a.width, "width", { min: 6, max: pw, fallback: square ? num(a.height, "height", { min: 6, max: ph, fallback: i.width }) : i.width });
+        const height = square ? width : num(a.height, "height", { min: 6, max: ph, fallback: i.height });
+        let name = i.name;
+        if (a.new_name !== undefined) {
+          name = text(a.new_name, "new_name").trim();
+          if (!name) throw new InputError("new_name should have some words in it.");
+          if (name !== i.name && (await formFields(doc.bytes)).some((f) => f.name === name)) throw new InputError(`There's already a form box called ${JSON.stringify(name)}.`);
+        }
+        let choices = i.choices;
+        if (a.choices !== undefined) {
+          if (i.field !== "choice" && i.field !== "list") throw new InputError("Only a choice list or list box has choices.");
+          if (!Array.isArray(a.choices) || !a.choices.every((c) => typeof c === "string")) throw new InputError("choices should be a list of words, e.g. [\"Day\", \"Night\"].");
+          choices = choicesOf((a.choices as string[]).join("\n"));
+          if (!choices.length) throw new InputError("choices should have at least one choice.");
+        }
+        boxes = boxes.map((x) => ({
+          ...x,
+          item: {
+            ...x.item,
+            x: picked.length === 1 ? num(a.x, "x", { min: 0, max: pw - 1, fallback: i.x }) : x.item.x,
+            y: picked.length === 1 ? num(a.y, "y", { min: 0, max: ph - 1, fallback: i.y }) : x.item.y,
+            width,
+            height,
+            name: x.item.field === "round" ? x.item.name : name,
+            choices,
+          },
+        }));
+      }
+      if (a.required !== undefined) apply({ kind: "required", on: bool(a.required, "required") });
+      if (a.letter_size !== undefined) {
+        const size = num(a.letter_size, "letter_size", { min: 0, max: 72 });
+        if (!picked.some((b) => takesSize(b.item))) throw new InputError("Only text, date and list boxes have a letter size.");
+        apply({ kind: "size", size });
+      }
+      if (a.same_size !== undefined) apply({ kind: "sameSize", which: oneOf(a.same_size, ["width", "height", "both"] as const, "same_size") });
+      if (a.line_up !== undefined) apply({ kind: "lineUp", edge: oneOf(a.line_up, ["left", "right", "top", "bottom", "middle", "centre"] as const, "line_up") });
+      if (a.space_out !== undefined) {
+        const way = oneOf(a.space_out, ["across", "down"] as const, "space_out");
+        if (![...new Set(picked.map((b) => b.page))].some((p) => picked.filter((b) => b.page === p).length >= 3)) throw new InputError("space_out needs three or more boxes on a page.");
+        apply({ kind: "spread", way });
+      }
+      const changes = boxes
+        .map((b, n) => ({ page: b.page, id: b.id, next: b.item, was: picked[n].item }))
+        .filter((c) => !sameBox(c.next, c.was))
+        .map(({ page, id, next }) => ({ page, id, next }));
+      if (!changes.length) return say(`Nothing needed changing: the ${picked.length === 1 ? "box is" : "boxes are"} already like that.`);
+      const label = given.length === 1 && !one.length ? formChangeLabel(changeFor(given[0], a), changes.length) : `change ${plural(changes.length, "form box", "form boxes")}`;
+      await change(s, (bytes) => changeItems(bytes, changes), pastTense(label));
+      const moved = changes.length === 1 ? changes[0].next : null;
+      return say(`Changed ${plural(changes.length, "form box", "form boxes")}${moved ? `: ${JSON.stringify(moved.name)} is now ${Math.round(moved.width)} × ${Math.round(moved.height)} points, its top-left corner ${Math.round(moved.x)} points from the left and ${Math.round(moved.y)} from the top of page ${changes[0].page + 1}` : ""}.`);
     },
   },
   {

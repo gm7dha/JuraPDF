@@ -41,6 +41,7 @@ import { pageFont, type PageFont } from "./fonts";
 import { endMark, keptOn, nextId, noteKept, removeMarked, setKept, startMark } from "./items";
 import { FONTS, arrange, existingContents, frameOf, loadForEditing, saveEdited } from "./watermark";
 import { embedPicture } from "./embedPicture";
+import { answerIn, putBack } from "./forms";
 
 /** Something stops the words or picture being added; the message says what. */
 export class AddProblem extends Error {}
@@ -160,6 +161,8 @@ async function changeOn(doc: PDFDocument, index: number, id: number, next: AddIt
   const was = kept.find((k) => k.id === id);
   if (!was) throw new AddProblem("That isn't on the page any more.");
   const rest = kept.filter((k) => k.id !== id);
+  // What's typed or ticked in a form box goes back in after it's changed.
+  const answer = was.item.kind === "field" ? answerIn(doc, was.item.name) : null;
   if (was.item.kind === "field" ? !removeField(doc, was.item.name) : !removeMarked(page, id)) {
     setKept(page, rest);
     throw new AddProblem("That was changed by another program, so it can't be picked here any more.");
@@ -176,6 +179,9 @@ async function changeOn(doc: PDFDocument, index: number, id: number, next: AddIt
     const written = await drawItem(doc, page, { ...next, page: index } as AddItem, id);
     rest.push({ id, item: written.item, box: written.box });
     arrange(page, before, false);
+    if (answer !== null && written.item.kind === "field") putBack(doc, written.item.name, answer);
+  } else if (answer !== null && was.item.kind === "field" && was.item.field === "round" && doc.getForm().getFieldMaybe(was.item.name)) {
+    putBack(doc, was.item.name, answer);
   }
   setKept(page, rest);
 }

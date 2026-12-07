@@ -178,5 +178,11 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   `jurapdf.gridSize`); the side panel covers the workspace (`.workspace.organizing`) with `OrganizeBar` over the
   Thumbnails list laid out by `thumbGrid` (src/model/sidePanel.ts); drops go before/after by which half across;
   double-click reads a page. The page view stays laid out underneath.
+- **v0.42 (done)** — **Claude changes form boxes**: change_form_boxes (src/mcp/tools.ts) picks JuraPDF's form boxes by
+  name (a round-button set by its name) or page, runs the v0.39 changes through `changedBoxes` in turn (and, for one box,
+  x/y/width/height/new_name/choices), and writes the result with `changeItems`; read_form gives where JuraPDF's boxes
+  sit. `changeOn` (src/pdf/additions.ts) now puts a box's answer back after changing it (`answerIn`/`putBack` in
+  src/pdf/forms.ts), so typed words and ticks survive in the app's window too. `sameBox` compares items whatever
+  their key order.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.
