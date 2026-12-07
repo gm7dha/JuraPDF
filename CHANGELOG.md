@@ -18,6 +18,8 @@ The point in the history for each version is the commit shown (see https://githu
   the left of the window, and going to a page shows the top of both pages in its row.
 - The bar over a new form box no longer squashes its lists to nothing when the box is small.
 - A plainer message if your computer can't read aloud.
+- A plainer message when a PDF is damaged (instead of "Invalid PDF structure"), and messages about files that
+  wouldn't open go away once a PDF does.
 
 ## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
 - New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the

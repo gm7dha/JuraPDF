@@ -5,7 +5,7 @@
  * Other browsers (Safari, Firefox) open with the ordinary file picker and
  * save by downloading.
  */
-import { isPdfName, looksLikePdf, PDF_EXTENSION, PDF_MIME, nameFromFileName } from "../model/pdfFile";
+import { isPdfName, looksLikePdf, openProblem, PDF_EXTENSION, PDF_MIME, nameFromFileName } from "../model/pdfFile";
 import { hasUnsavedChanges, useStore } from "../model/store";
 import { loadPdf, NeedsPassword, pageSizes } from "../pdf/pdfjs";
 import { primeForEditing, sizesNow } from "../pdf/watermark";
@@ -225,6 +225,8 @@ export async function openFile(file: File, password?: string, alreadyAsked = fal
     // Very long PDFs: their page sizes come quicker from reading the file once than from pdf.js page by page.
     const sizes = (!password && doc.numPages > MANY_PAGES ? await sizesNow(bytes) : null) ?? (await pageSizes(doc));
     s.askPassword(null);
+    // Messages about files that wouldn't open are out of date once one has.
+    for (const t of s.toasts) if (t.kind === "error" && /^Couldn't open|isn't a PDF|doesn't look like a PDF/.test(t.text)) s.dismissToast(t.id);
     s.setPdf({ fileName: file.name, bytes, doc, sizes, password, openId: ++opened });
     document.title = `${nameFromFileName(file.name)} · JuraPDF`;
     // Once the first pages are showing, get it ready for changes in the background, so the first one is quick.
@@ -235,7 +237,7 @@ export async function openFile(file: File, password?: string, alreadyAsked = fal
       s.askPassword({ file, wrong: e.wrong });
       return false;
     }
-    s.showToast(`Couldn't open ${file.name}: ${e instanceof Error ? e.message : String(e)}`, "error");
+    s.showToast(`Couldn't open ${file.name}: ${openProblem(e instanceof Error ? e.message : String(e))}`, "error");
     return false;
   } finally {
     useStore.getState().setOpening(null);
