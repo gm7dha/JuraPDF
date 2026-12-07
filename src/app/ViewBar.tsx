@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 
 import { pagesLabel, targetPages } from "../model/pages";
+import { pageBoxText, pageFromTyped } from "../model/pageLabels";
+import { usePageLabels } from "./labelActions";
 import { useStore } from "../model/store";
 import { paperName, sizeLabel } from "../model/pdfFile";
-import { parsePageNumber, parseZoom, zoomIn, zoomLabel, zoomOut } from "../model/zoom";
+import { parseZoom, zoomIn, zoomLabel, zoomOut } from "../model/zoom";
 import { SHAPE_NAMES, type ShapeKind } from "../model/additions";
 import { cancelAdding, startChanging, startField, startInk, startPicture, startShape, startWords } from "./addActions";
 import { Icons } from "./icons";
@@ -60,8 +62,10 @@ export function ViewBar() {
   const count = pdf?.sizes.length ?? 0;
   const platform = detectPlatform();
 
-  const [pageText, setPageText] = useState(String(current + 1));
-  useEffect(() => setPageText(String(current + 1)), [current, pdf]);
+  const labels = usePageLabels();
+  const box = pageBoxText(labels, current, count);
+  const [pageText, setPageText] = useState(box.typed);
+  useEffect(() => setPageText(box.typed), [box.typed, pdf]);
   // Whether this version has a form to fill in (for the form's own buttons).
   const [form, setForm] = useState(false);
   useEffect(() => {
@@ -100,26 +104,27 @@ export function ViewBar() {
       <button type="button" className="icon-button" onClick={() => s().goToPage(current + 1)} disabled={current >= count - 1} aria-label="Next page" title="Next page (→)">
         <Icons.Down />
       </button>
-      <label className="page-number" title="Type a page number and press Enter">
+      <label className="page-number" title={labels ? "Type a page number (as printed on the page, like iii, or counting from the first page) and press Enter" : "Type a page number and press Enter"}>
         <span className="visually-hidden">Page</span>
         <input
           className="small-box"
-          inputMode="numeric"
+          inputMode={labels ? "text" : "numeric"}
+          style={labels ? { width: `${Math.min(10, Math.max(3, pageText.length + 1))}ch` } : undefined}
           value={pageText}
           aria-label="Page number"
           onChange={(e) => setPageText(e.target.value)}
           onFocus={(e) => e.target.select()}
-          onBlur={() => setPageText(String(useStore.getState().currentPage + 1))}
+          onBlur={() => setPageText(pageBoxText(labels, useStore.getState().currentPage, count).typed)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
-              const n = parsePageNumber(pageText, count);
+              const n = pageFromTyped(pageText, labels, count);
               if (n) s().goToPage(n - 1);
               (e.target as HTMLInputElement).blur();
             }
             if (e.key === "Escape") (e.target as HTMLInputElement).blur();
           }}
         />
-        <span className="muted">of {count}</span>
+        <span className="muted">{box.after}</span>
       </label>
       <button
         type="button"
@@ -325,6 +330,12 @@ export function ViewBar() {
             active: trimming,
             key: "C",
             title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
+          },
+          {
+            label: "Page numbering",
+            icon: <Icons.PageNumbers size={16} />,
+            run: () => s().openDialog("pageLabels"),
+            title: "Number the pages the way they're printed (e.g. i, ii, iii, then 1, 2, 3), in the page box and page list here and in other readers",
           },
           { label: "Save pages as a new PDF", icon: <Icons.SaveOut size={16} />, run: () => void saveChosenAsNew(), group: true, title: `Save ${these} as a new PDF` },
           { label: "Split into several PDFs", icon: <Icons.Split size={16} />, run: () => s().openDialog("split"), title: "Split this PDF into several PDFs: every so many pages, or at each bookmark (saved in a zip file)" },

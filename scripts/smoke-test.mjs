@@ -102,7 +102,7 @@ const page = await context.newPage();
 const problems = [];
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Organize pages", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Organize pages", "Page numbering", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
@@ -1683,6 +1683,28 @@ await step("Organize pages: the pages in a grid, dragged into a new order, doubl
   await page.locator('.thumb[data-thumb="2"]').dblclick();
   await page.locator(".thumbnails.grid").waitFor({ state: "detached" });
   expect((await page.evaluate(() => window.jurapdfStore.getState().currentPage)) === 1, "a double-click reading that page");
+});
+
+await step("page numbering: i for the first page, then 1, 2, in the page box and page list", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.evaluate(() => window.jurapdfStore.getState().goToPage(1));
+  await (await toolButton("Page numbering")).click();
+  const dialog = page.getByRole("dialog", { name: "Page numbering" });
+  // Reading page 2, it starts with i for the front page and 1, 2 from here.
+  await dialog.getByRole("combobox", { name: "Range 2: numbers" }).waitFor();
+  await dialog.getByRole("button", { name: "Number the pages" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "number the pages", null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('input[aria-label="Page number"]').value === "1");
+  expect((await page.locator(".page-number .muted").textContent()) === "(2 of 3)", "the page box saying which page it really is");
+  const numbers = await page.locator(".thumb-number").allTextContents();
+  expect(JSON.stringify(numbers) === JSON.stringify(["i", "1", "2"]), `the page list numbered i, 1, 2: ${JSON.stringify(numbers)}`);
+  const box = page.getByRole("textbox", { name: "Page number" });
+  await box.fill("i");
+  await box.press("Enter");
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 0);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  await page.waitForFunction(() => document.querySelector(".thumb-number")?.textContent === "1");
 });
 
 await step("files attached to the PDF: dropped on the Files tab, saved out, and taken off", async () => {

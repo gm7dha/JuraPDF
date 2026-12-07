@@ -32,6 +32,8 @@ import { squeeze } from "../pdf/compress";
 import { AddProblem, addItems, addPicture, addShape, addWords, changeItems, pictureType } from "../pdf/additions";
 import { keptIn } from "../pdf/items";
 import { changedBoxes, formBoxesIn, formChangeLabel, sameBox, takesSize, type FormBoxChange, type FormBoxRef } from "../model/formBoxes";
+import { arePlain, cleanRanges, labelsFor, MOST_START, rangeText, type LabelRange } from "../model/pageLabels";
+import { readPageLabels, setPageLabels } from "../pdf/pageLabels";
 import { moveTo, sameOrder } from "../model/pages";
 import { InputError, bool, noExtras, num, object, oneOf, text } from "./args";
 import { isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
@@ -52,7 +54,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -215,6 +217,9 @@ async function describeDoc(doc: PdfDoc, opts: { words?: boolean } = {}): Promise
     lines.push(`- ${which}: ${paperName(a.width, a.height)}${a.width > a.height ? "" : " (portrait)"}${a.turn ? `, turned ${a.turn}°` : ""}`);
     from = i;
   }
+  const ranges = await readPageLabels(doc.bytes);
+  const labels = labelsFor(ranges, facts.length);
+  if (!arePlain(labels)) lines.push(`- Its pages are numbered ${labels.slice(0, 4).map((l) => JSON.stringify(l)).join(", ")}${facts.length > 4 ? " …" : ""} in readers (number_pages); page numbers in these tools still count from 1 at the first page.`);
   const attached = await listAttachments(doc.bytes);
   if (attached.length) lines.push(`- It carries ${attachmentsCount(attached.length)}: ${attached.map((f) => f.key).join(", ")} (attached_files).`);
   if (opts.words) {
@@ -745,6 +750,64 @@ export const TOOLS: ToolDef[] = [
       const label = additionLabel(item).replace(/^add/, "added");
       await change(s, (bytes) => addWords(bytes, item), label);
       return say(`Added the words to page ${page + 1}, ${Math.round(item.x)} points from the left and ${Math.round(item.y)} from the top.`);
+    },
+  },
+  {
+    name: "number_pages",
+    title: "Number the pages",
+    description:
+      "How the PDF's pages are numbered in readers' page boxes and page lists (page labels), e.g. i, ii, iii for the front pages and then 1, 2, 3, or A-1, A-2 for an appendix. Nothing is printed on the pages (add_headers does that). Give ranges, each starting at a page and numbering on from there until the next range; with neither ranges nor take_off it says how the pages are numbered now.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ranges: {
+          type: "array",
+          description: "The ranges, e.g. [{\"from_page\": 1, \"numbers\": \"i\"}, {\"from_page\": 5, \"numbers\": \"1\"}]. Pages before the first range are numbered 1, 2, 3.",
+          items: {
+            type: "object",
+            properties: {
+              from_page: { type: "number", description: "The page (counting from 1 at the first page) where this range starts." },
+              numbers: { type: "string", enum: ["1", "i", "I", "a", "A", "none"], description: "1, 2, 3 / i, ii, iii / I, II, III / a, b, c / A, B, C, or none (only the words before)." },
+              words_before: { type: "string", description: "Words before each number, e.g. \"A-\" (none if left out)." },
+              start_at: { type: "number", description: "The number of the range's first page (1 if left out)." },
+            },
+            required: ["from_page", "numbers"],
+          },
+        },
+        take_off: { type: "boolean", description: "true: go back to numbering the pages 1, 2, 3 from the first page." },
+      },
+    },
+    async run(s, a) {
+      noExtras(a, ["ranges", "take_off"], "number_pages");
+      const doc = needDoc(s);
+      const count = (await pageFacts(doc.bytes)).length;
+      const describe = (ranges: LabelRange[]) => {
+        if (!ranges.length) return "The pages are numbered 1, 2, 3 from the first page.";
+        const labels = labelsFor(ranges, count);
+        return ["The pages are numbered:", ...ranges.map((r, i) => `- ${rangeText(r, ranges[i + 1]?.from ?? count, labels)}`)].join("\n");
+      };
+      if (bool(a.take_off, "take_off")) {
+        if (a.ranges !== undefined) throw new InputError("take_off goes back to 1, 2, 3, so give it without ranges.");
+        if (!(await readPageLabels(doc.bytes)).length) return say("The pages are already numbered 1, 2, 3 from the first page.");
+        await change(s, (bytes) => setPageLabels(bytes, []), "took off the page numbering");
+        return say("Took off the page numbering: the pages are numbered 1, 2, 3 from the first page again.");
+      }
+      if (a.ranges === undefined) return say(describe(await readPageLabels(doc.bytes)));
+      if (!Array.isArray(a.ranges) || !a.ranges.length) throw new InputError("ranges should be a list of ranges, e.g. [{\"from_page\": 1, \"numbers\": \"i\"}, {\"from_page\": 5, \"numbers\": \"1\"}].");
+      const styles = { "1": "decimal", i: "roman", I: "Roman", a: "letters", A: "Letters", none: "none" } as const;
+      const ranges = (a.ranges as unknown[]).map((r, n) => {
+        const o = object(r, `ranges[${n}]`);
+        noExtras(o, ["from_page", "numbers", "words_before", "start_at"], `ranges[${n}]`);
+        return {
+          from: num(o.from_page, `ranges[${n}].from_page`, { min: 1, max: count, integer: true }) - 1,
+          style: styles[oneOf(o.numbers, ["1", "i", "I", "a", "A", "none"] as const, `ranges[${n}].numbers`)],
+          prefix: o.words_before === undefined ? "" : text(o.words_before, `ranges[${n}].words_before`),
+          start: num(o.start_at, `ranges[${n}].start_at`, { min: 1, max: MOST_START, integer: true, fallback: 1 }),
+        } satisfies LabelRange;
+      });
+      const clean = cleanRanges(ranges, count);
+      await change(s, (bytes) => setPageLabels(bytes, clean), "numbered the pages");
+      return say(describe(clean));
     },
   },
   {

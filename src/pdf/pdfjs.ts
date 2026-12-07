@@ -313,3 +313,12 @@ export async function pageLinks(doc: PDFDocumentProxy, index: number): Promise<L
   }
   return links;
 }
+
+/** The page labels the PDF asks readers to show (i, ii, iii, 1, 2 …), or null when it has none. */
+export async function pageLabelsOf(doc: PDFDocumentProxy): Promise<string[] | null> {
+  try {
+    return await doc.getPageLabels();
+  } catch {
+    return null;
+  }
+}

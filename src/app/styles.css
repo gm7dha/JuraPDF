@@ -3664,3 +3664,43 @@ textarea.form-box {
 .thumbnails.grid .thumb.drop-after::before {
   right: -9px;
 }
+
+/* Page numbering window (v0.43). */
+.labels-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.labels-row {
+  display: grid;
+  grid-template-columns: 80px 1.3fr 1fr 80px 1fr 28px;
+  gap: 8px;
+  align-items: end;
+}
+
+.labels-row .field {
+  margin: 0;
+}
+
+.labels-row .field .text-box {
+  width: 100%;
+  min-width: 0;
+}
+
+.labels-sample {
+  font-size: 12px;
+  padding-bottom: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modal-actions .spacer {
+  flex: 1;
+}
+
+.dialog-hint.error-text {
+  color: var(--danger, #c62828);
+}

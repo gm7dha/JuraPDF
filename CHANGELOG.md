@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
+- New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the
+  front pages, then 1, 2, 3 from where the real page 1 is, or A-1, A-2 for an appendix. Like Acrobat's page labels.
+- The page box at the top and the page list show those numbers (with the real count too, e.g. "iii (3 of 20)"), and
+  you can type one ("iii") to go there. Other readers (Acrobat, Preview, browsers) show them too.
+- Nothing is printed on the pages (Headers and footers does that). Undo puts the numbering back.
+- JuraPDF for Claude can number the pages too: ask "number the first four pages i to iv and the rest from 1".
+
 ## v0.42 — Claude changes form boxes
 - JuraPDF for Claude can now change the form boxes JuraPDF added: move or resize one, rename it, change a list's
   choices, or line several up, make them the same size, space them out evenly, make them required, set their letter

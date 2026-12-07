@@ -20,6 +20,7 @@ import { pagesInView, type Size } from "../model/zoom";
 import { drawPage, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
+import { usePageLabels } from "./labelActions";
 
 /** Worked out once (it's asked for by every picture in the list). */
 let mac: boolean | null = null;
@@ -34,6 +35,7 @@ export function Thumbnails() {
   const selected = useStore((s) => s.selected);
   const organize = useStore((s) => s.organize);
   const gridSize = useStore((s) => s.gridSize);
+  const labels = usePageLabels();
   const listWidth = useStore((s) => s.sideWidth.pages);
   // The list's pictures are drawn again only once a drag of its edge pauses; the grid's sizes are picked, so straight away.
   const listThumbWidth = useSettled(thumbWidthFor(listWidth));
@@ -135,6 +137,7 @@ export function Thumbnails() {
               key={i}
               doc={pdf.doc}
               index={i}
+              label={labels?.[i] ?? null}
               size={size}
               top={layout.boxes[i].top}
               left={layout.lefts?.[i] ?? null}
@@ -177,6 +180,8 @@ export function Thumbnails() {
 interface ThumbProps {
   doc: PDFDocumentProxy;
   index: number;
+  /** The page's label (iii, A-2…), or null for plain page numbers. */
+  label: string | null;
   size: Size;
   /** Where it sits down the list, in CSS pixels. */
   top: number;
@@ -195,6 +200,7 @@ interface ThumbProps {
 const Thumb = memo(function Thumb({
   doc,
   index,
+  label,
   size,
   top,
   left,
@@ -298,7 +304,7 @@ const Thumb = memo(function Thumb({
       onDragEnd={onDragEnd}
     >
       <div className="thumb-picture" ref={holder} style={{ width, height }} />
-      <span className="thumb-number">{index + 1}</span>
+      <span className="thumb-number" title={label === null ? undefined : `Page ${index + 1}, numbered ${label}`}>{label ?? index + 1}</span>
     </div>
   );
 });
