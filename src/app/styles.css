@@ -535,6 +535,13 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
   align-items: center;
+  /* A click on a message lands on the page under it (it often sits where you want to click); only its × is a button. */
+  pointer-events: none;
+}
+
+.toasts .icon-button,
+.toasts button {
+  pointer-events: auto;
 }
 
 .toast {
@@ -1812,9 +1819,20 @@ span.bookmark-fold {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   white-space: nowrap;
+  /* As wide as its buttons, not squeezed to the width of a small box (its lists shrank to nothing). */
+  width: max-content;
+}
+
+.draft-bar > * {
+  flex: none;
+}
+
+.draft-bar input[type="checkbox"] {
+  width: auto;
 }
 
 .draft-bar select {
+  width: auto;
   max-width: 150px;
   padding: 3px 4px;
   font-size: 12px;
@@ -2164,7 +2182,8 @@ span.bookmark-fold {
   height: 1px;
 }
 
-.field-name {
+.field-name,
+.draft-bar .field-name {
   width: 120px;
   padding: 3px 5px;
   font-size: 12px;
@@ -3184,8 +3203,7 @@ textarea.form-box {
   gap: 2px;
   min-width: 0;
   flex: 0 1 auto;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .quick-tools::-webkit-scrollbar {
@@ -3250,6 +3268,14 @@ textarea.form-box {
   margin-top: 9px;
 }
 
+.tool-menu-item.group:first-child {
+  margin-top: 0;
+}
+
+.tool-menu-item.group:first-child::before {
+  display: none;
+}
+
 .tool-menu-item.group::before {
   content: "";
   position: absolute;
@@ -3299,8 +3325,15 @@ textarea.form-box {
 
 /* A narrower window: the less-used top bar buttons lose their words first, so the PDF's name keeps room. */
 @media (max-width: 1320px) {
-  .button-label.minor,
+  .button-label.minor:not(.later),
   .badge-extra {
+    display: none;
+  }
+}
+
+/* New and Open keep their words a little longer: they're how a PDF is started or opened. */
+@media (max-width: 1180px) {
+  .button-label.minor.later {
     display: none;
   }
 }
@@ -3623,6 +3656,12 @@ textarea.form-box {
   inset: 0;
   z-index: 30;
   border-right: none;
+}
+
+/* The pages stay where they were under it (not squeezed into the side panel's place), so they needn't be laid out
+   and drawn again small, and are still there when Organize pages closes. */
+.workspace.organizing .page-scroller {
+  grid-column: 2;
 }
 
 .organize-bar {

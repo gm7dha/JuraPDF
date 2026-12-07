@@ -55,12 +55,15 @@ export function resolveZoom(mode: ZoomMode, pages: Size[], view: Size, sideBySid
   return clampZoom(mode);
 }
 
-/** Pages side by side, two to a row (1 and 2, 3 and 4, …): each row's size, the two widths added together. */
+/**
+ * Pages side by side, two to a row (1 and 2, 3 and 4, …): each row's size. A pair meets in the middle of the window,
+ * so it needs twice the wider page's width (a page on its side beside a standing one would otherwise run off the left).
+ */
 export function pairSizes(pages: Size[]): Size[] {
   const rows: Size[] = [];
   for (let i = 0; i < pages.length; i += 2) {
     const [a, b] = [pages[i], pages[i + 1]];
-    rows.push(b ? [a[0] + b[0], Math.max(a[1], b[1])] : a);
+    rows.push(b ? [2 * Math.max(a[0], b[0]), Math.max(a[1], b[1])] : a);
   }
   return rows;
 }
@@ -122,7 +125,8 @@ export function layoutPages(pages: Size[], zoom: number, sideBySide = false): { 
       const [l, r] = row;
       boxes.push({ top: y + Math.round((rowH - l.height) / 2), ...l, shift: -(PAGE_GAP / 2 + l.width / 2) });
       boxes.push({ top: y + Math.round((rowH - r.height) / 2), ...r, shift: PAGE_GAP / 2 + r.width / 2 });
-      width = Math.max(width, l.width + r.width + PAGE_GAP);
+      // The middle of the row is the middle of the window, so the wider page sets how wide the row is.
+      width = Math.max(width, 2 * Math.max(l.width, r.width) + PAGE_GAP);
     } else {
       boxes.push({ top: y, ...row[0] });
       width = Math.max(width, sideBySide ? 2 * row[0].width + PAGE_GAP : row[0].width);

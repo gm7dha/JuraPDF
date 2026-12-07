@@ -5,6 +5,21 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.45.1 — Fixes from a look round
+- On a narrower window (a laptop, or JuraPDF beside another window) the drawing tools that don't fit on the bar now go
+  in an **Add** list beside it. Before, the line, arrow, pen, note, sign and stamp buttons simply vanished.
+- The pages no longer go blank after **Organize pages** closes. (They're also not drawn again small behind it, so it
+  opens quicker on a big PDF.)
+- The "Click on a page…" messages at the bottom no longer get in the way: a click on one lands on the page under it,
+  and picking one tool after another shows just the latest message, not a pile of them.
+- **New** and **Open** at the top keep their words on more window sizes, so they're easier to find.
+- Tidied a stray line at the top of the Pages list.
+- **Pages side by side** with a page on its side (landscape) beside a standing one: the wide page no longer runs off
+  the left of the window, and going to a page shows the top of both pages in its row.
+- The bar over a new form box no longer squashes its lists to nothing when the box is small.
+- A plainer message if your computer can't read aloud.
+- A plainer message when a PDF is damaged (instead of "Invalid PDF structure"), and messages about files that
+  wouldn't open go away once a PDF does.
 ## v0.45 — Remove hidden information
 - New in the More list: **Remove hidden information**. Before you send a PDF to someone, see what it carries that
   doesn't show on its pages, and tick what to take out: its details (title, author, the program it was made in,

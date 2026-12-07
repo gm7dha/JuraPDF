@@ -1709,6 +1709,21 @@ await step("Organize pages: the pages in a grid, dragged into a new order, doubl
   await page.locator('.thumb[data-thumb="2"]').dblclick();
   await page.locator(".thumbnails.grid").waitFor({ state: "detached" });
   expect((await page.evaluate(() => window.jurapdfStore.getState().currentPage)) === 1, "a double-click reading that page");
+  // The page being read is drawn (the pages behind the grid aren't left blank).
+  await page.waitForFunction(() => !!document.querySelector('.page[data-page="2"] canvas'), null, { timeout: 5_000 }).catch(() => {
+    throw new Error("page 2 was left blank after Organize pages closed");
+  });
+});
+
+await step("tools without room on a narrow bar are in its Add list", async () => {
+  await page.setViewportSize({ width: 1000, height: 860 });
+  await page.locator(".tool-menu-button", { hasText: "Add" }).click();
+  await page.locator('.tool-menu[aria-label="Add"]').getByRole("button", { name: "Stamp" }).waitFor();
+  await page.keyboard.press("Escape");
+  // A wide window has room for them all.
+  await page.setViewportSize({ width: 1700, height: 860 });
+  await page.locator(".tool-menu-button", { hasText: "Add" }).waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 1280, height: 860 });
 });
 
 await step("page numbering: i for the first page, then 1, 2, in the page box and page list", async () => {

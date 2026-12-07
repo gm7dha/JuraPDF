@@ -71,7 +71,13 @@ function speak(text: string, mine: number): Promise<boolean> {
       // Stopping or starting again cancels speech; anything else (no voice on this computer) stops reading.
       if (run === mine && e.error !== "interrupted" && e.error !== "canceled") {
         stopReadingAloud();
-        say(`Couldn't read aloud (${e.error}). This computer may have no voices for speech.`, "error");
+        console.warn("Read aloud stopped:", e.error);
+        say(
+          e.error === "not-allowed"
+            ? "The browser didn't let JuraPDF speak just then. Click Read aloud again."
+            : "Couldn't read aloud: this computer may have no voices for speech. Check its speech or accessibility settings.",
+          "error",
+        );
       }
       resolve(false);
     };

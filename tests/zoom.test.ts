@@ -179,6 +179,14 @@ describe("pages side by side", () => {
     expect(width).toBe(2 * boxes[0].width + PAGE_GAP + 2 * PAGE_MARGIN_X);
   });
 
+  it("leaves room for a page on its side beside a standing one (they meet in the middle)", () => {
+    const wide: Size = [A4[1], A4[0]];
+    expect(pairSizes([wide, A4])).toEqual([[2 * wide[0], A4[1]]]);
+    const { boxes, width } = layoutPages([wide, A4], 1, true);
+    // The left page's far edge is no further from the middle than half the laid-out width.
+    expect(-(boxes[0].shift ?? 0) + boxes[0].width / 2).toBeLessThanOrEqual(width / 2);
+  });
+
   it("centres a shorter page up and down beside a taller one", () => {
     const { boxes } = layoutPages([A4, [595.28, 420]], 1, true);
     expect(boxes[1].top - boxes[0].top).toBe(Math.round((boxes[0].height - boxes[1].height) / 2));

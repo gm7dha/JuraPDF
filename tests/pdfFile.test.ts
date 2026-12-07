@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPdfName, looksLikePdf, nameFromFileName, paperName, sizeLabel } from "../src/model/pdfFile";
+import { isPdfName, looksLikePdf, nameFromFileName, openProblem, paperName, sizeLabel } from "../src/model/pdfFile";
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -29,5 +29,12 @@ describe("PDF files", () => {
     expect(paperName(841.89, 595.28)).toBe("A4 landscape");
     expect(paperName(612, 792)).toBe("Letter");
     expect(paperName(283.46, 283.46)).toBe("100 × 100 mm");
+  });
+});
+
+describe("why a PDF couldn't be opened", () => {
+  it("says a damaged file is damaged, in plain words", () => {
+    expect(openProblem("Invalid PDF structure.")).toMatch(/damaged/);
+    expect(openProblem("Something else went wrong")).toBe("Something else went wrong");
   });
 });

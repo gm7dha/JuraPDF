@@ -139,7 +139,10 @@ export function PageView() {
     }
     const box = layout.boxes[goTo.page];
     if (!box) return;
-    el.scrollTop = Math.max(0, box.top - PAGE_MARGIN_Y / 2);
+    // Side by side, the top of the pair's row (the page beside it may be the taller one).
+    const partner = sideBySide ? layout.boxes[goTo.page ^ 1] : undefined;
+    const top = partner?.shift !== undefined ? Math.min(box.top, partner.top) : box.top;
+    el.scrollTop = Math.max(0, top - PAGE_MARGIN_Y / 2);
     scrollPos.current.top = el.scrollTop;
     // The page asked for stays the current one while the view stays put, even when it can't
     // scroll to the top of the window (the last pages of a PDF).

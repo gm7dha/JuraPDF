@@ -47,3 +47,13 @@ export function paperName(width: number, height: number): string {
   if (hit) return `${hit[0]}${turned}`;
   return `${Math.round(w)} × ${Math.round(h)} mm`;
 }
+
+/**
+ * Why a PDF couldn't be opened, in plain words. pdf.js's own messages ("Invalid PDF structure.") mean the file is
+ * damaged or cut short (often a download that didn't finish); anything else is passed on as it is.
+ */
+export function openProblem(message: string): string {
+  if (/invalid pdf structure|missing pdf|bad xref|xref|unexpected end|eof|corrupt/i.test(message))
+    return "it looks damaged or cut short (a download that didn't finish, perhaps). Try getting it again.";
+  return message;
+}
