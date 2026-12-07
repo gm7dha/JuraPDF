@@ -247,6 +247,12 @@ function useShortcuts() {
         openSearch();
         return;
       }
+      if (mod && !e.altKey && key === "h" && s.pdf) {
+        if (document.querySelector('[aria-modal="true"]')) return;
+        e.preventDefault();
+        openSearch(true);
+        return;
+      }
       if (s.search && (e.key === "F3" || (mod && !e.altKey && key === "g"))) {
         if (document.querySelector('[aria-modal="true"]')) return;
         e.preventDefault();

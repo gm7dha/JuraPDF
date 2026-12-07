@@ -244,6 +244,32 @@ await step("finding words: highlights, a count, next and previous, then close", 
   await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 0);
 });
 
+await step("find and replace: every place replaced in one go, the old words no longer found, then undone", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.locator(".page-scroller").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+h");
+  const find = page.getByLabel("Words to find");
+  await find.fill("smoke page");
+  await countIs("1 of 3");
+  await page.getByLabel("Replace with").fill("Trial page");
+  await page.locator(".replace-row").getByRole("button", { name: "Replace all" }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, steps, { timeout: 20_000 });
+  const label = await page.evaluate(() => window.jurapdfStore.getState().past.at(-1).label);
+  expect(label === "replace “smoke page” with “Trial page” in 3 places", `the undo step naming the replacing: ${label}`);
+  const words = await page.evaluate(async () => {
+    const doc = window.jurapdfStore.getState().pdf.doc;
+    return (await (await doc.getPage(2)).getTextContent()).items.map((i) => i.str).join(" ");
+  });
+  expect(/Trial page 2/.test(words), `the new words written on page 2: ${words}`);
+  // The old words are covered over: searching for them again finds nothing.
+  await countIs("Not found");
+  await find.fill("trial page");
+  await countIs("1 of 3");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("going to a page", async () => {
   await page.locator('.thumb[data-thumb="3"]').click();
   await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 2);

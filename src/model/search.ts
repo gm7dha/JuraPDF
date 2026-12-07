@@ -55,6 +55,8 @@ export interface SearchState {
   scrollTo: number | null;
   /** Changes for each new look through (so an old one can't land late). */
   run: number;
+  /** The words to put in their place, when the Replace row is open (null or left out: closed). */
+  replace?: string | null;
 }
 
 const QUOTES: Record<string, string> = {

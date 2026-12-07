@@ -36,7 +36,8 @@ import { arePlain, cleanRanges, labelsFor, MOST_START, rangeText, type LabelRang
 import { readPageLabels, setPageLabels } from "../pdf/pageLabels";
 import { moveTo, sameOrder } from "../model/pages";
 import { InputError, bool, noExtras, num, object, oneOf, text } from "./args";
-import { isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
+import { bitDetails, isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
+import { changedWords, hiddenBits, planReplace, replaceLabel } from "../model/replace";
 import { lettersBox, markFrom, marksLabel, type Mark } from "../model/redact";
 import { findOnPage, foldQuery, pageWords as searchWords } from "../model/search";
 import { MOST_MARKS } from "../live/protocol";
@@ -54,7 +55,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -962,6 +963,60 @@ export const TOOLS: ToolDef[] = [
       const description = typeof a.description === "string" ? a.description.trim().slice(0, 300) : "";
       await change(s, (b) => addAttachment(b, { name, bytes, description }), `attached ${name}`);
       return say(`Attached ${name} (${sizeLabel(bytes.length)}) to ${doc.name}. It's carried inside the PDF; readers list it under attachments (JuraPDF's Files tab).`);
+    },
+  },
+  {
+    name: "replace_words",
+    title: "Replace words",
+    description:
+      "Find words in the PDF and put other words in their place (like Find and replace in the app): each place is covered over and the new words written where the old ones were, in the PDF's own font and size where it has the letters (else the nearest built-in font), in black on white (the app reads the real colours: in live mode, the user's tab can also do it with its search bar's Replace). Capitals and accents don't matter unless match_capitals. An empty replace_with takes the words out. The old words are covered, not taken out of the file: for private details use mark_for_black_out. All of it is one change.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        find: { type: "string", description: "The words to find, e.g. \"W245354\"." },
+        replace_with: { type: "string", description: "The words to put in their place (\"\" takes them out)." },
+        match_capitals: { type: "boolean", description: "Only find words written with the same capitals and accents (false if left out)." },
+        pages: { ...PAGES, description: `Only on these pages (every page if left out). ${PAGES.description}` },
+      },
+      required: ["find", "replace_with"],
+    },
+    async run(s, a) {
+      noExtras(a, ["find", "replace_with", "match_capitals", "pages"], "replace_words");
+      const doc = needDoc(s);
+      const find = text(a.find, "find");
+      const replacement = typeof a.replace_with === "string" ? a.replace_with : text(a.replace_with, "replace_with");
+      if (/[\r\n]/.test(replacement)) throw new InputError("replace_with should be on one line.");
+      const matchCase = bool(a.match_capitals, "match_capitals");
+      const folded = foldQuery(find, matchCase);
+      if (!folded.trim()) throw new InputError("find should have some words in it.");
+      const all = await pageBits(doc.bytes);
+      const pages = a.pages === undefined ? all.map((_, i) => i) : pagesOf(a.pages, all.length, "pages");
+      // Pages with a place found, then looked at closely (words already covered over by JuraPDF don't count).
+      const likely = pages.filter((p) => findOnPage(searchWords(all[p], matchCase), folded, p).length);
+      const details = await bitDetails(doc.bytes, likely);
+      const kept = await keptIn(doc.bytes);
+      const hits = likely.flatMap((p) => {
+        const here = details.get(p) ?? [];
+        const covers = (kept[p] ?? []).flatMap((k) => (k.item.kind === "words" && k.item.cover ? [k.item.cover] : []));
+        const hidden = hiddenBits(here, covers);
+        return findOnPage(searchWords(here.map((d, i) => ({ str: hidden[i] ? "" : d.str, hasEOL: d.hasEOL })), matchCase), folded, p);
+      });
+      if (!hits.length) return say(`${JSON.stringify(find)} isn't in the PDF${a.pages === undefined ? "" : " on those pages"}. (Scanned pages have no words until they're read in the app.)`);
+      const plan = planReplace(hits, replacement, details, kept);
+      if (!plan.runs.length && !plan.changes.length) throw new InputError("Those words run sideways or upside down, so they can't be replaced.");
+      const label = replaceLabel(find, replacement, plan.done).replace(/^replace/, "replaced").replace(/^take out/, "took out");
+      await change(
+        s,
+        async (bytes) => {
+          let out = bytes;
+          if (plan.changes.length) out = await changeItems(out, plan.changes);
+          if (plan.runs.length) out = await addItems(out, plan.runs.map((r) => changedWords(r.run, r.page, r.text)));
+          return out;
+        },
+        label,
+      );
+      const where = pagesLabel([...new Set(hits.map((h) => h.page))]);
+      return say(`${replacement ? "Replaced" : "Took out"} ${plural(plan.done, "place")} (${where}).${plan.skipped ? ` ${plural(plan.skipped, "place")} couldn't be: the words run sideways or upside down.` : ""}`);
     },
   },
   {

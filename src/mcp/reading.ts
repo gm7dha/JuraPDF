@@ -9,6 +9,7 @@ import { getDocument, Util, type PDFDocumentProxy } from "pdfjs-dist/legacy/buil
 import * as pdfjsWorker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
 
 import { textBoxFrom, type TextBox } from "../model/redact";
+import { bitDetailsFrom, type BitDetails, type RunFont } from "../model/replace";
 import { normalRotation } from "../model/watermark";
 import { LockedPdf } from "../pdf/watermark";
 
@@ -130,6 +131,44 @@ export async function pageBoxes(bytes: Uint8Array, pages: number[]): Promise<(Te
         bits.push(box ? { ...box, hasEOL: item.hasEOL } : { str: item.str, x: 0, y: 0, width: 0, height: 0, hasEOL: item.hasEOL });
       }
       out.push(bits);
+      page.cleanup();
+    }
+    return out;
+  } catch (e) {
+    if (e instanceof Error && /password/i.test(e.name + e.message)) throw new LockedPdf();
+    throw e;
+  } finally {
+    void doc?.destroy();
+  }
+}
+
+/**
+ * The chosen pages' bits of words with what replacing them needs (as the
+ * app's pageBitDetails): each one's box, run (with its font as the PDF names
+ * it, so changed words keep it) and the JuraPDF addition it's in.
+ */
+export async function bitDetails(bytes: Uint8Array, pages: number[]): Promise<Map<number, BitDetails[]>> {
+  let doc: PDFDocumentProxy | null = null;
+  try {
+    doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise;
+    const out = new Map<number, BitDetails[]>();
+    for (const i of pages) {
+      const page = await doc.getPage(i + 1);
+      // Reading the page's drawing loads its fonts, so their names can be told.
+      await page.getOperatorList().catch(() => null);
+      const unit = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent({ includeMarkedContent: true });
+      const fontOf = (name: string): RunFont | null => {
+        try {
+          if (!page.commonObjs.has(name)) return null;
+          const f = page.commonObjs.get(name) as { name?: string; bold?: boolean; black?: boolean; italic?: boolean };
+          if (!f?.name) return null;
+          return { base: f.name, bold: !!(f.bold || f.black) || /bold|black|heavy/i.test(f.name), italic: !!f.italic || /italic|oblique/i.test(f.name) };
+        } catch {
+          return null;
+        }
+      };
+      out.set(i, bitDetailsFrom(content.items, content.styles, unit.transform, fontOf));
       page.cleanup();
     }
     return out;
