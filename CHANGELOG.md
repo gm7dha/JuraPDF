@@ -14,6 +14,10 @@ The point in the history for each version is the commit shown (see https://githu
   and picking one tool after another shows just the latest message, not a pile of them.
 - **New** and **Open** at the top keep their words on more window sizes, so they're easier to find.
 - Tidied a stray line at the top of the Pages list.
+- **Pages side by side** with a page on its side (landscape) beside a standing one: the wide page no longer runs off
+  the left of the window, and going to a page shows the top of both pages in its row.
+- The bar over a new form box no longer squashes its lists to nothing when the box is small.
+- A plainer message if your computer can't read aloud.
 
 ## v0.43 — Page numbering (i, ii, iii, then 1, 2, 3)
 - New in the Pages list: **Page numbering**. Number the pages the way they're printed: for example i, ii, iii for the

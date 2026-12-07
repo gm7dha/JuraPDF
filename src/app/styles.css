@@ -1819,9 +1819,20 @@ span.bookmark-fold {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   white-space: nowrap;
+  /* As wide as its buttons, not squeezed to the width of a small box (its lists shrank to nothing). */
+  width: max-content;
+}
+
+.draft-bar > * {
+  flex: none;
+}
+
+.draft-bar input[type="checkbox"] {
+  width: auto;
 }
 
 .draft-bar select {
+  width: auto;
   max-width: 150px;
   padding: 3px 4px;
   font-size: 12px;
@@ -2171,7 +2182,8 @@ span.bookmark-fold {
   height: 1px;
 }
 
-.field-name {
+.field-name,
+.draft-bar .field-name {
   width: 120px;
   padding: 3px 5px;
   font-size: 12px;
