@@ -3043,6 +3043,32 @@ textarea.form-box {
   pointer-events: none;
 }
 
+.details-form {
+  display: grid;
+  gap: 8px;
+}
+
+.details-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 16px 0 4px;
+  font-size: 13px;
+}
+
+.details-facts div {
+  display: contents;
+}
+
+.details-facts dt {
+  color: var(--ink-2);
+}
+
+.details-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .link-draft {
   position: absolute;
   box-sizing: border-box;

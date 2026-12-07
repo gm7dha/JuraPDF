@@ -151,5 +151,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   shown box through `toPageSpace`, /Dest [page /XYZ null null null] or a URI action); `linkTarget` reads what's typed;
   `linkActions.ts` + `LinkBar.tsx` (placing {kind: "link"}, `linkBox` in the store, Ctrl+K, picked words → `linkPicked`).
   Claude's add_link (take_off: true removes).
+- **v0.34 (done)** — **PDF details**: `DetailsDialog.tsx` (More list); `readDetails`/`writeDetails` (src/pdf/details.ts: the
+  Info dictionary, empty ones deleted, ModDate set, the catalog's XMP /Metadata taken out so Acrobat doesn't show the old
+  title); `src/model/details.ts` pure. Claude's pdf_details.
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

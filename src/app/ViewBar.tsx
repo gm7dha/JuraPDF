@@ -361,6 +361,7 @@ export function ViewBar() {
             title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
           },
           { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
+          { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
           { label: "Make smaller", icon: <Icons.Squeeze size={16} />, run: () => s().openDialog("compress"), title: "Make smaller: shrink the PDF's big pictures and tidy it, for email or the web" },
           { label: "Save the words as text", icon: <Icons.SaveText size={16} />, run: () => void saveWordsAsText(), title: "Save all the words in this PDF as a text file" },
         ]}

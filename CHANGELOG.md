@@ -5,6 +5,12 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.34 — PDF details
+- **PDF details** (in the More list): change the PDF's title, author, subject and keywords, the details other readers
+  show under Properties or Info (and use as the window's name instead of the file's name). It also shows facts about
+  the file: its size, pages, the program it was made in, and when it was made and last changed.
+- Claude can read and change the details too.
+
 ## v0.33 — Make your own links
 - **Add a link** (in the More list, or Ctrl+K): drag a box over words or a picture, then type a page number, a web
   address or an email address. Clicking there then goes to that page or opens the address, in JuraPDF and in every
