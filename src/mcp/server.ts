@@ -13,8 +13,10 @@
  */
 // First: nothing but MCP may reach stdout.
 import { log } from "./quietStdout";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -24,6 +26,7 @@ import { startLiveServer } from "./websocket";
 import { LIVE_PORTS } from "../live/protocol";
 import { Session } from "./session";
 import { callTool, FORMAT_GUIDE, TOOLS } from "./tools";
+import { setPackFontSource } from "../pdf/packFonts";
 
 /** Set when the extension is bundled (scripts/build-claude-extension.mjs). */
 declare const __JURAPDF_VERSION__: string | undefined;
@@ -38,7 +41,24 @@ function folderPath(): string {
   return join(homedir(), "Documents", "JuraPDF");
 }
 
+/** The font pack's files: beside the bundled server (fonts/…), or the app's public/ folder when run from the source. */
+function packFontsFromDisk(): void {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const roots = [join(here, ".."), join(here, "..", "..", "public")];
+  setPackFontSource(async (path) => {
+    for (const root of roots) {
+      try {
+        return new Uint8Array(await readFile(join(root, path)));
+      } catch {
+        // try the next place
+      }
+    }
+    throw new Error(`The font ${path} is missing from the extension. Reinstalling JuraPDF for Claude should bring it back.`);
+  });
+}
+
 async function main() {
+  packFontsFromDisk();
   const folder = new PdfFolder(folderPath());
   log(`JuraPDF ${VERSION}: PDF folder ${folder.root}`);
   let session: Session | null = null;

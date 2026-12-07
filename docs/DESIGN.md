@@ -142,5 +142,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.30 (done)** — **form Tab order**: `setTabOrder` (src/pdf/forms.ts) sorts each page's widgets within their
   /Annots slots by where they show (`tabOrder` rows or columns) and sets /Tabs /R or /C; FormLayer follows the page's
   /Tabs (`tabWaysIn`). More list: "Tab order: across, then down" / "down, then across".
+- **v0.31 (done)** — **Claude and the font pack**: the extension carries public/fonts (with the OFL licences) and
+  reads them from disk (`setPackFontSource`); add_words, add_watermark and add_headers take pack:<File>-<Style>.
 - **Next (Tungsten-style)** — picking several form boxes to change together.
 - **Later** — more Tungsten-style form tools.

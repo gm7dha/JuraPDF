@@ -162,7 +162,7 @@
   `fontLabel` in watermark.ts; `baselineOf`/`screenFontOf` in additions.ts). `embedFontChoice` / `lettersMissing` (src/pdf/packFonts.ts,
   fontkit, subset; `setPackFontSource` for tests) write them; `screenFonts.ts` loads them as FontFaces (overrides = hhea, so
   `packBaseline` matches); `FontSelect.tsx` is the font list everywhere. Typed signatures (`HANDWRITING`) use pack fonts.
-  Installed apps fetch the whole pack once for offline (main.tsx). Claude's tools still take built-in fonts only.
+  Installed apps fetch the whole pack once for offline (main.tsx). Claude's tools take them too (v0.31: `FONT_CHOICES` in tools.ts; the extension carries `fonts/`, read from disk by `packFontsFromDisk` in server.ts).
 - New PDF (v0.24, `NewPdfDialog.tsx`, TopBar "New" and the start screen; `src/model/newPdf.ts` pure: `PAPER_SIZES`, `newPageSize`,
   `pageCount`, `cleanNewPdf` (localStorage `jurapdf.newPdf`, name not kept); `blankPdf` in src/pdf/pages.ts, also used by Claude's
   new_pdf): `startNewPdf` (fileActions.ts) asks before losing unsaved changes, then opens the bytes through `openFile`.
