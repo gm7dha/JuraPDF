@@ -9,6 +9,8 @@ import { jpgOrientation, swapsSides } from "../model/exif";
 import { PDFDocument } from "pdf-lib";
 
 import { pagesLabel, partName, splitAt, splitEvery } from "../model/pages";
+import { allowedText, lockedName, passwordProblem } from "../model/lock";
+import { lockPdf } from "../pdf/lock";
 import { paperChangeLabel, type PaperFit, type PaperTurn } from "../model/paperSize";
 import { MOST_NEW_PAGES, newPageSize, newPdfLabel, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { looksLikePdf, paperName, PDF_EXTENSION, sizeLabel } from "../model/pdfFile";
@@ -58,7 +60,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), change_paper_size (make pages A4, Letter, etc., what is on them shrunk or enlarged to fit), delete_pages (one page must stay), move_pages, reorder_pages (reverse the order, or put double-sided scans' fronts and backs together), add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), change_paper_size (make pages A4, Letter, etc., what is on them shrunk or enlarged to fit), delete_pages (one page must stay), move_pages, reorder_pages (reverse the order, or put double-sided scans' fronts and backs together), add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), lock_pdf (a copy that needs a password to open, saved in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -1729,6 +1731,44 @@ export const TOOLS: ToolDef[] = [
       }
       writeOut(s, path, bytes);
       return say(`Saved ${pagesLabel(pages)} as ${path.split(/[\\/]/).pop()} in ${folder.root}.`);
+    },
+  },
+  {
+    name: "lock_pdf",
+    title: "Save a copy locked with a password",
+    description:
+      "Save a copy of the PDF in the JuraPDF folder that needs a password to open (AES-256, as Acrobat and other readers use), choosing whether people may print it, copy its words or change it. The PDF being worked on doesn't change. Only do this when the user gives the password to use.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        password: { type: "string", description: "At least 4 letters or numbers." },
+        filename: { type: "string", description: 'Left out: the PDF\'s name with " (locked)".' },
+        allow_printing: { type: "boolean", description: "true if left out." },
+        allow_copying: { type: "boolean", description: "true if left out." },
+        allow_changes: { type: "boolean", description: "false if left out." },
+        overwrite: { type: "boolean" },
+      },
+      required: ["password"],
+    },
+    async run(s, a) {
+      noExtras(a, ["password", "filename", "allow_printing", "allow_copying", "allow_changes", "overwrite"], "lock_pdf");
+      const doc = needDoc(s);
+      const folder = needFolder(s);
+      const password = typeof a.password === "string" ? a.password : "";
+      const problem = passwordProblem(password, password);
+      if (problem) throw new InputError(problem);
+      const choice = { password, print: bool(a.allow_printing, "allow_printing", true), copy: bool(a.allow_copying, "allow_copying", true), change: bool(a.allow_changes, "allow_changes", false) };
+      const path = folder.pathFor(typeof a.filename === "string" && a.filename.trim() ? a.filename : lockedName(doc.name), [PDF_EXTENSION], "PDF");
+      checkFree(s, path, a.overwrite);
+      let bytes: Uint8Array<ArrayBuffer>;
+      try {
+        bytes = await lockPdf(doc.bytes, choice);
+      } catch (e) {
+        if (e instanceof LockedPdf) throw new InputError("This PDF already has a password or protection, so it can't be locked again.");
+        throw e;
+      }
+      writeOut(s, path, bytes);
+      return say(`Saved a locked copy as ${path.split(/[\\/]/).pop()} in ${folder.root}: it needs the password to open, and ${allowedText(choice)}.`);
     },
   },
   {

@@ -352,6 +352,9 @@ describe("files", () => {
     expect(await ok(s, "split_pdf", { filename: "Part", every: 1 })).toMatch(/into 2 PDFs .*Part \(1, page 1\)\.pdf, Part \(2, page 2\)\.pdf\.$/);
     expect(await pageWords(new Uint8Array(readFileSync(join(dir, "Part (2, page 2).pdf"))), [0])).toEqual(["Report page 3"]);
     expect(await bad(s, "split_pdf", { filename: "Part", every: 1 })).toMatch(/already a file/);
+    expect(await bad(s, "lock_pdf", { password: "abc" })).toMatch(/at least 4/);
+    expect(await ok(s, "lock_pdf", { password: "kevin1", allow_copying: false })).toBe(`Saved a locked copy as Report (locked).pdf in ${dir}: it needs the password to open, and can be printed, but not copied from or changed.`);
+    expect(new TextDecoder("latin1").decode(readFileSync(join(dir, "Report (locked).pdf")))).toMatch(/\/Encrypt/);
     expect(await ok(s, "copy_pages", { pages: 1 })).toBe("Copied page 1: the copy is page 2.");
     expect(await ok(s, "undo")).toMatch(/copied page 1/);
     expect(await ok(s, "list_pdfs")).toMatch(/- Just page 2\.pdf/);

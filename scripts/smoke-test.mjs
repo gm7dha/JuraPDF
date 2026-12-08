@@ -1964,6 +1964,26 @@ await step("words in a font from the font pack land where they were typed", asyn
   await page.keyboard.press("Control+z");
 });
 
+await step("lock with a password: a locked copy is saved, the PDF open here unchanged", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await (await toolButton("Lock with a password")).click();
+  const dialog = page.getByRole("dialog", { name: "Lock with a password" });
+  await dialog.getByLabel("Password", { exact: true }).fill("kev");
+  await dialog.getByLabel("Password again").fill("kev");
+  await dialog.getByRole("button", { name: "Save a locked copy" }).click();
+  await dialog.getByRole("alert").getByText("Use at least 4").waitFor();
+  await dialog.getByLabel("Password", { exact: true }).fill("kevin1");
+  await dialog.getByLabel("Password again").fill("kevin1");
+  await dialog.getByLabel("Copy its words").uncheck();
+  expect(/can be printed, but not copied from or changed/.test(await dialog.textContent()), "it says what people may do");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Save a locked copy" }).click()]);
+  expect(/\(locked\)\.pdf$/.test(download.suggestedFilename()), `the copy's name: ${download.suggestedFilename()}`);
+  const locked = (await readFile(await download.path())).toString("latin1");
+  expect(locked.includes("/Encrypt") && locked.includes("/AESV3") && !locked.includes("Smoke page"), "the copy is encrypted");
+  await dialog.waitFor({ state: "detached" });
+  expect((await page.evaluate(() => window.jurapdfStore.getState().past.length)) === steps, "the open PDF isn't changed");
+});
+
 await step("many PDFs at once: two PDFs stamped on every page, saved in one zip", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.getByRole("button", { name: "Many", exact: true }).click();
