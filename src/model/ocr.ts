@@ -61,3 +61,26 @@ export function readingSummary(perPage: Map<number, number>): string {
   if (!total) return `No words found in the pictures on ${where}.`;
   return `Found ${total} ${total === 1 ? "word" : "words"} in the pictures on ${where}. They can now be picked, copied and found with Ctrl+F.`;
 }
+
+/** Fewer letters than this on a page and it has no words worth speaking of (a scan, a photo or a blank page). */
+export const FEW_LETTERS = 3;
+
+/** The pages (from 0) with no words of their own, from how many letters each page has. */
+export function pagesWithoutWords(letters: readonly number[]): number[] {
+  return letters.flatMap((n, i) => (n < FEW_LETTERS ? [i] : []));
+}
+
+/**
+ * Whether to offer to read a newly opened PDF's scans: when at least half its
+ * pages have no words of their own (one blank page in a typed PDF isn't a scan).
+ */
+export function offerToRead(letters: readonly number[]): boolean {
+  const none = pagesWithoutWords(letters).length;
+  return none > 0 && none * 2 >= letters.length;
+}
+
+/** For the offer: "This PDF looks like a scan" or "12 of its 20 pages look like scans". */
+export function scanOfferText(pages: number, total: number): string {
+  if (pages === total) return total === 1 ? "This page looks like a scan or a photo" : "This PDF looks like a scan";
+  return `${pages} of its ${total} pages look like scans`;
+}

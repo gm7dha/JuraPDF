@@ -213,5 +213,10 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.48 (done)** — **reverse pages / fronts and backs together**: `reversedOrder`, `frontsAndBacks`, `orderPreview` in
   src/model/pages.ts; `reverseChosen`/`joinFrontsAndBacks` in pageActions.ts; `ScanOrderDialog.tsx` (dialog "scanOrder").
   Claude's reorder_pages.
+- **v0.49 (done)** — **scans made searchable**: `letterCounts` (pdfjs.ts), `pagesWithoutWords`/`offerToRead`/`scanOfferText`
+  (src/model/ocr.ts), `scanActions.ts` (checks each newly opened PDF in the background, `useScan` store, `readScannedPages`,
+  `declineScanOffer`), `ScanBar.tsx` (the offer, then progress with Stop: `stopReadingWords` in ocrActions.ts, which now
+  takes a page list). More list "Read words on all scanned pages".
+- **Next (Kevin, 2026-12-08)** — saved stamps / work-order templates, batch jobs, lock with a password.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

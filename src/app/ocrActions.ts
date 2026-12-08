@@ -15,18 +15,26 @@ import { chosenPages } from "./pageActions";
 const say = (text: string, kind: "info" | "error" = "info") => useStore.getState().showToast(text, kind);
 
 let fetched = false;
+let stopAsked = false;
 
-export async function readWordsInPictures(): Promise<void> {
+/** Stop reading after the page being read now; the words found so far are still added. */
+export function stopReadingWords(): void {
+  stopAsked = true;
+}
+
+/** Read the words in the pictures on `pages` (from 0), or else the chosen pages. */
+export async function readWordsInPictures(pages: number[] = chosenPages()): Promise<void> {
   const s = useStore.getState();
   const pdf = s.pdf;
-  if (!pdf || s.reading !== null) return;
-  const pages = chosenPages();
+  if (!pdf || s.reading !== null || !pages.length) return;
+  stopAsked = false;
   const which = pages.length === 1 ? `page ${pages[0] + 1}` : `${pages.length} pages`;
   say(fetched ? `Reading the words in the pictures on ${which}…` : `Reading the words in the pictures on ${which}… The first time, the reader is fetched (about 7 MB), then it works offline.`);
   s.setReading(0);
   try {
     const found = new Map<number, HiddenWord[]>();
     for (const [k, page] of pages.entries()) {
+      if (stopAsked) break;
       const drawn = await pageForReading(pdf.doc, page, READING_SCALE);
       const words = await readPicture(drawn.canvas, (share, getting) => {
         if (!getting) useStore.getState().setReading((k + share) / pages.length);
@@ -43,8 +51,9 @@ export async function readWordsInPictures(): Promise<void> {
     let bytes: Uint8Array = pdf.bytes;
     for (const [page, words] of found) if (words.length) bytes = await addHiddenWords(bytes, page, words);
     const counts = new Map([...found].map(([p, w]) => [p, w.length]));
-    if (bytes !== pdf.bytes) await applyChange(bytes as Uint8Array<ArrayBuffer>, `read the words in the pictures on ${which}`);
-    say(readingSummary(counts));
+    if (bytes !== pdf.bytes) await applyChange(bytes as Uint8Array<ArrayBuffer>, `read the words in the pictures on ${found.size === 1 ? `page ${[...found.keys()][0] + 1}` : `${found.size} pages`}`);
+    if (stopAsked && !found.size) say("Stopped before any words were read.");
+    else say(stopAsked && found.size < pages.length ? `Stopped after ${found.size} of ${pages.length} pages. ${readingSummary(counts)}` : readingSummary(counts));
   } catch (e) {
     if (e instanceof LockedPdf) say("This PDF is locked against changes, so the words read can't be added to it.", "error");
     else say(`Couldn't read the words: ${e instanceof Error ? e.message : String(e)}`, "error");

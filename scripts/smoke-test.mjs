@@ -1940,6 +1940,44 @@ await step("words in a font from the font pack land where they were typed", asyn
   await page.keyboard.press("Control+z");
 });
 
+await step("a scanned PDF: JuraPDF offers to read its words, and they can then be found", async () => {
+  // Two pages that are only pictures of words, as a scanner makes them.
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1240;
+    c.height = 1754;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#111";
+    g.font = "bold 90px Arial, Helvetica, sans-serif";
+    g.fillText("WORK ORDER 2468", 120, 300);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  const scan = await PDFDocument.create();
+  const picture = await scan.embedPng(Buffer.from(png, "base64"));
+  for (let i = 0; i < 2; i++) scan.addPage([595, 842]).drawImage(picture, { x: 0, y: 0, width: 595, height: 842 });
+  const bytes = Buffer.from(await scan.save());
+  page.once("dialog", (d) => void d.accept().catch(() => {}));
+  await page.evaluate(async (b64) => {
+    const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([data], "Scanned.pdf", { type: "application/pdf" }));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, bytes.toString("base64"));
+  await page.locator(".doc-title", { hasText: "Scanned" }).waitFor({ timeout: 15_000 });
+  const bar = page.getByRole("toolbar", { name: "Scanned PDF" });
+  await bar.waitFor({ timeout: 15_000 });
+  expect(/This PDF looks like a scan/.test(await bar.textContent()), `the offer says why: ${await bar.textContent()}`);
+  await bar.getByRole("button", { name: "Read the words" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "read the words in the pictures on 2 pages", null, { timeout: 90_000 });
+  expect((await page.getByRole("toolbar", { name: "Scanned PDF" }).count()) === 0, "the offer goes once taken up");
+  await page.keyboard.press("Control+f");
+  await page.getByLabel("Words to find").fill("work order 2468");
+  await countIs("1 of 2");
+  await page.keyboard.press("Escape");
+});
+
 await step("recent PDFs open again where you left off, changes and all", async () => {
   const before = await page.evaluate(() => {
     const s = window.jurapdfStore.getState();

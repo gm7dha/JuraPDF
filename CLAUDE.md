@@ -185,6 +185,8 @@
   300 dpi with pale colours turned white (`inkOnly`) and lists the page's own level words; `readPicture` (src/pdf/ocr.ts) runs
   Tesseract from `ocr/` (worker, core, eng.traineddata.gz, copied by `ocrFiles` in vite.config.ts); `wordsToAdd` (src/model/ocr.ts)
   keeps sure words not already on the page; `addHiddenWords` writes them invisibly (render mode 3, squeezed to the word's width).
+  v0.49: `scanActions.ts` checks each newly opened PDF for pages without words (`letterCounts`, `offerToRead`) and `ScanBar.tsx`
+  offers to read them, then shows progress with Stop (`stopReadingWords`); More list "Read words on all scanned pages".
 - Links (v0.32): `pageLinks` (pdfjs.ts) → `linkBoxesFrom`/`safeUrl`/`namedPage` (src/model/links.ts); `LinksLayer.tsx` (per PageSlot while
   near, `linksOn` WeakMap per version) puts an `<a>` over each; web links open in a new tab, others call `goToPage`.
   Making links (v0.33): `src/pdf/links.ts` `addLink`/`removeLinksIn`, `linkTarget` (model), `linkActions.ts`/`LinkBar.tsx` (placing {kind: "link"},

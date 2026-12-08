@@ -37,6 +37,7 @@ import { startLinking } from "./linkActions";
 import { startTrimming } from "./trimActions";
 import { startNoting } from "./noteActions";
 import { startMarking } from "./redactActions";
+import { ScanBar } from "./ScanBar";
 import { SearchBar } from "./SearchBar";
 import { closeSearch, openSearch, step } from "./searchActions";
 import { stepChange } from "./compareActions";
@@ -74,6 +75,7 @@ export function App() {
           <MeasureBar />
           <LinkBar />
           <AloudBar />
+          <ScanBar />
           {fullScreen && <FullScreenBar />}
         </main>
       ) : (
