@@ -126,6 +126,8 @@
   `cleanStamp` (localStorage `jurapdf.stamp`), `stampPlacingSize`): `drawStamp` draws it on a canvas (PNG, see-through) and it's
   placed like a signature through `placePicture`, the ChosenPicture carrying `stamp` (its words) → PictureItem `stamp` (Undo label
   "stamp “APPROVED” on page N"). Browser only, so Claude has no stamp tool (add_words and add_shape do the same job).
+  v0.50: `extra` line (work order), My stamps (`cleanMyStamps`/`withMyStamp`, localStorage `jurapdf.myStamps`), Stamp every page
+  (`stampSpotOn`, `stampEveryPage`; `addItems` embeds one picture once for all pages).
 - Trim pages (v0.18, `TrimBar.tsx` with `TrimLayer`, `src/app/trimActions.ts`, key C, `placing` {kind: "trim"}, `trimBox` in the store;
   `src/model/trim.ts` pure: `marginsFor`, `keptBox` (at least `LEAST_LEFT` 36 pt stays), `ownBox`, `marginsLabel`): `trimPages` /
   `untrimPages` in src/pdf/pages.ts set the crop box (`reframe`, which also moves `/JuraPDFItems` positions by the shift of the

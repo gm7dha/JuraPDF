@@ -2900,6 +2900,25 @@ textarea.form-box {
   box-shadow: 0 0 0 2px var(--accent-line);
 }
 
+.my-stamp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.my-stamp .stamp-choice {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stamp-save {
+  margin: -4px 0 8px;
+  font-size: 12px;
+}
+
 .stamp-options {
   display: flex;
   align-items: center;

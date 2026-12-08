@@ -123,13 +123,15 @@ export async function addShapes(bytes: Uint8Array, items: ShapeItem[]): Promise<
 export async function addItems(bytes: Uint8Array, items: AddItem[], picture?: PictureFile): Promise<Uint8Array<ArrayBuffer>> {
   for (const item of items) check(item);
   const doc = await loadForEditing(bytes);
+  // The same picture on several pages (a stamp on every page) is kept in the file once.
+  const once: Embedded = {};
   for (const index of [...new Set(items.map((i) => i.page))]) {
     const page = pageOf(doc, index);
     const before = existingContents(page);
     const kept = keptOn(page, index);
     let id = nextId(page);
     for (const item of items.filter((i) => i.page === index)) {
-      const written = await drawItem(doc, page, item, id, picture);
+      const written = await drawItem(doc, page, item, id, picture, once);
       kept.push({ id, item: written.item, box: written.box });
       id++;
     }
@@ -194,18 +196,20 @@ function check(item: AddItem): void {
 }
 
 /** Draw one addition between its markers; gives it as remembered (without its id) and the box it covers. */
-async function drawItem(doc: PDFDocument, page: PDFPage, item: AddItem, id: number, picture?: PictureFile): Promise<{ item: AddItem; box: Rect }> {
+/** A new picture, once it's in the file. */
+type Embedded = { image?: Awaited<ReturnType<typeof embedPicture>> };
+
+async function drawItem(doc: PDFDocument, page: PDFPage, item: AddItem, id: number, picture?: PictureFile, once: Embedded = {}): Promise<{ item: AddItem; box: Rect }> {
   const frame = frameOf(page);
   const clean = { ...item, id: undefined } as AddItem;
   if (clean.kind === "picture" && !clean.image) {
     if (!picture) throw new AddProblem("Choose a picture first.");
-    let image;
     try {
-      image = await embedPicture(doc, picture);
+      once.image ??= await embedPicture(doc, picture);
     } catch {
       throw new AddProblem(`${picture.name} couldn't be read as a picture. Try a PNG or JPG.`);
     }
-    clean.image = page.node.newXObject("Image", image.ref).decodeText();
+    clean.image = page.node.newXObject("Image", once.image.ref).decodeText();
   }
   // A form box isn't drawn into the page: it's a box of the PDF's form, laid over the page.
   if (clean.kind === "field") return addField(doc, page, frame, clean);
