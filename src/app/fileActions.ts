@@ -90,7 +90,7 @@ export interface FileKind {
   ext: string;
 }
 
-const PDF_KIND: FileKind = { description: "PDF document", mime: PDF_MIME, ext: PDF_EXTENSION };
+export const PDF_KIND: FileKind = { description: "PDF document", mime: PDF_MIME, ext: PDF_EXTENSION };
 
 /**
  * Write a file to the computer: the Save window where there is one, else a

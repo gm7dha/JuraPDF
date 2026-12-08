@@ -1964,6 +1964,30 @@ await step("words in a font from the font pack land where they were typed", asyn
   await page.keyboard.press("Control+z");
 });
 
+await step("many PDFs at once: two PDFs stamped on every page, saved in one zip", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.getByRole("button", { name: "Many", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Many PDFs at once" });
+  await page.evaluate(async (b64) => {
+    const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([data], "Plan A.pdf", { type: "application/pdf" }));
+    dt.items.add(new File([data], "Plan B.pdf", { type: "application/pdf" }));
+    dt.items.add(new File(["not a pdf"], "notes.txt", { type: "text/plain" }));
+    document.querySelector(".batch-drop").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, pdf.toString("base64"));
+  await dialog.getByRole("list", { name: "PDFs chosen" }).getByText("Plan B.pdf").waitFor();
+  expect((await dialog.locator(".batch-files li").count()) === 2, "only the PDFs are taken");
+  await dialog.getByRole("radio", { name: "Stamp" }).click();
+  await dialog.getByLabel("Where on each page").selectOption("bottom-right");
+  const [zip] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Do 2 PDFs" }).click()]);
+  expect(zip.suggestedFilename() === "2 PDFs stamped.zip", `the zip's name: ${zip.suggestedFilename()}`);
+  const zipped = await readFile(await zip.path());
+  expect(zipped.includes("Plan A.pdf") && zipped.includes("Plan B.pdf") && zipped.includes("%PDF-"), "the zip holds both PDFs");
+  await dialog.waitFor({ state: "detached" });
+  expect((await page.evaluate(() => window.jurapdfStore.getState().past.length)) === steps, "the open PDF isn't changed");
+});
+
 await step("a scanned PDF: JuraPDF offers to read its words, and they can then be found", async () => {
   // Two pages that are only pictures of words, as a scanner makes them.
   const png = await page.evaluate(() => {

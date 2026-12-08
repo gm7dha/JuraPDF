@@ -206,6 +206,8 @@
   `PaperSizeDialog.tsx` (Pages list, dialog "paperSize", choices in localStorage `jurapdf.paperSize`). Claude: change_paper_size.
 - Reverse pages and fronts and backs together (v0.48): `reversedOrder`/`frontsAndBacks` (src/model/pages.ts), Pages list,
   `ScanOrderDialog.tsx` (dialog "scanOrder"). Claude: reorder_pages.
+- Many PDFs at once (v0.51): `BatchDialog.tsx` (dialog "batch", TopBar "Many", start screen), `batchActions.ts` `runBatch`,
+  `src/model/batch.ts` pure. Jobs: watermark (remembered settings), stamp, make smaller, paper size; output one zip via `writeFile`.
 - Measure (v0.46, key M, More list): `src/model/measure.ts` pure, `measureActions.ts` (`useMeasure`, its own zustand store; scale in
   localStorage `jurapdf.measureScale`), `MeasureBar.tsx` (+ `MeasureLayer`), `placing` {kind: "measure"}. Add to page = arrows/ink + words.
 - Remove hidden information (v0.45): `src/pdf/sanitize.ts` (`hiddenIn`, `removeHidden`), `src/model/sanitize.ts`, `SanitizeDialog.tsx`

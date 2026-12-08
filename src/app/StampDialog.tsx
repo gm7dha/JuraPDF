@@ -5,7 +5,6 @@
  */
 import { useMemo, useState } from "react";
 
-import type { PictureItem } from "../model/additions";
 import {
   cleanMyStamps,
   cleanStamp,
@@ -18,14 +17,13 @@ import {
   STAMPS,
   stampLines,
   stampPlacingSize,
-  stampSpotOn,
   withMyStamp,
   type StampSettings,
   type StampSpot,
 } from "../model/stamps";
 import { dataUrlBytes } from "../model/signature";
 import { useStore } from "../model/store";
-import { addItems } from "../pdf/additions";
+import { stampEveryPage as stampPages } from "../pdf/additions";
 import { LockedPdf } from "../pdf/watermark";
 import { placePicture } from "./addActions";
 import { applyChange } from "./editing";
@@ -102,18 +100,20 @@ export function drawStamp(s: StampSettings, now = new Date()): { png: string; wi
   return { png: c.toDataURL("image/png"), width, height };
 }
 
+/** A PDF's bytes with the stamp (drawn already) on every page at `spot`. Also used by batch jobs. */
+export function stampBytes(bytes: Uint8Array, s: StampSettings, drawn: { png: string; width: number; height: number }, spot: StampSpot): Promise<Uint8Array<ArrayBuffer>> {
+  const { pixelsWide, pixelsHigh } = stampPlacingSize(drawn.width, drawn.height);
+  return stampPages(bytes, { bytes: dataUrlBytes(drawn.png), type: "png", name: "Stamp" }, pixelsWide * 0.75, pixelsHigh * 0.75, spot, stampLines(s, new Date()).main);
+}
+
 /** Put the stamp on every page at the same spot: one undo step, the picture kept in the file once. */
 async function stampEveryPage(s: StampSettings, drawn: { png: string; width: number; height: number }, spot: StampSpot): Promise<boolean> {
   const store = useStore.getState();
   const pdf = store.pdf;
   if (!pdf) return false;
   const words = stampLines(s, new Date()).main;
-  const { pixelsWide, pixelsHigh } = stampPlacingSize(drawn.width, drawn.height);
-  const width = pixelsWide * 0.75;
-  const height = pixelsHigh * 0.75;
-  const items: PictureItem[] = pdf.sizes.map(([pw, ph], page) => ({ kind: "picture", page, ...stampSpotOn(pw, ph, width, height, spot), width, height, stamp: words }));
   try {
-    const bytes = await addItems(pdf.bytes, items, { bytes: dataUrlBytes(drawn.png), type: "png", name: "Stamp" });
+    const bytes = await stampBytes(pdf.bytes, s, drawn, spot);
     if (useStore.getState().pdf !== pdf) return false;
     await applyChange(bytes, `stamp “${words}” on ${pdf.sizes.length === 1 ? "the page" : `all ${pdf.sizes.length} pages`}`);
     return true;
@@ -121,6 +121,14 @@ async function stampEveryPage(s: StampSettings, drawn: { png: string; width: num
     store.showToast(e instanceof LockedPdf ? e.message : `Couldn't stamp the pages: ${e instanceof Error ? e.message : String(e)}`, "error");
     return false;
   }
+}
+
+export function readMyStamps(): StampSettings[] {
+  return recall(MINE, cleanMyStamps);
+}
+
+export function lastStamp(): StampSettings {
+  return readSettings();
 }
 
 export function StampDialog() {
