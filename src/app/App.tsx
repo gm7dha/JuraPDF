@@ -17,6 +17,7 @@ import { HeadersDialog } from "./HeadersDialog";
 import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
 import { PageLabelsDialog } from "./PageLabelsDialog";
+import { BatchDialog } from "./BatchDialog";
 import { PaperSizeDialog } from "./PaperSizeDialog";
 import { ScanOrderDialog } from "./ScanOrderDialog";
 import { SanitizeDialog } from "./SanitizeDialog";
@@ -100,6 +101,7 @@ export function App() {
       {dialog === "details" && <DetailsDialog />}
       {dialog === "pageLabels" && <PageLabelsDialog />}
       {dialog === "paperSize" && <PaperSizeDialog />}
+      {dialog === "batch" && <BatchDialog />}
       {dialog === "scanOrder" && <ScanOrderDialog />}
       {dialog === "sanitize" && <SanitizeDialog />}
       {dialog === "formBoxes" && <FormBoxesDialog />}
@@ -126,6 +128,9 @@ function Welcome() {
           </button>
           <button className="text-button big" onClick={() => useStore.getState().openDialog("newPdf")} disabled={!!opening} title="Start a PDF of blank pages">
             <Icons.AddPage size={18} /> New PDF
+          </button>
+          <button className="text-button big" onClick={() => useStore.getState().openDialog("batch")} disabled={!!opening} title="Watermark, stamp, make smaller or resize many PDFs at once">
+            <Icons.Stack size={18} /> Many PDFs at once
           </button>
         </div>
       </div>

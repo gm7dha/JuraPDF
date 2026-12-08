@@ -86,6 +86,14 @@ export const Icons = {
     </Svg>
   ),
   /** Organize pages: pages in a grid. */
+  /** Many PDFs at once: a stack of pages. */
+  Stack: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="8" y="2" width="12" height="15" rx="1" />
+      <path d="M5 6v14h11" />
+      <path d="M2 9v13h10" />
+    </Svg>
+  ),
   Grid: (p: IconProps) => (
     <Svg {...p}>
       <path d="M4 4h6.5v7H4zM13.5 4H20v7h-6.5zM4 13h6.5v7H4zM13.5 13H20v7h-6.5z" />

@@ -20,7 +20,8 @@ import { Modal } from "./Modal";
 /** The last choices are remembered on this computer. */
 const KEY = "jurapdf.watermark";
 
-function remembered(): WatermarkSettings {
+/** The watermark last set up (also used by batch jobs). */
+export function remembered(): WatermarkSettings {
   try {
     const raw = localStorage.getItem(KEY);
     return raw ? cleanSettings(JSON.parse(raw)) : DEFAULT_WATERMARK;
@@ -31,6 +32,8 @@ function remembered(): WatermarkSettings {
 
 /** The picture chosen last, kept until JuraPDF closes. */
 let lastPicture: WatermarkPicture | undefined;
+
+export const lastWatermarkPicture = () => lastPicture;
 
 const SWATCHES = [
   ["#d1373a", "Red"],

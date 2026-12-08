@@ -70,6 +70,9 @@ export function TopBar() {
       <button className="text-button" onClick={() => openDialog("newPdf")} title="Start a new PDF of blank pages (choose the paper size, which way round and how many)">
         <Icons.AddPage size={18} /> <span className="button-label minor later">New</span>
       </button>
+      <button className="text-button" onClick={() => openDialog("batch")} title="Many PDFs at once: watermark, stamp, make smaller or resize a whole set of PDFs in one go (they come out in a zip file)">
+        <Icons.Stack size={18} /> <span className="button-label minor later">Many</span>
+      </button>
       <button className="text-button" onClick={() => void openFromFile()} title={`Open a PDF (${shortcut(platform, "O")}). You can also drag one onto the window.`}>
         <Icons.Open size={18} /> <span className="button-label minor later">Open</span>
       </button>

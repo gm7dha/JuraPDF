@@ -35,7 +35,8 @@ import { canFill, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, sh
 import { encodeWith } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import type { HiddenWord } from "../model/ocr";
-import { fontLabel, hexToRgb, isStandardFont, toPageSpace, type FontChoice, type StandardFont } from "../model/watermark";
+import { stampSpotOn, type StampSpot } from "../model/stamps";
+import { fontLabel, hexToRgb, isStandardFont, shownSize, toPageSpace, type FontChoice, type StandardFont } from "../model/watermark";
 import { embedFontChoice, lettersMissing } from "./packFonts";
 import { pageFont, type PageFont } from "./fonts";
 import { endMark, keptOn, nextId, noteKept, removeMarked, setKept, startMark } from "./items";
@@ -139,6 +140,16 @@ export async function addItems(bytes: Uint8Array, items: AddItem[], picture?: Pi
     arrange(page, before, false);
   }
   return save(doc);
+}
+
+/** A stamp (a picture `width` × `height` points, its words `stamp`) on every page at the same spot. One new file. */
+export async function stampEveryPage(bytes: Uint8Array, picture: PictureFile, width: number, height: number, spot: StampSpot, stamp: string): Promise<Uint8Array<ArrayBuffer>> {
+  const doc = await loadForEditing(bytes);
+  const items: PictureItem[] = doc.getPages().map((page, i) => {
+    const [pw, ph] = shownSize(frameOf(page));
+    return { kind: "picture", page: i, ...stampSpotOn(pw, ph, width, height, spot), width, height, stamp };
+  });
+  return addItems(bytes, items, picture);
 }
 
 /**

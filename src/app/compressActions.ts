@@ -27,7 +27,8 @@ async function source(p: Picture): Promise<ImageBitmap> {
   return createImageBitmap(new ImageData(p.rgba as Uint8ClampedArray<ArrayBuffer>, p.width, p.height));
 }
 
-const painter: Painter = {
+/** Pictures redrawn by the browser (also used by batch jobs). */
+export const painter: Painter = {
   async pixels(p, width, height) {
     const bitmap = await source(p);
     try {

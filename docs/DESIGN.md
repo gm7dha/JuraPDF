@@ -220,6 +220,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.50 (done)** — **my stamps, stamp every page**: `StampSettings.extra`; `cleanMyStamps`/`withMyStamp`/`isMyStamp`/
   `myStampLabel` (localStorage `jurapdf.myStamps`), `STAMP_SPOTS`/`stampSpotOn` (localStorage `jurapdf.stampSpot`) in
   src/model/stamps.ts; `stampEveryPage` in StampDialog.tsx (one `addItems` call; `drawItem` embeds a new picture once per call).
-- **Next (Kevin, 2026-12-08)** — batch jobs, lock with a password.
+- **v0.51 (done)** — **many PDFs at once**: `src/model/batch.ts` pure (`BATCH_KINDS`, `BatchJob`, `batchNames`, `batchZipName`,
+  `batchSummary`); `src/app/batchActions.ts` `runBatch` (watermark from the Watermark window's remembered settings, stamp via
+  `stampBytes`, `squeeze` with the browser `painter`, `resizePages`); `BatchDialog.tsx` (dialog "batch", TopBar "Many", start screen).
+- **Next (Kevin, 2026-12-08)** — lock with a password.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

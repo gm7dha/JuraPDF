@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.51 — Many PDFs at once
+- New **Many** button on the top bar (and **Many PDFs at once** on the start screen): do the same job to a whole set
+  of PDFs in one go. Drop them on the window or choose them, pick a job, and the changed PDFs come out together in
+  one zip file. The PDFs you chose aren't touched.
+- Jobs: **Watermark** (the one set up in the Watermark window, on every page), **Stamp** (one of My stamps, on every
+  page at the spot you choose), **Make smaller**, and **Paper size**.
+- It shows how far it has got, with **Stop**. A PDF that can't be done (locked, say) is left out and you're told why.
+
 ## v0.50 — My stamps, and a stamp on every page
 - The Stamp window (key K) can now keep **your own stamps**: set one up, e.g. SUPERSEDED with "W/O W245354" under it,
   and click **Save to My stamps**. Next time it's at the top of the window, ready in one click (× forgets it).
