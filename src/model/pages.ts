@@ -52,6 +52,38 @@ export function moveBy(count: number, moving: number[], step: -1 | 1): number[] 
   return moveTo(count, sorted, after + 1);
 }
 
+/** The new order with `pages` (two or more; all of them if fewer are given) the other way round, last first, in the same places. */
+export function reversedOrder(count: number, pages: number[]): number[] {
+  const chosen = [...new Set(pages)].filter((p) => p >= 0 && p < count).sort((a, b) => a - b);
+  const these = chosen.length >= 2 ? chosen : Array.from({ length: count }, (_, i) => i);
+  const flipped = [...these].reverse();
+  const order = Array.from({ length: count }, (_, i) => i);
+  these.forEach((at, k) => (order[at] = flipped[k]));
+  return order;
+}
+
+/**
+ * Double-sided pages scanned one side at a time: the fronts first, then the
+ * backs (usually last page first, as the pile comes out turned over). The new
+ * order puts each back after its front. With an odd count the spare front goes last.
+ */
+export function frontsAndBacks(count: number, backsReversed: boolean): number[] {
+  const fronts = Math.ceil(count / 2);
+  const backs = count - fronts;
+  const order: number[] = [];
+  for (let i = 0; i < fronts; i++) {
+    order.push(i);
+    if (i < backs) order.push(backsReversed ? count - 1 - i : fronts + i);
+  }
+  return order;
+}
+
+/** "1, 4, 2, 3": the start of an order in page numbers from 1, for showing before it's done. */
+export function orderPreview(order: number[], most = 8): string {
+  const shown = order.slice(0, most).map((p) => p + 1).join(", ");
+  return order.length > most ? `${shown} …` : shown;
+}
+
 /** True when an order changes nothing. */
 export function sameOrder(order: number[]): boolean {
   return order.every((p, i) => p === i);
