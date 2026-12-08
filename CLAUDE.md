@@ -208,6 +208,9 @@
   `ScanOrderDialog.tsx` (dialog "scanOrder"). Claude: reorder_pages.
 - Many PDFs at once (v0.51): `BatchDialog.tsx` (dialog "batch", TopBar "Many", start screen), `batchActions.ts` `runBatch`,
   `src/model/batch.ts` pure. Jobs: watermark (remembered settings), stamp, make smaller, paper size; output one zip via `writeFile`.
+- Lock with a password (v0.52): `src/pdf/lock.ts` `lockPdf` (AES-256, V5/R6, written by hand since pdf-lib can't encrypt: all
+  strings/streams sealed with WebCrypto AES-CBC, `hashR6`, random owner password; no object streams), `src/model/lock.ts` pure,
+  `LockDialog.tsx` (More list, dialog "lock"; saves a "(locked)" copy). pdf.js and pypdf both open the result. Claude: lock_pdf.
 - Measure (v0.46, key M, More list): `src/model/measure.ts` pure, `measureActions.ts` (`useMeasure`, its own zustand store; scale in
   localStorage `jurapdf.measureScale`), `MeasureBar.tsx` (+ `MeasureLayer`), `placing` {kind: "measure"}. Add to page = arrows/ink + words.
 - Remove hidden information (v0.45): `src/pdf/sanitize.ts` (`hiddenIn`, `removeHidden`), `src/model/sanitize.ts`, `SanitizeDialog.tsx`
@@ -229,7 +232,7 @@
   (`name` on hello/doc/change); `MAX_MESSAGE_BYTES` 150 MB. The session holds a `PdfDoc` {name, bytes}, Claude's own
   undo list and a `label` per change ("turned page 2") that becomes the tab's undo step ("Claude: turned page 2",
   `describeChange`). `tools.ts`: format_guide, live_status, describe_pdf, read_words, list_pdfs, open_pdf, new_pdf,
-  save_pdf, number_pages, change_paper_size, replace_words, remove_hidden_info, add_watermark, add_words, add_picture, add_shape, add_form_box, change_form_boxes (JuraPDF's own boxes, by name; one box can also move/size/rename), read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, reorder_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, copy_pages, split_pdf, add_link, pdf_details, attached_files, attach_file, mark_for_black_out, undo —
+  save_pdf, number_pages, change_paper_size, replace_words, remove_hidden_info, add_watermark, add_words, add_picture, add_shape, add_form_box, change_form_boxes (JuraPDF's own boxes, by name; one box can also move/size/rename), read_form, fill_form, add_headers, read_notes, add_note, reply_to_note, delete_note, tidy_pdf, compare_pdfs, turn_pages, trim_pages, delete_pages, move_pages, reorder_pages, add_blank_pages, bring_in_pdf, save_pages_as_pdf, lock_pdf, copy_pages, split_pdf, add_link, pdf_details, attached_files, attach_file, mark_for_black_out, undo —
   page numbers from 1 (`pagesOf`), changes through `src/pdf/pages.ts` and `watermark.ts`. `reading.ts` reads words with
   pdf.js's legacy build in Node (the worker imported into the bundle as `globalThis.pdfjsWorker`). `quietStdout.ts` is
   imported first by server.ts so nothing pdf.js prints reaches stdout. In the app: `LiveButton` in the TopBar (with a

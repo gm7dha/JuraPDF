@@ -18,6 +18,7 @@ import { SignDialog } from "./SignDialog";
 import { CompressDialog } from "./CompressDialog";
 import { PageLabelsDialog } from "./PageLabelsDialog";
 import { BatchDialog } from "./BatchDialog";
+import { LockDialog } from "./LockDialog";
 import { PaperSizeDialog } from "./PaperSizeDialog";
 import { ScanOrderDialog } from "./ScanOrderDialog";
 import { SanitizeDialog } from "./SanitizeDialog";
@@ -102,6 +103,7 @@ export function App() {
       {dialog === "pageLabels" && <PageLabelsDialog />}
       {dialog === "paperSize" && <PaperSizeDialog />}
       {dialog === "batch" && <BatchDialog />}
+      {dialog === "lock" && <LockDialog />}
       {dialog === "scanOrder" && <ScanOrderDialog />}
       {dialog === "sanitize" && <SanitizeDialog />}
       {dialog === "formBoxes" && <FormBoxesDialog />}

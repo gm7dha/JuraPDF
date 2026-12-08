@@ -223,6 +223,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.51 (done)** — **many PDFs at once**: `src/model/batch.ts` pure (`BATCH_KINDS`, `BatchJob`, `batchNames`, `batchZipName`,
   `batchSummary`); `src/app/batchActions.ts` `runBatch` (watermark from the Watermark window's remembered settings, stamp via
   `stampBytes`, `squeeze` with the browser `painter`, `resizePages`); `BatchDialog.tsx` (dialog "batch", TopBar "Many", start screen).
-- **Next (Kevin, 2026-12-08)** — lock with a password.
+- **v0.52 (done)** — **lock with a password**: `src/pdf/lock.ts` `lockPdf` (standard security handler V5/R6, AES-256: every
+  string and stream encrypted with a random file key via WebCrypto (Node too), `hashR6` = ISO 32000-2 algorithm 2.B, random owner
+  password, /Perms; saved without object streams), `src/model/lock.ts` pure (`permissionBits`, `passwordProblem`, `allowedText`,
+  `lockedName`), `LockDialog.tsx` (More list, dialog "lock"; saves a copy, the open PDF unchanged). Claude's lock_pdf.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

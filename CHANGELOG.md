@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.52 — Lock with a password
+- New in the More list: **Lock with a password**. It saves a copy of the PDF that asks for a password before it
+  opens, in Acrobat, Preview, browsers and other readers. Without the password its pages, words and details are
+  scrambled (AES-256, the strongest kind PDFs have).
+- Choose whether people who open it may **print** it, **copy its words** or **change** it.
+- The PDF open in JuraPDF isn't changed, so you keep an unlocked one to work on. Sign it first, then lock it.
+- Claude can do it too, with the new **lock_pdf** tool (only with a password you give it).
+
 ## v0.51 — Many PDFs at once
 - New **Many** button on the top bar (and **Many PDFs at once** on the start screen): do the same job to a whole set
   of PDFs in one go. Drop them on the window or choose them, pick a job, and the changed PDFs come out together in
