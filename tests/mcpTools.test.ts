@@ -109,6 +109,17 @@ describe("reading and changing a PDF", () => {
     expect(await ok(s, "trim_pages", { pages: "all", whole_pages: true })).toBe("Pages 1 and 2 show all of the paper again.");
   });
 
+  it("reverses pages and puts fronts and backs together", async () => {
+    const { s } = await session({ "Scan.pdf": await pdfOf("Scan", 4) });
+    await ok(s, "open_pdf", { filename: "Scan" });
+    expect(await ok(s, "reorder_pages", { way: "reverse" })).toBe("Reversed all the pages: they now run last first.");
+    expect(await ok(s, "read_words", { pages: 1 })).toMatch(/Scan page 4/);
+    expect(await bad(s, "reorder_pages", { way: "reverse", pages: 2 })).toMatch(/two or more pages/);
+    await ok(s, "undo");
+    expect(await ok(s, "reorder_pages", { way: "fronts_and_backs" })).toBe("Put the fronts (pages 1-2) and backs (pages 3-4, last first) together: the new order is pages 1, 4, 2, 3.");
+    expect(await ok(s, "read_words", { pages: 2 })).toMatch(/Scan page 4/);
+  });
+
   it("changes the paper size of pages", async () => {
     const { s } = await session({ "Report.pdf": await pdfOf("Report", 3) });
     await ok(s, "open_pdf", { filename: "Report" });

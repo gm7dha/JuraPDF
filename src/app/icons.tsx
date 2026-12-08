@@ -52,6 +52,21 @@ export const Icons = {
       <path d="M14 5h5v5M7 14v5h5" />
     </Svg>
   ),
+  /** Reverse the page order: two arrows going opposite ways. */
+  Reverse: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M7 4v16M3 16l4 4 4-4" />
+      <path d="M17 20V4M13 8l4-4 4 4" />
+    </Svg>
+  ),
+  /** Fronts and backs together: two piles shuffled into one. */
+  Shuffle: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3 5h6M3 12h6M3 19h6" />
+      <path d="M15 5h6M15 12h6M15 19h6" />
+      <path d="M9 5l6 7M9 12l6 7" />
+    </Svg>
+  ),
   Speaker: (p: IconProps) => (
     <Svg {...p}>
       <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />

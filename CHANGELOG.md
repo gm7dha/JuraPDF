@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.48 — Reverse pages, and fronts and backs together
+- New in the Pages list: **Reverse page order**. It turns the pages round, last first. Pick two or more pages first
+  to reverse just those, in their places.
+- Also new: **Fronts and backs together**, for double-sided pages scanned one side at a time on a scanner that only
+  does one side: scan all the fronts, turn the pile over, scan all the backs, then this puts each back just after its
+  front. It shows the new order before you click, and copes with backs scanned either way round.
+- Claude can do both, with the new **reorder_pages** tool.
+
 ## v0.47 — Change paper size
 - New in the Pages list: **Change paper size**. Make every page (or just the picked ones) A4, A3, A5, Letter or Legal,
   e.g. to tidy a mix of scanned pages so they all print the same. What's on each page is shrunk or enlarged to fit

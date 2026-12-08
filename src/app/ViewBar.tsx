@@ -22,7 +22,7 @@ import { startTrimming, stopTrimming } from "./trimActions";
 import { startLinking, stopLinking } from "./linkActions";
 import { startNoting } from "./noteActions";
 import { startMarking, stopMarking } from "./redactActions";
-import { addBlank, deleteChosen, duplicateChosen, insertFromFile, moveChosen, saveChosenAsNew, turnChosen } from "./pageActions";
+import { addBlank, deleteChosen, duplicateChosen, insertFromFile, moveChosen, reverseChosen, saveChosenAsNew, turnChosen } from "./pageActions";
 import { detectPlatform, shortcut } from "./platform";
 import { closeSearch, openSearch } from "./searchActions";
 
@@ -350,6 +350,20 @@ export function ViewBar() {
             disabled: pages.length >= count,
             key: "Del",
             title: pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`,
+          },
+          {
+            label: "Reverse page order",
+            icon: <Icons.Reverse size={16} />,
+            run: () => void reverseChosen(),
+            disabled: count < 2,
+            title: selected.length >= 2 ? `Turn the order of the picked pages (${which}) round, last first` : "Turn the order of all the pages round, last first (pick two or more pages to reverse just those)",
+          },
+          {
+            label: "Fronts and backs together",
+            icon: <Icons.Shuffle size={16} />,
+            run: () => s().openDialog("scanOrder"),
+            disabled: count < 2,
+            title: "Double-sided pages scanned one side at a time (all the fronts, then all the backs)? This puts each back just after its front",
           },
           { label: "Copy pages", icon: <Icons.Copy size={16} />, run: () => void duplicateChosen(), title: `Put a copy of ${these} just after ${pages.length === 1 ? "it" : "them"}` },
           { label: "Add a blank page", icon: <Icons.AddPage size={16} />, run: () => void addBlank(), group: true, title: `Add a blank page after ${which}` },

@@ -4,7 +4,7 @@
  * in the page list, or else the page being read.
  */
 import { isPdfName, looksLikePdf, nameFromFileName, PDF_EXTENSION } from "../model/pdfFile";
-import { moveBy, moveTo, newPlaces, pagesLabel, sameOrder, targetPages } from "../model/pages";
+import { frontsAndBacks, moveBy, moveTo, newPlaces, pagesLabel, reversedOrder, sameOrder, targetPages } from "../model/pages";
 import { useStore } from "../model/store";
 import { pictureType, type PictureFile } from "../pdf/additions";
 import { addBlankPage, deletePages, duplicatePages, extractPages, insertPdf, insertPictures, PageProblem, reorderPages, turnPages } from "../pdf/pages";
@@ -87,6 +87,33 @@ function reorder(order: number[], moving: number[], label: string): Promise<void
     const moved = moving.map((p) => places.get(p)!);
     if (picked) useStore.getState().setSelected(moved);
     useStore.getState().goToPage(moving.includes(current) ? places.get(current)! : Math.min(...moved));
+  });
+}
+
+/** Turn the page order round, last first: the picked pages (two or more) among themselves, or else the whole PDF. */
+export function reverseChosen(): Promise<void> {
+  const s = useStore.getState();
+  const count = s.pdf?.sizes.length ?? 0;
+  if (count < 2) return Promise.resolve();
+  const picked = s.selected.length >= 2;
+  const order = reversedOrder(count, picked ? s.selected : []);
+  return putInOrder(order, picked ? `reverse ${pagesLabel(targetPages(s.selected, 0, count))}` : "reverse the page order");
+}
+
+/** Put double-sided pages scanned fronts first, then backs, in reading order (each back after its front). */
+export function joinFrontsAndBacks(backsReversed: boolean): Promise<void> {
+  const count = useStore.getState().pdf?.sizes.length ?? 0;
+  if (count < 2) return Promise.resolve();
+  return putInOrder(frontsAndBacks(count, backsReversed), "put fronts and backs together");
+}
+
+function putInOrder(order: number[], label: string): Promise<void> {
+  if (sameOrder(order)) return Promise.resolve();
+  return run("change the page order", async () => {
+    const s = useStore.getState();
+    const bytes = await reorderPages(s.pdf!.bytes, order);
+    await applyChange(bytes, label);
+    useStore.getState().goToPage(0);
   });
 }
 

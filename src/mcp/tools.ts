@@ -37,7 +37,7 @@ import { keptIn } from "../pdf/items";
 import { changedBoxes, formBoxesIn, formChangeLabel, sameBox, takesSize, type FormBoxChange, type FormBoxRef } from "../model/formBoxes";
 import { arePlain, cleanRanges, labelsFor, MOST_START, rangeText, type LabelRange } from "../model/pageLabels";
 import { readPageLabels, setPageLabels } from "../pdf/pageLabels";
-import { moveTo, sameOrder } from "../model/pages";
+import { frontsAndBacks, moveTo, reversedOrder, sameOrder } from "../model/pages";
 import { InputError, bool, noExtras, num, object, oneOf, text } from "./args";
 import { bitDetails, isLocked, pageBits, pageBoxes, pageFacts, pageWords } from "./reading";
 import { changedWords, hiddenBits, planReplace, replaceLabel } from "../model/replace";
@@ -58,7 +58,7 @@ export const FORMAT_GUIDE = `How JuraPDF works with PDFs:
 - Pages are numbered from 1, as the user sees them. "pages" takes a number, a list of numbers, or text like "1-3, 5", "4-" (4 to the end), "all", "odd", "even" or "last".
 - Sizes are paper names (A4, Letter…) or millimetres; "landscape" means wider than tall. A page's "turn" is how it has been rotated to show (0, 90, 180 or 270 degrees clockwise).
 - describe_pdf gives the pages and a taste of their words; read_words gives the words of chosen pages (scanned pages, being pictures, have none); compare_pdfs lists the words that differ from another PDF in the folder (an older version, say).
-- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), change_paper_size (make pages A4, Letter, etc., what is on them shrunk or enlarged to fit), delete_pages (one page must stay), move_pages, add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
+- Changes: add_watermark (words or a PNG/JPG picture from the folder, saved into the pages), replace_words (find words and put others in their place), add_words and add_picture (writing or a PNG/JPG picture such as a signature on one page, placed in points from its top-left corner as it shows; describe_pdf gives the page sizes), pdf_details (the title, author, subject and keywords readers show), remove_hidden_info (details, notes, attached files, form answers, scripts, bookmarks: before sending a PDF to someone), add_link (part of a page that goes to another page or a web address when clicked), add_shape (a see-through highlight over words, or a box, oval, line or arrow to point something out, a box or oval filled in if wanted; read_words gives where words are), add_form_box (a text box, tick box, drop-down list, list box, set of round buttons, date box or signature box that whoever opens the PDF can fill in, e.g. to make a printed form fillable), change_form_boxes (move, size, line up, space out, rename or take off ones added with JuraPDF), fill_form (fill in the PDF's form boxes; read_form lists them with what's in them), add_headers (page numbers, Bates numbers or words along the top and bottom of pages), number_pages (how readers number the pages, e.g. i, ii, iii then 1, 2, 3; nothing printed), add_note (a sticky note, a comment pinned to a page; read_notes lists the notes and their replies, reply_to_note answers one, delete_note takes one off), tidy_pdf (a little smaller, looking the same), turn_pages, trim_pages (crop the edges off pages; whole_pages brings them back), change_paper_size (make pages A4, Letter, etc., what is on them shrunk or enlarged to fit), delete_pages (one page must stay), move_pages, reorder_pages (reverse the order, or put double-sided scans' fronts and backs together), add_blank_pages, bring_in_pdf (all the pages of another PDF from the folder: this is how to join PDFs), save_pages_as_pdf (some pages as a new PDF in the folder), split_pdf (into several PDFs, every so many pages or at chosen pages), copy_pages, attached_files and attach_file (files carried inside the PDF), mark_for_black_out (live only: marks words or boxes in the user's JuraPDF tab for them to check and black out for good themselves). undo takes back your last change.
 - Locked PDFs (with a password or protected against changes) can be read but not changed.
 - Fonts: the 14 built into every PDF reader (Helvetica, TimesRoman, Courier… with Bold/Oblique/Italic), or the font pack's, named pack:<File>-<Style> (e.g. pack:Lato-Regular, pack:CrimsonText-Italic, pack:Kalam-Bold, pack:GreatVibes-Regular for handwriting); the tools' font lists name them all.
 - Talk to the user in plain words: "pages", "words", "picture", "see-through" — not PDF jargon.`;
@@ -1542,6 +1542,43 @@ export const TOOLS: ToolDef[] = [
       await change(s, (bytes) => reorderPages(bytes, order), `moved ${pagesLabel(pages)}`);
       const first = order.indexOf(pages[0]) + 1;
       return say(`Moved ${pagesLabel(pages)}: ${pages.length === 1 ? "it's" : "they're"} now page${pages.length === 1 ? ` ${first}` : `s ${first}-${first + pages.length - 1}`}.`);
+    },
+  },
+  {
+    name: "reorder_pages",
+    title: "Reverse pages, or put fronts and backs together",
+    description:
+      'way "reverse": turn the order round, last first (the pages given, two or more, among themselves; all of them if left out). way "fronts_and_backs": double-sided pages scanned one side at a time, fronts first (the first half) then the backs, put in reading order with each back after its front; backs_last_first (true if left out) when the backs were scanned last page first, as a turned-over pile comes out.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        way: { type: "string", enum: ["reverse", "fronts_and_backs"] },
+        pages: { ...PAGES, description: `${PAGES.description} Only for "reverse"; all pages if left out.` },
+        backs_last_first: { type: "boolean" },
+      },
+      required: ["way"],
+    },
+    async run(s, a) {
+      noExtras(a, ["way", "pages", "backs_last_first"], "reorder_pages");
+      const doc = needDoc(s);
+      const count = (await pageFacts(doc.bytes)).length;
+      const way = oneOf<"reverse" | "fronts_and_backs">(a.way, ["reverse", "fronts_and_backs"], "way", "reverse");
+      if (count < 2) throw new InputError("This PDF has only one page, so its order can't change.");
+      if (way === "reverse") {
+        const pages = a.pages === undefined ? [] : pagesOf(a.pages, count, "pages");
+        if (a.pages !== undefined && pages.length < 2) throw new InputError("Give two or more pages to reverse (or leave pages out for all of them).");
+        const order = reversedOrder(count, pages);
+        const what = pages.length >= 2 ? pagesLabel(pages) : "all the pages";
+        await change(s, (bytes) => reorderPages(bytes, order), `reversed ${what}`);
+        return say(`Reversed ${what}: they now run last first.`);
+      }
+      if (a.pages !== undefined) throw new InputError('pages is only for way "reverse": fronts_and_backs works on the whole PDF.');
+      const reversed = bool(a.backs_last_first, "backs_last_first", true);
+      const order = frontsAndBacks(count, reversed);
+      await change(s, (bytes) => reorderPages(bytes, order), "put fronts and backs together");
+      const fronts = Math.ceil(count / 2);
+      const run = (from: number, to: number) => (from === to ? `page ${from}` : `pages ${from}-${to}`);
+      return say(`Put the fronts (${run(1, fronts)}) and backs (${run(fronts + 1, count)}${reversed ? ", last first" : ""}) together: the new order is pages ${order.map((p) => p + 1).slice(0, 12).join(", ")}${count > 12 ? " …" : ""}.`);
     },
   },
   {

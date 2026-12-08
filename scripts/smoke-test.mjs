@@ -102,7 +102,7 @@ const page = await context.newPage();
 const problems = [];
 
 // Tools that live in the view bar's Pages and More lists: open the list first (if it isn't open), then the tool's button.
-const PAGES_MENU = new Set(["Organize pages", "Page numbering", "Change paper size", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
+const PAGES_MENU = new Set(["Organize pages", "Page numbering", "Change paper size", "Reverse page order", "Fronts and backs together", "Add a blank page", "Copy pages", "Split into several PDFs", "Bring in pages from another PDF", "Bring in pages from another PDF or pictures", "Delete pages", "Move down", "Move up", "Save pages as a new PDF", "Save pages as pictures", "Trim pages", "Turn left", "Turn right"]);
 const toolButton = async (name, options = {}) => {
   const menu = PAGES_MENU.has(name) ? "Pages" : "More";
   if (!(await page.locator(`.tool-menu[aria-label="${menu}"]`).count())) await page.locator(".tool-menu-button", { hasText: menu }).click();
@@ -1746,6 +1746,25 @@ await step("page numbering: i for the first page, then 1, 2, in the page box and
   await page.keyboard.press("Control+z");
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
   await page.waitForFunction(() => document.querySelector(".thumb-number")?.textContent === "1");
+});
+
+await step("page order: reversed, then fronts and backs put together, each undone", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  const firstWords = () => page.evaluate(async () => (await (await window.jurapdfStore.getState().pdf.doc.getPage(1)).getTextContent()).items.map((i) => i.str).join(" "));
+  const lastWords = await page.evaluate(async () => { const d = window.jurapdfStore.getState().pdf.doc; return (await (await d.getPage(d.numPages)).getTextContent()).items.map((i) => i.str).join(" "); });
+  await (await toolButton("Reverse page order")).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "reverse the page order", null, { timeout: 15_000 });
+  expect((await firstWords()) === lastWords, "the last page first");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  await (await toolButton("Fronts and backs together")).click();
+  const dialog = page.getByRole("dialog", { name: "Fronts and backs together" });
+  const preview = await dialog.locator(".scan-order-preview").textContent();
+  expect(preview === "New order: pages 1, 3, 2", `the new order shown first: ${preview}`);
+  await dialog.getByRole("button", { name: "Put in order" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "put fronts and backs together", null, { timeout: 15_000 });
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
 await step("paper size: every page made A3, what's on them enlarged to fit, then undone", async () => {

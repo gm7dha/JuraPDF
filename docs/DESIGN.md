@@ -210,5 +210,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   src/pdf/pages.ts wraps the page's drawing in `q s 0 0 s ox oy cm … Q`, sets the media and crop boxes, moves annotation
   Rect/QuadPoints/Vertices/L/InkList and `/JuraPDFItems`. `PaperSizeDialog.tsx` (Pages list, dialog "paperSize"). Claude's
   change_paper_size.
+- **v0.48 (done)** — **reverse pages / fronts and backs together**: `reversedOrder`, `frontsAndBacks`, `orderPreview` in
+  src/model/pages.ts; `reverseChosen`/`joinFrontsAndBacks` in pageActions.ts; `ScanOrderDialog.tsx` (dialog "scanOrder").
+  Claude's reorder_pages.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

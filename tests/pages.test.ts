@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { moveBy, moveTo, pagesLabel, partName, pickPages, sameOrder, splitAt, splitEvery, targetPages } from "../src/model/pages";
+import { frontsAndBacks, moveBy, moveTo, orderPreview, pagesLabel, reversedOrder, partName, pickPages, sameOrder, splitAt, splitEvery, targetPages } from "../src/model/pages";
 import { PageProblem, addBlankPage, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, reorderPages, turnPages } from "../src/pdf/pages";
 import { keptSizes } from "../src/pdf/watermark";
 
@@ -175,5 +175,24 @@ describe("copying pages and splitting", () => {
     const words = (await (await pdf.getPage(4)).getTextContent()).items.map((t) => ("str" in t ? t.str : "")).join("");
     await pdf.destroy();
     expect(words).toBe("Page 2");
+  });
+});
+
+describe("reversing and joining fronts and backs", () => {
+  it("reverses all the pages, or just the picked ones in their places", () => {
+    expect(reversedOrder(4, [])).toEqual([3, 2, 1, 0]);
+    expect(reversedOrder(4, [2])).toEqual([3, 2, 1, 0]);
+    expect(reversedOrder(6, [1, 3, 4])).toEqual([0, 4, 2, 3, 1, 5]);
+  });
+
+  it("puts each back after its front", () => {
+    // Fronts 1-3, backs scanned last first: 6 is the back of 1.
+    expect(frontsAndBacks(6, true)).toEqual([0, 5, 1, 4, 2, 3]);
+    expect(frontsAndBacks(6, false)).toEqual([0, 3, 1, 4, 2, 5]);
+    // An odd count: the spare front goes last.
+    expect(frontsAndBacks(5, true)).toEqual([0, 4, 1, 3, 2]);
+    expect(frontsAndBacks(2, true)).toEqual([0, 1]);
+    expect(orderPreview(frontsAndBacks(6, true))).toBe("1, 6, 2, 5, 3, 4");
+    expect(orderPreview(Array.from({ length: 10 }, (_, i) => i))).toBe("1, 2, 3, 4, 5, 6, 7, 8 …");
   });
 });
