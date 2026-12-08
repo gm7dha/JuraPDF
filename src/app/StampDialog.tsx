@@ -5,13 +5,51 @@
  */
 import { useMemo, useState } from "react";
 
-import { cleanStamp, STAMP_COLOURS, STAMP_MOST, STAMPS, stampLines, stampPlacingSize, type StampSettings } from "../model/stamps";
+import type { PictureItem } from "../model/additions";
+import {
+  cleanMyStamps,
+  cleanStamp,
+  isMyStamp,
+  isStampSpot,
+  myStampLabel,
+  STAMP_COLOURS,
+  STAMP_MOST,
+  STAMP_SPOTS,
+  STAMPS,
+  stampLines,
+  stampPlacingSize,
+  stampSpotOn,
+  withMyStamp,
+  type StampSettings,
+  type StampSpot,
+} from "../model/stamps";
 import { dataUrlBytes } from "../model/signature";
 import { useStore } from "../model/store";
+import { addItems } from "../pdf/additions";
+import { LockedPdf } from "../pdf/watermark";
 import { placePicture } from "./addActions";
+import { applyChange } from "./editing";
 import { Modal } from "./Modal";
 
 const KEY = "jurapdf.stamp";
+const MINE = "jurapdf.myStamps";
+const SPOT = "jurapdf.stampSpot";
+
+function remember(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Not remembered; it still works now.
+  }
+}
+
+function recall<T>(key: string, clean: (raw: unknown) => T): T {
+  try {
+    return clean(JSON.parse(localStorage.getItem(key) ?? "null"));
+  } catch {
+    return clean(null);
+  }
+}
 const FONT = 'bold {size}px "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 function readSettings(): StampSettings {
@@ -64,19 +102,55 @@ export function drawStamp(s: StampSettings, now = new Date()): { png: string; wi
   return { png: c.toDataURL("image/png"), width, height };
 }
 
+/** Put the stamp on every page at the same spot: one undo step, the picture kept in the file once. */
+async function stampEveryPage(s: StampSettings, drawn: { png: string; width: number; height: number }, spot: StampSpot): Promise<boolean> {
+  const store = useStore.getState();
+  const pdf = store.pdf;
+  if (!pdf) return false;
+  const words = stampLines(s, new Date()).main;
+  const { pixelsWide, pixelsHigh } = stampPlacingSize(drawn.width, drawn.height);
+  const width = pixelsWide * 0.75;
+  const height = pixelsHigh * 0.75;
+  const items: PictureItem[] = pdf.sizes.map(([pw, ph], page) => ({ kind: "picture", page, ...stampSpotOn(pw, ph, width, height, spot), width, height, stamp: words }));
+  try {
+    const bytes = await addItems(pdf.bytes, items, { bytes: dataUrlBytes(drawn.png), type: "png", name: "Stamp" });
+    if (useStore.getState().pdf !== pdf) return false;
+    await applyChange(bytes, `stamp “${words}” on ${pdf.sizes.length === 1 ? "the page" : `all ${pdf.sizes.length} pages`}`);
+    return true;
+  } catch (e) {
+    store.showToast(e instanceof LockedPdf ? e.message : `Couldn't stamp the pages: ${e instanceof Error ? e.message : String(e)}`, "error");
+    return false;
+  }
+}
+
 export function StampDialog() {
   const close = () => useStore.getState().openDialog(null);
+  const count = useStore((st) => st.pdf?.sizes.length ?? 0);
   const [s, setS] = useState<StampSettings>(readSettings);
+  const [mine, setMine] = useState<StampSettings[]>(() => recall(MINE, cleanMyStamps));
+  const [spot, setSpot] = useState<StampSpot>(() => recall(SPOT, (v) => (isStampSpot(v) ? v : "top-right")));
+  const [busy, setBusy] = useState(false);
   const set = (change: Partial<StampSettings>) => setS((old) => ({ ...old, ...change }));
   const drawn = useMemo(() => drawStamp(s), [s]);
+  const saved = isMyStamp(mine, s);
+  const keepMine = (list: StampSettings[]) => {
+    setMine(list);
+    remember(MINE, list);
+  };
+
+  const everyPage = async () => {
+    if (!drawn) return;
+    remember(KEY, s);
+    remember(SPOT, spot);
+    setBusy(true);
+    const ok = await stampEveryPage(s, drawn, spot);
+    setBusy(false);
+    if (ok) close();
+  };
 
   const use = async () => {
     if (!drawn) return;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(s));
-    } catch {
-      // Not remembered; it still works now.
-    }
+    remember(KEY, s);
     const bytes = dataUrlBytes(drawn.png);
     const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
     close();
@@ -93,15 +167,50 @@ export function StampDialog() {
       width={600}
       footer={
         <div className="modal-actions">
-          <button type="button" className="text-button" onClick={close}>
+          <button type="button" className="text-button" onClick={close} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="primary-button" disabled={!drawn} onClick={() => void use()}>
+          <span className="spacer" />
+          <select value={spot} onChange={(e) => setSpot(e.target.value as StampSpot)} aria-label="Where on every page" disabled={busy} title="Where the stamp goes on every page">
+            {STAMP_SPOTS.map((p) => (
+              <option key={p.spot} value={p.spot}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="text-button" disabled={!drawn || busy || !count} onClick={() => void everyPage()} title="Put the stamp on every page, at the spot chosen beside this button (one Undo takes them all off)">
+            {busy ? "Stamping…" : count === 1 ? "Stamp the page" : "Stamp every page"}
+          </button>
+          <button type="button" className="primary-button" disabled={!drawn || busy} onClick={() => void use()}>
             Put it on a page
           </button>
         </div>
       }
     >
+      {mine.length > 0 && (
+        <>
+          <div className="field-label">My stamps</div>
+          <div className="stamp-choices my-stamps" role="list" aria-label="My stamps">
+            {mine.map((st, i) => (
+              <span key={i} className="my-stamp" role="listitem">
+                <button
+                  type="button"
+                  className={`stamp-choice${isMyStamp([st], s) ? " selected" : ""}`}
+                  style={{ color: st.colour, borderColor: st.colour }}
+                  onClick={() => setS(st)}
+                  title={`Use this stamp${st.date ? " (with today's date)" : ""}`}
+                >
+                  {myStampLabel(st)}
+                </button>
+                <button type="button" className="icon-button small" aria-label={`Forget ${myStampLabel(st)}`} title="Take it off My stamps" onClick={() => keepMine(mine.filter((_, k) => k !== i))}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="field-label">Ready-made</div>
+        </>
+      )}
       <div className="stamp-choices" role="list" aria-label="Ready-made stamps">
         {STAMPS.map((st) => (
           <button
@@ -126,6 +235,10 @@ export function StampDialog() {
           <input className="text-box" value={s.name} maxLength={STAMP_MOST} aria-label="Name on the stamp" placeholder="e.g. Kevin Pugh" onChange={(e) => set({ name: e.target.value })} />
         </label>
       </div>
+      <label className="field">
+        <span>More words under it (if wanted)</span>
+        <input className="text-box" value={s.extra} maxLength={STAMP_MOST} aria-label="More words on the stamp" placeholder="e.g. Work order W245354" onChange={(e) => set({ extra: e.target.value })} />
+      </label>
       <div className="stamp-options">
         <div className="swatches">
           {STAMP_COLOURS.map((c) => (
@@ -136,6 +249,11 @@ export function StampDialog() {
           <input type="checkbox" checked={s.date} onChange={(e) => set({ date: e.target.checked })} />
           Today's date under the words
         </label>
+      </div>
+      <div className="stamp-save">
+        <button type="button" className="link-button" disabled={!drawn || saved} onClick={() => keepMine(withMyStamp(mine, s))} title="Keep this stamp (its words, colour, name and more words) in My stamps, ready to use in one click">
+          {saved ? "In My stamps" : "Save to My stamps"}
+        </button>
       </div>
       <div className="stamp-preview">{drawn ? <img src={drawn.png} alt="How the stamp looks" /> : <span className="muted">Type the stamp's words.</span>}</div>
     </Modal>

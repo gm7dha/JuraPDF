@@ -1285,6 +1285,30 @@ await step("stamping: a RECEIVED stamp with a name and the date, put on a page",
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("stamping: a work-order stamp saved to My stamps, then put on every page in one go", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.keyboard.press("k");
+  const dialog = page.getByRole("dialog", { name: "Stamp" });
+  await dialog.getByRole("listitem").filter({ hasText: /^SUPERSEDED$/ }).click();
+  await dialog.getByLabel("More words on the stamp").fill("W/O W245354");
+  await dialog.getByRole("button", { name: "Save to My stamps" }).click();
+  await dialog.getByRole("list", { name: "My stamps" }).getByText("SUPERSEDED · W/O W245354").waitFor();
+  await dialog.getByLabel("Where on every page").selectOption("top-left");
+  await dialog.getByRole("button", { name: "Stamp every page" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "stamp “SUPERSEDED” on all 3 pages", null, { timeout: 15_000 });
+  // The picture is kept in the file once, not once per page.
+  const pictures = await page.evaluate(() => (new TextDecoder("latin1").decode(window.jurapdfStore.getState().pdf.bytes).match(/\/Subtype\s*\/Image/g) ?? []).length);
+  expect(pictures <= 3, `the stamp's picture stored once (images in the file: ${pictures})`);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+  // Remembered for next time.
+  await page.keyboard.press("k");
+  await dialog.getByRole("list", { name: "My stamps" }).getByText("SUPERSEDED · W/O W245354").waitFor();
+  await dialog.getByRole("button", { name: "Forget SUPERSEDED · W/O W245354" }).click();
+  expect((await dialog.getByRole("list", { name: "My stamps" }).count()) === 0, "a forgotten stamp goes from My stamps");
+  await page.keyboard.press("Escape");
+});
+
 await step("notes: add a sticky note, read it in the Notes list, change it and delete it", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");

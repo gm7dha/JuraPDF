@@ -217,6 +217,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   (src/model/ocr.ts), `scanActions.ts` (checks each newly opened PDF in the background, `useScan` store, `readScannedPages`,
   `declineScanOffer`), `ScanBar.tsx` (the offer, then progress with Stop: `stopReadingWords` in ocrActions.ts, which now
   takes a page list). More list "Read words on all scanned pages".
-- **Next (Kevin, 2026-12-08)** — saved stamps / work-order templates, batch jobs, lock with a password.
+- **v0.50 (done)** — **my stamps, stamp every page**: `StampSettings.extra`; `cleanMyStamps`/`withMyStamp`/`isMyStamp`/
+  `myStampLabel` (localStorage `jurapdf.myStamps`), `STAMP_SPOTS`/`stampSpotOn` (localStorage `jurapdf.stampSpot`) in
+  src/model/stamps.ts; `stampEveryPage` in StampDialog.tsx (one `addItems` call; `drawItem` embeds a new picture once per call).
+- **Next (Kevin, 2026-12-08)** — batch jobs, lock with a password.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

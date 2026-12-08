@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.50 — My stamps, and a stamp on every page
+- The Stamp window (key K) can now keep **your own stamps**: set one up, e.g. SUPERSEDED with "W/O W245354" under it,
+  and click **Save to My stamps**. Next time it's at the top of the window, ready in one click (× forgets it).
+- New line on a stamp: **More words under it**, for a work order number or a reference.
+- **Stamp every page** puts the stamp on every page at once, top right, top left, bottom right, bottom left or in the
+  middle. One Undo takes them all off, and the stamp is kept in the file only once, so it stays small.
+- New ready-made stamps: UNCONTROLLED, CONTROLLED COPY, SUPERSEDED and FOR CONSTRUCTION.
+
 ## v0.49 — Scans made searchable
 - Open a scanned PDF and JuraPDF now notices: a bar offers to **Read the words**, so they can be found with Ctrl+F,
   picked and copied. The pages look just the same. Click **Not now** if you don't need it.

@@ -3,7 +3,7 @@ import { PDFDict, PDFDocument, PDFName, degrees } from "pdf-lib";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 import { additionLabel, highlightsFor, arrowHead, cleanSize, shapeBox, shapeInPage, sizedShape, type ShapeItem, keepOnPage, lineStarts, linesOf, startingPictureSize, wordsHeight, type WordsItem } from "../src/model/additions";
-import { AddProblem, addPicture, addShape, addWords, pictureType, textWidth, unwritable } from "../src/pdf/additions";
+import { AddProblem, addItems, addPicture, addShape, addWords, pictureType, textWidth, unwritable } from "../src/pdf/additions";
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
 
@@ -158,6 +158,15 @@ describe("writing words and pictures", () => {
       expect(box.bottom).toBeCloseTo(160, 1);
     }
     await expect(addPicture(bytes, { kind: "picture", page: 0, x: 0, y: 0, width: 1, height: 1 }, { bytes: new Uint8Array([1, 2]), type: "png", name: "bad.png" })).rejects.toThrow(/bad.png/);
+  });
+
+  it("keeps one picture put on every page in the file once (a stamp on every page)", async () => {
+    const items = [0, 1, 2].map((page) => ({ kind: "picture" as const, page, x: 20, y: 20, width: 100, height: 50, stamp: "SUPERSEDED" }));
+    const bytes = await addItems(await testPdf(), items, { bytes: PNG, type: "png", name: "Stamp" });
+    const doc = await PDFDocument.load(bytes);
+    const images = doc.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFDict === false && (o as { dict?: PDFDict }).dict?.get(PDFName.of("Subtype")) === PDFName.of("Image"));
+    expect(images.length).toBe(1);
+    for (const page of [0, 1, 2]) expect((await picturesOn(bytes, page)).length).toBe(1);
   });
 });
 
