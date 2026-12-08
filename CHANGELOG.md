@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.49 — Scans made searchable
+- Open a scanned PDF and JuraPDF now notices: a bar offers to **Read the words**, so they can be found with Ctrl+F,
+  picked and copied. The pages look just the same. Click **Not now** if you don't need it.
+- New in the More list: **Read words on all scanned pages**, which reads every page that has no words of its own,
+  in one go.
+- While it reads, a bar shows how far it has got, with a **Stop** button. The words found so far are kept.
+
 ## v0.48 — Reverse pages, and fronts and backs together
 - New in the Pages list: **Reverse page order**. It turns the pages round, last first. Pick two or more pages first
   to reverse just those, in their places.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PDFDocument, degrees } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { readingSummary, wordsToAdd, type FoundWord } from "../src/model/ocr";
+import { offerToRead, pagesWithoutWords, readingSummary, scanOfferText, wordsToAdd, type FoundWord } from "../src/model/ocr";
 import { addHiddenWords } from "../src/pdf/additions";
 
 const word = (text: string, x0: number, y0: number, x1: number, y1: number, confidence = 90): FoundWord => ({ text, confidence, bbox: { x0, y0, x1, y1 } });
@@ -57,5 +57,24 @@ describe("writing read words into the page", () => {
     expect(w.str).toBe("Total");
     expect(w.x).toBeCloseTo(300, 0);
     expect(w.y).toBeCloseTo(116, 0);
+  });
+});
+
+describe("finding scanned pages", () => {
+  it("lists the pages without words of their own", () => {
+    expect(pagesWithoutWords([0, 120, 2, 400])).toEqual([0, 2]);
+  });
+
+  it("offers to read a PDF when at least half its pages have no words", () => {
+    expect(offerToRead([0, 0, 0])).toBe(true);
+    expect(offerToRead([0, 300])).toBe(true);
+    expect(offerToRead([0, 300, 300])).toBe(false);
+    expect(offerToRead([300, 300])).toBe(false);
+  });
+
+  it("says so in plain words", () => {
+    expect(scanOfferText(3, 3)).toBe("This PDF looks like a scan");
+    expect(scanOfferText(1, 1)).toBe("This page looks like a scan or a photo");
+    expect(scanOfferText(12, 20)).toBe("12 of its 20 pages look like scans");
   });
 });

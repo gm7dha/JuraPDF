@@ -1983,6 +1983,22 @@ span.bookmark-fold {
   color: var(--accent-dark);
 }
 
+/* Reading words in scans: how far it's got. */
+.scan-progress {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.scan-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
 .reading-note {
   align-self: center;
   margin-left: 4px;

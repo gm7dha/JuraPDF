@@ -16,6 +16,7 @@ import { startFullScreen } from "./fullScreen";
 import { canReadAloud, startReadingAloud, stopReadingAloud } from "./readAloud";
 import { savePagesAsPictures, saveWordsAsText } from "./exportActions";
 import { readWordsInPictures } from "./ocrActions";
+import { readScannedPages } from "./scanActions";
 import { emptyForm, fixAnswers, hasForm, setFormTabOrder } from "./formActions";
 import { startComparing } from "./compareActions";
 import { startTrimming, stopTrimming } from "./trimActions";
@@ -453,6 +454,13 @@ export function ViewBar() {
             group: true,
             title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
           },
+          {
+            label: "Read words on all scanned pages",
+            icon: <Icons.ReadWords size={16} />,
+            run: () => void readScannedPages(),
+            disabled: reading !== null,
+            title: "Find the words in every page that has none of its own (scans and photos), so the whole PDF can be searched",
+          },
           { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
           { label: "Measure", icon: <Icons.Ruler size={16} />, run: () => startMeasuring(), active: measuringNow, key: "M", title: "Measure distances, paths and areas on a drawing, at its scale (1:50 and so on)" },
           { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
@@ -461,11 +469,6 @@ export function ViewBar() {
           { label: "Save the words as text", icon: <Icons.SaveText size={16} />, run: () => void saveWordsAsText(), title: "Save all the words in this PDF as a text file" },
         ]}
       />
-      {reading !== null && (
-        <span className="reading-note muted" role="status">
-          Reading… {Math.round(reading * 100)}%
-        </span>
-      )}
       <div className="topbar-spacer" />
       <span className="doc-facts muted" title="This page's paper size, how many pages the PDF has, and its file size">
         {size ? paperName(size[0], size[1]) : ""} · {count} {count === 1 ? "page" : "pages"} · {sizeLabel(pdf.bytes.length)}

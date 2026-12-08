@@ -255,8 +255,7 @@ export function scrollToHit(el: HTMLElement): void {
 export async function readPagesWithoutWords(): Promise<void> {
   const s = useStore.getState();
   if (!s.search?.noWords.length) return;
-  s.setSelected(s.search.noWords);
-  await readWordsInPictures();
+  await readWordsInPictures(s.search.noWords);
 }
 
 // When the PDF changes under an open search (an edit, Undo, another file), look again.

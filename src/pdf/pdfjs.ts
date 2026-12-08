@@ -124,6 +124,23 @@ function inkOnly(canvas: HTMLCanvasElement): void {
  * pixels per point, kept under the drawing limit), with the boxes of the words
  * it already has (points from its top-left as shown), so those aren't read twice.
  */
+/**
+ * How many letters (not spaces) each page's own words have, for finding scanned
+ * pages. Gives up (null) as soon as `stop()` says so; lets other work run between pages.
+ */
+export async function letterCounts(doc: PDFDocumentProxy, stop: () => boolean): Promise<number[] | null> {
+  const counts: number[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    if (stop()) return null;
+    const page = await doc.getPage(i);
+    let n = 0;
+    for (const item of (await page.getTextContent()).items) if ("str" in item) n += item.str.replace(/\s+/g, "").length;
+    counts.push(n);
+    if (i % 8 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  return counts;
+}
+
 export async function pageForReading(doc: PDFDocumentProxy, index: number, scale: number): Promise<{ canvas: HTMLCanvasElement; scale: number; words: { x: number; y: number; width: number; height: number }[] }> {
   const page = await doc.getPage(index + 1);
   const unit = page.getViewport({ scale: 1 });
