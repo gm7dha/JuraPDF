@@ -6,7 +6,7 @@
  */
 import type { PointerEvent as ReactPointerEvent } from "react";
 
-import { arrowHead, canFill, HIGHLIGHT_SWATCHES, opacityOf, SHAPE_NAMES, shapeBox, type ShapeItem } from "../model/additions";
+import { arrowHead, canFill, cloudArc, cloudPath, HIGHLIGHT_SWATCHES, opacityOf, SHAPE_NAMES, shapeBox, type ShapeItem } from "../model/additions";
 import { cancelAdding, finishAdding, updateDraft } from "./addActions";
 import { dragFrom } from "./DraftBox";
 import { ColourButton, KeptButtons, SeeThrough, Thickness } from "./DraftControls";
@@ -67,6 +67,8 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
   } else if (draft.shape === "box") {
     // As the PDF draws it: the line runs along the edge of the box dragged out, half inside it and half out.
     drawing = <rect x={s(box.x)} y={s(box.y)} width={s(box.width)} height={s(box.height)} fill={fill} stroke={draft.colour} strokeWidth={s(width)} opacity={opacity} />;
+  } else if (draft.shape === "cloud") {
+    drawing = <path d={cloudPath(s(box.x), s(box.y), s(box.width), s(box.height), s(cloudArc(box.width, box.height)))} fill={fill} stroke={draft.colour} strokeWidth={s(width)} strokeLinejoin="round" opacity={opacity} />;
   } else if (draft.shape === "oval") {
     drawing = (
       <ellipse

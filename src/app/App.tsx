@@ -317,7 +317,7 @@ function useShortcuts() {
       }
       // One key for each tool (as in other PDF editors), when nothing is being typed.
       if (!mod && !e.altKey && !e.shiftKey && s.pdf && !document.querySelector('[aria-modal="true"]')) {
-        const shapes: Record<string, ShapeKind> = { h: "highlight", r: "box", o: "oval", l: "line", a: "arrow" };
+        const shapes: Record<string, ShapeKind> = { h: "highlight", r: "box", o: "oval", l: "line", a: "arrow", u: "cloud" };
         if (shapes[key]) {
           e.preventDefault();
           void startShape(shapes[key]);

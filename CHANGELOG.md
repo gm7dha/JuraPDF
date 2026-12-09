@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.55 — Revision clouds
+- A new drawing tool: the **revision cloud**, the bumpy outline drawn round a change on a drawing. Pick it beside
+  the box, oval, line and arrow (or press **U**) and drag from one corner to the other.
+- Like the other shapes, choose its colour and line thickness, fill it in or make it see-through. Click it later
+  to move, resize or delete it.
+- Claude can draw them too (add_shape with "cloud").
+
 ## v0.54 — Compare drawings
 - New in the More list: **Compare drawings**. Choose another PDF, such as the last revision of a drawing, and
   JuraPDF lays its page over yours. Lines on both show **grey**, anything taken away shows **red**, and anything

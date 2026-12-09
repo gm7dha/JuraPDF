@@ -982,6 +982,24 @@ await step("filling a box, picking it again later to move and delete it, and dra
   expect((await label()) !== "draw on page 1", "Undo takes it all back");
 });
 
+await step("drawing a revision cloud round a change", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.keyboard.press("Home");
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  await page.keyboard.press("u");
+  await page.mouse.move(p1.x + p1.width * 0.3, p1.y + p1.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(p1.x + p1.width * 0.6, p1.y + p1.height * 0.7, { steps: 4 });
+  await page.mouse.up();
+  const bumps = await page.evaluate(() => (document.querySelector(".shape-draft path")?.getAttribute("d") ?? "").split(" A ").length - 1);
+  expect(bumps >= 8, `the cloud shows its bumps while it's drawn: ${bumps}`);
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "add a revision cloud to page 1");
+  await page.locator(".draft").waitFor({ state: "detached" });
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("adding a form box, filling it in, and making the answer part of the page", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");
