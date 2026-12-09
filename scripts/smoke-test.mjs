@@ -1376,6 +1376,41 @@ await step("comparing with another PDF: the differences listed, shown and marked
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("comparing drawings: one PDF laid over another, in colour", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  const older = testPdf((i) => (i === 1 ? "Smoke sheet 2" : `Smoke page ${i + 1}`));
+  await (await toolButton("Compare drawings")).click();
+  const dialog = page.getByRole("dialog", { name: "Compare drawings" });
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose the other PDF…" }).click()]);
+  await chooser.setFiles({ name: "Older.pdf", mimeType: "application/pdf", buffer: older });
+  await dialog.getByText("Older.pdf").waitFor();
+  await dialog.getByRole("status", { name: "What differs" }).getByText(/on this page|No differences/).waitFor();
+  await dialog.getByLabel("This PDF's page").fill("2");
+  await page.waitForFunction(() => {
+    const c = document.querySelector(".overlay-view canvas");
+    if (!c || c.width < 10) return false;
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let red = 0;
+    let green = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] === 220 && d[i + 1] === 40) red++;
+      if (d[i] === 20 && d[i + 1] === 160) green++;
+    }
+    return red > 20 && green > 20;
+  }, null, { timeout: 15_000 });
+  expect(true, "page 2 shows red (taken away) and green (added)");
+  await dialog.getByRole("button", { name: "Check every page" }).click();
+  await dialog.locator(".overlay-changed").getByText(/differs?\.|the same\./).waitFor({ timeout: 30_000 });
+  expect(/Page|Pages/.test(await dialog.locator(".overlay-changed").textContent()), `the pages that differ are listed: ${await dialog.locator(".overlay-changed").textContent()}`);
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), dialog.getByRole("button", { name: "Save as a PDF…" }).click()]);
+  expect(/ compared\.pdf$/.test(download.suggestedFilename()), `the saved PDF's name: ${download.suggestedFilename()}`);
+  const saved = await PDFDocument.load(await readFile(await download.path()));
+  expect(saved.getPageCount() > 1, `every page is saved: ${saved.getPageCount()}`);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.waitFor({ state: "detached" });
+  expect((await page.evaluate(() => window.jurapdfStore.getState().past.length)) === steps, "the open PDF isn't changed");
+});
+
 await step("trimming the edges off a page, then showing the whole page again", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   const before = await page.evaluate(() => window.jurapdfStore.getState().pdf.sizes[0]);

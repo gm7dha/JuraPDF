@@ -250,6 +250,17 @@ export async function joinPdfs(files: readonly { name: string; bytes: Uint8Array
   return { bytes: (await doc.save()) as Uint8Array<ArrayBuffer>, counts, notes };
 }
 
+/** A new PDF with one PNG picture per page, each filling a page of its size in points. */
+export async function picturesPdf(pictures: readonly { png: Uint8Array; width: number; height: number }[]): Promise<Uint8Array<ArrayBuffer>> {
+  const doc = await PDFDocument.create();
+  doc.setProducer("JuraPDF");
+  for (const p of pictures) {
+    const image = await doc.embedPng(p.png);
+    doc.addPage([p.width, p.height]).drawImage(image, { x: 0, y: 0, width: p.width, height: p.height });
+  }
+  return (await doc.save()) as Uint8Array<ArrayBuffer>;
+}
+
 /** Copies of these pages, put in just after the last of them (in the same order). Gives where the copies start. */
 export async function duplicatePages(bytes: Uint8Array, pages: number[]): Promise<{ bytes: Uint8Array<ArrayBuffer>; at: number }> {
   const doc = await loadForEditing(bytes);

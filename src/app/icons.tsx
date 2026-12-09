@@ -506,6 +506,13 @@ export const Icons = {
       <path d="M10.5 9h3M12 7.5 13.5 9 12 10.5M13.5 15h-3M12 13.5 10.5 15 12 16.5" />
     </Svg>
   ),
+  /** Compare drawings: two pages laid one over the other. */
+  Overlay: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4 3h11v14H4z" />
+      <path d="M9 7h11v14H9z" strokeDasharray="2 2" />
+    </Svg>
+  ),
   /** Pick things on a page: an arrow pointer. */
   Pointer: (p: IconProps) => (
     <Svg {...p}>
