@@ -31,7 +31,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 
-import { canFill, cloudPath, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, shapeBox, shapeInPage, linesOf, strokePath, wordsHeight, type AddItem, type FieldItem, type InkItem, type PictureItem, type Rect, type ShapeItem, type WordsItem } from "../model/additions";
+import { calloutLayout, canFill, cloudPath, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, shapeBox, shapeInPage, linesOf, strokePath, wordsHeight, type AddItem, type FieldItem, type InkItem, type PictureItem, type Rect, type ShapeItem, type WordsItem } from "../model/additions";
 import { encodeWith } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import type { HiddenWord } from "../model/ocr";
@@ -203,6 +203,11 @@ async function changeOn(doc: PDFDocument, index: number, id: number, next: AddIt
 function check(item: AddItem): void {
   if (item.kind === "words" && !linesOf(item.text).length && !item.cover) throw new AddProblem("Type some words first.");
   if (item.kind === "ink" && !item.strokes.some((s) => s.length)) throw new AddProblem("Draw something first.");
+  if (item.kind === "shape" && item.shape === "callout") {
+    if (!linesOf(item.text ?? "").length) throw new AddProblem("Type the callout's words first.");
+    const bad = unwritable("Helvetica", item.text ?? "");
+    if (bad) throw new AddProblem(`A callout can't write these letters: ${bad}`);
+  }
   if (item.kind === "field" && (item.field === "choice" || item.field === "list") && !item.choices?.length) throw new AddProblem("Type the choices for the list first, one to a line.");
 }
 
@@ -236,8 +241,8 @@ async function drawItem(doc: PDFDocument, page: PDFPage, item: AddItem, id: numb
     page.pushOperators(...drawImage(clean.image as string, { x: at.x, y: at.y, width: clean.width, height: clean.height, rotate: degrees(at.angle), xSkew: degrees(0), ySkew: degrees(0) }));
     box = { x: clean.x, y: clean.y, width: clean.width, height: clean.height };
   } else if (clean.kind === "shape") {
-    drawShape(page, frame, clean);
-    const b = shapeBox(clean);
+    const covers = drawShape(page, frame, clean);
+    const b = covers ?? shapeBox(clean);
     const pad = clean.shape === "highlight" ? 0 : clean.thickness / 2;
     box = { x: b.x - pad, y: b.y - pad, width: b.width + pad * 2, height: b.height + pad * 2 };
   } else if (clean.kind === "ink") {
@@ -389,7 +394,8 @@ const unite = (a: Rect, b: Rect): Rect => {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 };
 
-function drawShape(page: PDFPage, frame: ReturnType<typeof frameOf>, item: ShapeItem): void {
+/** Draw a shape; a callout gives everything it covers (its box is sized to its words). */
+function drawShape(page: PDFPage, frame: ReturnType<typeof frameOf>, item: ShapeItem): Rect | null {
   const { box, start, end, head } = shapeInPage(frame, item);
   const [r, g, b] = hexToRgb(item.colour);
   const color = rgb(r, g, b);
@@ -407,6 +413,8 @@ function drawShape(page: PDFPage, frame: ReturnType<typeof frameOf>, item: Shape
     case "oval":
       page.drawEllipse({ x: box.x + box.width / 2, y: box.y + box.height / 2, xScale: box.width / 2, yScale: box.height / 2, color: fill, opacity, borderColor: color, borderWidth: thickness, borderOpacity: opacity });
       break;
+    case "callout":
+      return drawCallout(page, frame, item, color, opacity);
     case "cloud":
       // pdf-lib draws SVG paths with y running down from the given origin.
       page.drawSvgPath(cloudPath(box.x, -(box.y + box.height), box.width, box.height), { x: 0, y: 0, color: fill, opacity, borderColor: color, borderWidth: thickness, borderOpacity: opacity, borderLineCap: LineCapStyle.Round });
@@ -420,6 +428,32 @@ function drawShape(page: PDFPage, frame: ReturnType<typeof frameOf>, item: Shape
       }
       break;
   }
+  return null;
+}
+
+/** A callout: its arrow, then a box (white inside unless filled) with its words, in the line colour. */
+function drawCallout(page: PDFPage, frame: ReturnType<typeof frameOf>, item: ShapeItem, color: ReturnType<typeof rgb>, opacity: number): Rect {
+  const font = page.doc.embedStandardFont(FONTS.Helvetica);
+  const size = item.size ?? 10;
+  const at = calloutLayout(item, (text, sz) => font.widthOfTextAtSize(text, sz));
+  const shownH = frame.rotation % 180 ? frame.width : frame.height;
+  const pt = (x: number, y: number) => toPageSpace(frame, x, shownH - y, 0);
+  const thickness = Math.max(0.25, item.thickness);
+  if (at.from && at.head) {
+    const end = [(at.head[1][0] + at.head[2][0]) / 2, (at.head[1][1] + at.head[2][1]) / 2];
+    page.drawLine({ start: pt(at.from[0], at.from[1]), end: pt(end[0], end[1]), thickness, color, opacity, lineCap: LineCapStyle.Round });
+    const head = at.head.map(([x, y]) => pt(x, y));
+    page.drawSvgPath(`M ${head[0].x} ${-head[0].y} L ${head[1].x} ${-head[1].y} L ${head[2].x} ${-head[2].y} Z`, { x: 0, y: 0, color, opacity });
+  }
+  const a = pt(at.box.x, at.box.y);
+  const z = pt(at.box.x + at.box.width, at.box.y + at.box.height);
+  const fill = item.fill ? rgb(...hexToRgb(item.fill)) : rgb(1, 1, 1);
+  page.drawRectangle({ x: Math.min(a.x, z.x), y: Math.min(a.y, z.y), width: Math.abs(z.x - a.x), height: Math.abs(z.y - a.y), color: fill, opacity, borderColor: color, borderWidth: thickness, borderOpacity: opacity });
+  for (const line of at.lines) {
+    const p = pt(line.x, line.y);
+    page.drawText(line.text, { x: p.x, y: p.y, size, font, color, opacity, rotate: degrees(p.angle) });
+  }
+  return at.covers;
 }
 
 function drawInk(page: PDFPage, frame: ReturnType<typeof frameOf>, item: InkItem): void {

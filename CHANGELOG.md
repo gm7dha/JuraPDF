@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.56 — Callouts
+- A new tool beside the shapes: **callouts**, words in a box with an arrow pointing at something on a drawing.
+  Pick it (or press **Q**), press on what it should point at and drag to where the words should go, then type them.
+- Choose the letter size, the colour and the line thickness, or fill the box with a colour. Drag the round handles
+  to move the arrow's point or the box. Click it later to change the words or move it.
+- Claude can add them too (add_shape with "callout" and its words).
+
 ## v0.55 — Revision clouds
 - A new drawing tool: the **revision cloud**, the bumpy outline drawn round a change on a drawing. Pick it beside
   the box, oval, line and arrow (or press **U**) and drag from one corner to the other.

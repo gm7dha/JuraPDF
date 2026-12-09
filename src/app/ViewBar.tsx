@@ -33,6 +33,7 @@ const SHAPES: { shape: ShapeKind; icon: (p: { size?: number }) => JSX.Element; t
   { shape: "oval", icon: Icons.Oval, tip: "Draw an oval: drag across where it should go; it can be filled in too (O)", key: "O" },
   { shape: "line", icon: Icons.Line, tip: "Draw a line: drag from one end to the other (L)", key: "L" },
   { shape: "arrow", icon: Icons.Arrow, tip: "Draw an arrow: drag from its tail to where it points (A)", key: "A" },
+  { shape: "callout", icon: Icons.Callout, tip: "Add a callout: words in a box with an arrow. Press on what it points at and drag to where the words go (Q)", key: "Q" },
   { shape: "cloud", icon: Icons.Cloud, tip: "Draw a revision cloud round something that changed: drag from one corner to the other (U)", key: "U" },
 ];
 
@@ -127,7 +128,7 @@ export function ViewBar() {
     ...SHAPES.map(({ shape, icon, tip, key }) => {
       const on = placingShape === shape || draftShape === shape;
       return {
-        label: shape === "highlight" ? "Highlight" : `Draw ${shape === "oval" || shape === "arrow" ? "an" : "a"} ${SHAPE_NAMES[shape].toLowerCase()}`,
+        label: shape === "highlight" ? "Highlight" : shape === "callout" ? "Add a callout" : `Draw ${shape === "oval" || shape === "arrow" ? "an" : "a"} ${SHAPE_NAMES[shape].toLowerCase()}`,
         Icon: icon,
         run: () => (on ? cancelAdding() : void startShape(shape)),
         title: tip,

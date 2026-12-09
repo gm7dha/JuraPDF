@@ -1000,6 +1000,29 @@ await step("drawing a revision cloud round a change", async () => {
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("adding a callout: words in a box with an arrow", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.keyboard.press("Home");
+  const p1 = await page.locator('.page[data-page="1"]').boundingBox();
+  await page.keyboard.press("q");
+  await page.mouse.move(p1.x + p1.width * 0.3, p1.y + p1.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(p1.x + p1.width * 0.6, p1.y + p1.height * 0.4, { steps: 4 });
+  await page.mouse.up();
+  const words = page.getByLabel("Callout words");
+  await words.waitFor();
+  await words.fill("Check weld\nsize");
+  const shown = await page.evaluate(() => [...document.querySelectorAll(".shape-draft text")].map((t) => t.textContent));
+  expect(shown.join("|") === "Check weld|size", `the words show in the box as they're typed: ${shown}`);
+  expect((await page.locator(".shape-draft polygon").count()) === 1, "it has an arrow");
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "add a callout to page 1");
+  await page.locator(".draft").waitFor({ state: "detached" });
+  await page.locator('.page[data-page="1"] .textLayer').getByText("Check weld").waitFor({ timeout: 10_000 });
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("adding a form box, filling it in, and making the answer part of the page", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");

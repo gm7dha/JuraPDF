@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, degrees } from "pdf-lib";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { additionLabel, cloudArc, cloudPath, highlightsFor, arrowHead, cleanSize, shapeBox, shapeInPage, sizedShape, type ShapeItem, keepOnPage, lineStarts, linesOf, startingPictureSize, wordsHeight, type WordsItem } from "../src/model/additions";
+import { additionLabel, calloutLayout, cloudArc, cloudPath, highlightsFor, arrowHead, cleanSize, shapeBox, shapeInPage, sizedShape, type ShapeItem, keepOnPage, lineStarts, linesOf, startingPictureSize, wordsHeight, type WordsItem } from "../src/model/additions";
 import { AddProblem, addItems, addPicture, addShape, addWords, pictureType, textWidth, unwritable } from "../src/pdf/additions";
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
@@ -245,6 +245,35 @@ describe("shapes", () => {
     expect(Math.min(...ys)).toBeLessThan(-745);
     expect(Math.max(...ys)).toBeGreaterThan(-639);
     expect(additionLabel(shape({ shape: "cloud" }))).toBe("add a revision cloud to page 1");
+  });
+
+  it("lays out a callout: words in a box round (x2, y2), an arrow from its edge to (x1, y1)", async () => {
+    const c = shape({ shape: "callout", x1: 100, y1: 300, x2: 300, y2: 200, thickness: 1, text: "Check this\nweld", size: 10 });
+    const at = calloutLayout(c, (t, sz) => t.length * sz * 0.5);
+    expect(at.box.width).toBeCloseTo(50 + 8);
+    expect(at.box.height).toBeCloseTo(2 * 12 + 8);
+    expect(at.box.x + at.box.width / 2).toBeCloseTo(300);
+    expect(at.lines.map((l) => l.text)).toEqual(["Check this", "weld"]);
+    // The arrow leaves the box's left edge, heading for the point.
+    expect(at.from![0]).toBeCloseTo(at.box.x);
+    expect(at.head![0]).toEqual([100, 300]);
+    expect(at.covers).toEqual({ x: 100, y: at.box.y, width: at.box.x + at.box.width - 100, height: 300 - at.box.y });
+    // Pointing inside its own box: no arrow.
+    expect(calloutLayout({ ...c, x1: 301, y1: 201 }).from).toBeNull();
+
+    // Written into the page: its words where the box is, on a page turned a quarter too.
+    for (const page of [0, 1]) {
+      const bytes = await addShape(await testPdf(), { ...c, page });
+      const words = await textOn(bytes, page);
+      expect(words.map((w) => w.str)).toEqual(["Check this", "weld"]);
+      expect(words[0].x).toBeGreaterThan(at.box.x);
+      expect(words[0].x).toBeLessThan(at.box.x + 10);
+      expect(words[0].y).toBeGreaterThan(at.box.y);
+      expect(words[1].y).toBeGreaterThan(words[0].y);
+      expect(Math.abs(words[0].angle)).toBe(0);
+    }
+    await expect(addShape(await testPdf(), { ...c, text: "  " })).rejects.toThrow(/Type the callout's words/);
+    expect(additionLabel(c)).toBe("add a callout to page 1");
   });
 
   it("are named for Undo", () => {

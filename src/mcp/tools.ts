@@ -24,7 +24,7 @@ import { DEFAULT_WATERMARK, FONT_NAMES, PLACEMENT_NAMES, type FontChoice, type P
 import { addBlankPage, blankPdf, deletePages, duplicatePages, extractPages, splitPdf, insertPdf, PageProblem, reorderPages, resizePages, trimPages, turnPages, untrimPages } from "../pdf/pages";
 import { marginsLabel, trims } from "../model/trim";
 import { addWatermark, LockedPdf, WatermarkProblem, type WatermarkPicture } from "../pdf/watermark";
-import { additionLabel, choicesOf, FIELD_SIZE, cleanSize, DEFAULT_WORDS, linesOf, SHAPE_NAMES, SHAPE_STYLE, startingPictureSize, type ShapeKind } from "../model/additions";
+import { additionLabel, canFill, choicesOf, FIELD_SIZE, cleanSize, DEFAULT_WORDS, linesOf, SHAPE_NAMES, SHAPE_STYLE, startingPictureSize, type ShapeKind } from "../model/additions";
 import { answerFor, answerLabel, DATE_FORMATS, FORM_KIND_NAMES, type Answer, type FormBoxKind, type FormValue } from "../model/forms";
 import { fillForm, formFields, FormProblem } from "../pdf/forms";
 import { DEFAULT_HEADERS, dateText, hasWords, headersLabel, type HeaderSettings } from "../model/headers";
@@ -1146,7 +1146,7 @@ export const TOOLS: ToolDef[] = [
     name: "add_shape",
     title: "Highlight or draw on a page",
     description:
-      "Highlight words (a see-through colour over them, yellow unless asked otherwise) or draw a box, oval, line or arrow on one page, e.g. to point something out. Give two corners (or a line's two ends, an arrow pointing at the second) in points from the page's top-left corner as it shows.",
+      "Highlight words (a see-through colour over them, yellow unless asked otherwise) or draw a box, oval, line, arrow or revision cloud on one page, e.g. to point something out, or add a callout (words in a box with an arrow: x1, y1 is what it points at, x2, y2 the middle of its box of words, given as text). Give two corners (or a line's two ends, an arrow pointing at the second) in points from the page's top-left corner as it shows.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1160,11 +1160,13 @@ export const TOOLS: ToolDef[] = [
         thickness: { type: "number", description: "How thick the lines are in points, 0.5–20 (2 if left out; not used by a highlight)." },
         fill: { type: "string", description: "A box or oval filled in with this colour (same choices as colour); left empty if left out." },
         see_through: { type: "number", description: "How see-through a box, oval, line or arrow is, 0 (solid, if left out) to 90 percent." },
+        text: { type: "string", description: "A callout's words (new lines with \\n). Only for a callout, which needs them." },
+        size: { type: "number", description: "A callout's letter size in points, 6–36 (10 if left out)." },
       },
       required: ["page", "shape", "x1", "y1", "x2", "y2"],
     },
     async run(s, a) {
-      noExtras(a, ["page", "shape", "x1", "y1", "x2", "y2", "colour", "color", "thickness", "fill", "see_through"], "add_shape");
+      noExtras(a, ["page", "shape", "x1", "y1", "x2", "y2", "colour", "color", "thickness", "fill", "see_through", "text", "size"], "add_shape");
       const doc = needDoc(s);
       const facts = await pageFacts(doc.bytes);
       const page = num(a.page, "page", { min: 1, max: facts.length, integer: true }) - 1;
@@ -1181,9 +1183,11 @@ export const TOOLS: ToolDef[] = [
         y2: num(a.y2, "y2", { min: 0, max: height }),
         colour: c === undefined ? SHAPE_STYLE[shape].colour : typeof c === "string" && c.trim().toLowerCase() === "yellow" ? "#ffd400" : colourOf(c),
         thickness: shape === "highlight" ? 0 : num(a.thickness, "thickness", { min: 0.5, max: 20, fallback: SHAPE_STYLE[shape].thickness }),
-        fill: a.fill === undefined || a.fill === null || a.fill === "" || (shape !== "box" && shape !== "oval" && shape !== "cloud") ? null : typeof a.fill === "string" && a.fill.trim().toLowerCase() === "yellow" ? "#ffd400" : colourOf(a.fill),
+        fill: a.fill === undefined || a.fill === null || a.fill === "" || !canFill(shape) ? null : typeof a.fill === "string" && a.fill.trim().toLowerCase() === "yellow" ? "#ffd400" : colourOf(a.fill),
         seeThrough: shape === "highlight" ? undefined : num(a.see_through, "see_through", { min: 0, max: 90, fallback: 0 }),
+        ...(shape === "callout" ? { text: typeof a.text === "string" ? a.text : "", size: num(a.size, "size", { min: 6, max: 36, fallback: 10 }) } : {}),
       };
+      if (shape === "callout" && !(item.text ?? "").trim()) throw new InputError("A callout needs its words: give them as text.");
       if (Math.hypot(item.x2 - item.x1, item.y2 - item.y1) < 2) throw new InputError("The two corners are in the same place: give two points apart.");
       const label = additionLabel(item).replace(/^add/, "added");
       await change(s, (bytes) => addShape(bytes, item), label);
