@@ -59,7 +59,7 @@ export interface PictureItem {
   id?: number;
 }
 
-export type ShapeKind = "highlight" | "box" | "oval" | "line" | "arrow";
+export type ShapeKind = "highlight" | "box" | "oval" | "line" | "arrow" | "cloud";
 
 /** A highlight, box, oval, line or arrow drawn on a page, from one point to another (points as shown, from the top-left). */
 export interface ShapeItem {
@@ -195,6 +195,7 @@ export const SHAPE_NAMES: Record<ShapeKind, string> = {
   oval: "Oval",
   line: "Line",
   arrow: "Arrow",
+  cloud: "Revision cloud",
 };
 
 /** How each shape starts out: a see-through yellow highlight; red boxes, ovals, lines and arrows. */
@@ -204,6 +205,7 @@ export const SHAPE_STYLE: Record<ShapeKind, { colour: string; thickness: number 
   oval: { colour: "#d1373a", thickness: 2 },
   line: { colour: "#d1373a", thickness: 2 },
   arrow: { colour: "#d1373a", thickness: 2 },
+  cloud: { colour: "#d1373a", thickness: 1.5 },
 };
 
 /** How see-through a highlight is (the words under it still show). */
@@ -216,7 +218,7 @@ export function opacityOf(item: Pick<ShapeItem, "seeThrough"> & { shape?: ShapeK
 }
 
 /** Shapes that can be filled in. */
-export const canFill = (shape: ShapeKind): boolean => shape === "box" || shape === "oval";
+export const canFill = (shape: ShapeKind): boolean => shape === "box" || shape === "oval" || shape === "cloud";
 
 /** Colours offered with one click (as in most PDF readers), then "any colour". */
 export const SWATCHES = ["#000000", "#1f2a37", "#d1373a", "#e07b00", "#ffd400", "#2e8b3a", "#1f5fbf", "#7b3fb5", "#ffffff"];
@@ -551,9 +553,13 @@ export function hits(k: Kept, x: number, y: number, loose: boolean, slack = 4): 
     if (!inside(k.box, x, y, slack)) return false;
     return item.strokes.some((s) => s.length === 1 ? Math.hypot(x - s[0][0], y - s[0][1]) <= item.thickness / 2 + slack : s.slice(1).some((p, i) => distanceToSegment(x, y, s[i][0], s[i][1], p[0], p[1]) <= item.thickness / 2 + slack));
   }
-  if (item.kind === "shape" && (item.shape === "box" || item.shape === "oval") && !loose && !item.fill) {
+  if (item.kind === "shape" && (item.shape === "box" || item.shape === "oval" || item.shape === "cloud") && !loose && !item.fill) {
     if (!inside(k.box, x, y, slack)) return false;
     const b = k.box;
+    if (item.shape === "cloud") {
+      const edge = slack + item.thickness + cloudArc(b.width, b.height);
+      return !inside({ x: b.x + edge, y: b.y + edge, width: b.width - 2 * edge, height: b.height - 2 * edge }, x, y);
+    }
     if (item.shape === "box") return !inside({ x: b.x + slack + item.thickness, y: b.y + slack + item.thickness, width: b.width - 2 * (slack + item.thickness), height: b.height - 2 * (slack + item.thickness) }, x, y);
     // An oval's edge: where (x, y) sits compared with the ellipse.
     const rx = b.width / 2;
@@ -599,4 +605,38 @@ export function readKept(text: string | undefined): Kept[] {
 /** The additions to remember in a page, as text. */
 export function keptText(kept: Kept[]): string {
   return JSON.stringify(kept.map(({ id, item, box }) => ({ id, item: { ...item, id: undefined }, box })));
+}
+
+/** How long each bump of a revision cloud is, in points, for a cloud this size. */
+export function cloudArc(width: number, height: number): number {
+  return Math.max(6, Math.min(18, Math.min(width, height) / 3));
+}
+
+/**
+ * A revision cloud's outline as an SVG path, round a box given with y running
+ * down (`top` is its top edge): bumps bulging outwards all the way round. Used
+ * for the screen (SVG) and the PDF (pdf-lib's SVG paths, which also run down).
+ */
+export function cloudPath(left: number, top: number, width: number, height: number, arc = cloudArc(width, height)): string {
+  const w = Math.max(width, 1);
+  const h = Math.max(height, 1);
+  const corners: [number, number][] = [
+    [left, top],
+    [left + w, top],
+    [left + w, top + h],
+    [left, top + h],
+  ];
+  const r = (n: number) => Math.round(n * 100) / 100;
+  let d = `M ${r(left)} ${r(top)}`;
+  corners.forEach(([x0, y0], i) => {
+    const [x1, y1] = corners[(i + 1) % 4];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.max(1, Math.round(len / arc));
+    const radius = (len / n) * 0.6;
+    for (let k = 1; k <= n; k++) {
+      // Going round clockwise (y down), sweep 1 bulges each bump outwards.
+      d += ` A ${r(radius)} ${r(radius)} 0 0 1 ${r(x0 + ((x1 - x0) * k) / n)} ${r(y0 + ((y1 - y0) * k) / n)}`;
+    }
+  });
+  return `${d} Z`;
 }

@@ -234,5 +234,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   PDF red, only this one green; `differs`, `overlayText`, `overlayScale`, `matchingPage`, `changedPagesText`); `OverlayDialog.tsx`
   (More list, dialog "overlay": both pages drawn by pdf.js at one scale from their top-left, Check every page at 0.75 px/pt, Save
   as a PDF at 150 dpi through `picturesPdf` in src/pdf/pages.ts).
+- **v0.55 (done)** — **revision clouds**: `ShapeKind` "cloud" (key U); `cloudPath`/`cloudArc` in src/model/additions.ts give the
+  outline as an SVG path (y down) for ShapeDraft and for pdf-lib's `drawSvgPath`; can be filled; picked by its edge like a box.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

@@ -67,7 +67,7 @@
   writes them through `toPageSpace`, in front, wrapped like a watermark): `addActions.ts` runs placing (`placing` in
   the store: the next click on a page) and the `draft` (`DraftBox.tsx`, drawn inside the page at `cssScale`), Done
   writes one undo step. Live with Claude is busy while either is open. Claude tools: add_words, add_picture, add_shape (with fill and see_through), add_form_box. Shapes (`ShapeItem`:
-  highlight, box, oval, line, arrow from (x1,y1) to (x2,y2); `addShape`, a highlight see-through with Multiply) are drawn by
+  highlight, box, oval, line, arrow, cloud (v0.55, revision cloud: `cloudPath` SVG bumps, key U) from (x1,y1) to (x2,y2); `addShape`, a highlight see-through with Multiply) are drawn by
   dragging on the page (PageView's pointerdown while `placing` is a shape) and changed in `ShapeDraft.tsx` (an SVG over the page). Words picked with the mouse get `PickedWordsBar` (Highlight, Copy):
   `pickedWordBoxes` reads the selection's boxes from the words layers, `highlightsFor` joins them per line, `addShapes` writes them as one step.
 - Everything JuraPDF adds stays changeable (v0.8, `src/pdf/items.ts`): `addItems` draws each addition between

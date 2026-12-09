@@ -506,6 +506,12 @@ export const Icons = {
       <path d="M10.5 9h3M12 7.5 13.5 9 12 10.5M13.5 15h-3M12 13.5 10.5 15 12 16.5" />
     </Svg>
   ),
+  /** A revision cloud: bumps round a box. */
+  Cloud: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M5 7a2 2 0 0 1 3.5-2 2 2 0 0 1 3.5 0 2 2 0 0 1 3.5 0 2 2 0 0 1 3.5 2 2 2 0 0 1 0 3.5 2 2 0 0 1 0 3.5 2 2 0 0 1-1 3.4 2 2 0 0 1-3.5 1.6 2 2 0 0 1-3.5 0 2 2 0 0 1-3.5 0A2 2 0 0 1 5 17a2 2 0 0 1 0-3.5 2 2 0 0 1 0-3.5z" />
+    </Svg>
+  ),
   /** Compare drawings: two pages laid one over the other. */
   Overlay: (p: IconProps) => (
     <Svg {...p}>

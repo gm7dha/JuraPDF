@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PDFDict, PDFDocument, PDFName, degrees } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, degrees } from "pdf-lib";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { additionLabel, highlightsFor, arrowHead, cleanSize, shapeBox, shapeInPage, sizedShape, type ShapeItem, keepOnPage, lineStarts, linesOf, startingPictureSize, wordsHeight, type WordsItem } from "../src/model/additions";
+import { additionLabel, cloudArc, cloudPath, highlightsFor, arrowHead, cleanSize, shapeBox, shapeInPage, sizedShape, type ShapeItem, keepOnPage, lineStarts, linesOf, startingPictureSize, wordsHeight, type WordsItem } from "../src/model/additions";
 import { AddProblem, addItems, addPicture, addShape, addWords, pictureType, textWidth, unwritable } from "../src/pdf/additions";
 
 const STANDARD_FONTS = new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).pathname;
@@ -219,6 +219,32 @@ describe("shapes", () => {
     expect(ops.fnArray.filter((f) => f === OPS.fill || f === OPS.eoFill).length).toBeGreaterThanOrEqual(1);
     await read.destroy();
     await expect(addShape(bytes, shape({ page: 9 }))).rejects.toThrow(/no page 10/);
+  });
+
+  it("draws a revision cloud as bumps round the box dragged out", async () => {
+    expect(cloudArc(300, 30)).toBe(10);
+    expect(cloudArc(1000, 1000)).toBe(18);
+    expect(cloudArc(5, 5)).toBe(6);
+    // A 30 × 30 box: three bumps a side, each sweeping outwards, closed at the end.
+    const d = cloudPath(0, 0, 30, 30, 10);
+    expect(d.startsWith("M 0 0 A 6 6 0 0 1 10 0 A 6 6 0 0 1 20 0")).toBe(true);
+    expect(d.match(/A /g)?.length).toBe(12);
+    expect(d.endsWith("Z")).toBe(true);
+    const bytes = await addShape(await testPdf(), shape({ shape: "cloud", x1: 100, y1: 100, x2: 300, y2: 200 }));
+    const { doc: read, page } = await open(bytes, 0);
+    const ops = await page.getOperatorList();
+    expect(ops.fnArray.filter((f) => f === OPS.stroke || f === OPS.closeStroke).length).toBe(1);
+    await read.destroy();
+    // Drawn upside down (as pdf-lib draws SVG paths): it starts at the box's top-left, 742 up the page, and bumps go out past it.
+    const doc = await PDFDocument.load(bytes);
+    const stream = doc.getPage(0).node.Contents()!;
+    const all = (stream instanceof PDFArray ? stream.asArray() : [stream]).map((r) => doc.context.lookup(r)).filter((o): o is PDFRawStream => o instanceof PDFRawStream);
+    const text = all.map((o) => new TextDecoder().decode(decodePDFRawStream(o).decode())).join("\n");
+    expect(text).toContain("100 -742 m");
+    const ys = [...text.matchAll(/(-?[\d.]+) (-?[\d.]+) c/g)].map((m) => Number(m[2]));
+    expect(Math.min(...ys)).toBeLessThan(-745);
+    expect(Math.max(...ys)).toBeGreaterThan(-639);
+    expect(additionLabel(shape({ shape: "cloud" }))).toBe("add a revision cloud to page 1");
   });
 
   it("are named for Undo", () => {

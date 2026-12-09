@@ -31,7 +31,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 
-import { canFill, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, shapeBox, shapeInPage, linesOf, strokePath, wordsHeight, type AddItem, type FieldItem, type InkItem, type PictureItem, type Rect, type ShapeItem, type WordsItem } from "../model/additions";
+import { canFill, cloudPath, freshFieldName, freshOption, inkBox, lineStarts, opacityOf, shapeBox, shapeInPage, linesOf, strokePath, wordsHeight, type AddItem, type FieldItem, type InkItem, type PictureItem, type Rect, type ShapeItem, type WordsItem } from "../model/additions";
 import { encodeWith } from "../model/fontCodes";
 import { DATE_FORMATS } from "../model/forms";
 import type { HiddenWord } from "../model/ocr";
@@ -406,6 +406,10 @@ function drawShape(page: PDFPage, frame: ReturnType<typeof frameOf>, item: Shape
       break;
     case "oval":
       page.drawEllipse({ x: box.x + box.width / 2, y: box.y + box.height / 2, xScale: box.width / 2, yScale: box.height / 2, color: fill, opacity, borderColor: color, borderWidth: thickness, borderOpacity: opacity });
+      break;
+    case "cloud":
+      // pdf-lib draws SVG paths with y running down from the given origin.
+      page.drawSvgPath(cloudPath(box.x, -(box.y + box.height), box.width, box.height), { x: 0, y: 0, color: fill, opacity, borderColor: color, borderWidth: thickness, borderOpacity: opacity, borderLineCap: LineCapStyle.Round });
       break;
     case "line":
     case "arrow":
