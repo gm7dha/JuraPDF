@@ -28,7 +28,7 @@ export interface OpenPdf {
 
 export type SidePane = "pages" | "bookmarks" | "notes" | "files" | "changes";
 
-export type DialogName = "batch" | "compress" | "details" | "formBoxes" | "pageLabels" | "paperSize" | "scanOrder" | "sanitize" | "split" | "help" | "headers" | "lock" | "newPdf" | "overlay" | "password" | "print" | "sign" | "stamp" | "watermark" | "whatsNew" | null;
+export type DialogName = "batch" | "compress" | "details" | "formBoxes" | "pageLabels" | "paperSize" | "scanOrder" | "sanitize" | "split" | "help" | "headers" | "lock" | "newPdf" | "overlay" | "password" | "print" | "revisions" | "sign" | "stamp" | "watermark" | "whatsNew" | null;
 
 /** A version of the PDF to go back or forward to, and what changed it (for "Undo add watermark"). */
 export interface Snapshot {

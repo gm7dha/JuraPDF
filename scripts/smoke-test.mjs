@@ -1023,6 +1023,28 @@ await step("adding a callout: words in a box with an arrow", async () => {
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
 });
 
+await step("a revision table: filled in, a revision added, put on every page", async () => {
+  const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await (await toolButton("Revision table")).click();
+  const dialog = page.getByRole("dialog", { name: "Revision table" });
+  await dialog.getByLabel("by for row 1").fill("KP");
+  await dialog.getByRole("button", { name: "Add the next revision" }).click();
+  expect((await dialog.getByLabel("rev for row 2").inputValue()) === "B", "the next revision is B");
+  expect(/^\d\d\/\d\d\/\d{4}$/.test(await dialog.getByLabel("date for row 2").inputValue()), "with today's date");
+  expect((await dialog.getByLabel("by for row 2").inputValue()) === "KP", "and the same person");
+  await dialog.getByLabel("description for row 2").fill("Doors moved");
+  await dialog.getByRole("img", { name: "How the table will look" }).waitFor();
+  await dialog.getByRole("button", { name: /^Put it on (every|the) page$/ }).click();
+  await page.waitForFunction(() => /^add the revision table \(rev B\) to /.test(window.jurapdfStore.getState().past.at(-1)?.label ?? ""));
+  await dialog.waitFor({ state: "detached" });
+  // Remembered for next time.
+  await (await toolButton("Revision table")).click();
+  expect((await dialog.getByLabel("description for row 2").inputValue()) === "Doors moved", "the table is remembered");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
+});
+
 await step("adding a form box, filling it in, and making the answer part of the page", async () => {
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.keyboard.press("Home");
