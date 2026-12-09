@@ -224,6 +224,32 @@ export async function insertPdf(bytes: Uint8Array, other: Uint8Array, otherName:
   return { bytes: await save(doc), added: copied.length };
 }
 
+/**
+ * Several PDFs joined into one, in order. Gives the new file and how many pages
+ * each brought; a PDF that can't be read (or is locked) is left out with a note.
+ */
+export async function joinPdfs(files: readonly { name: string; bytes: Uint8Array }[]): Promise<{ bytes: Uint8Array<ArrayBuffer>; counts: number[]; notes: (string | null)[] }> {
+  const doc = await PDFDocument.create();
+  doc.setProducer("JuraPDF");
+  const counts: number[] = [];
+  const notes: (string | null)[] = [];
+  for (const f of files) {
+    try {
+      const source = await loadForEditing(f.bytes);
+      const copied = await doc.copyPages(source, source.getPageIndices());
+      if (!copied.length) throw new PageProblem("no pages");
+      copied.forEach((p) => doc.addPage(p));
+      counts.push(copied.length);
+      notes.push(null);
+    } catch (e) {
+      counts.push(0);
+      notes.push(e instanceof LockedPdf ? "it's locked with a password" : "couldn't be read as a PDF");
+    }
+  }
+  if (!doc.getPageCount()) throw new PageProblem("None of these PDFs could be read.");
+  return { bytes: (await doc.save()) as Uint8Array<ArrayBuffer>, counts, notes };
+}
+
 /** Copies of these pages, put in just after the last of them (in the same order). Gives where the copies start. */
 export async function duplicatePages(bytes: Uint8Array, pages: number[]): Promise<{ bytes: Uint8Array<ArrayBuffer>; at: number }> {
   const doc = await loadForEditing(bytes);

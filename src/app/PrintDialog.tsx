@@ -21,6 +21,21 @@ function rememberedUncontrolled(): boolean {
   }
 }
 
+/** The print watermark as last set in the Print window (for printing many PDFs at once). */
+export function rememberedMark(): PrintMark {
+  return { uncontrolled: rememberedUncontrolled(), text: lastText };
+}
+
+/** Keep the print watermark set elsewhere (the Many PDFs window), so the Print window shows the same. */
+export function rememberMark(mark: PrintMark): void {
+  lastText = mark.text;
+  try {
+    localStorage.setItem(KEY, mark.uncontrolled ? "1" : "0");
+  } catch {
+    // Not remembered; still used now.
+  }
+}
+
 export function PrintDialog() {
   const pdf = useStore((s) => s.pdf);
   const current = useStore((s) => s.currentPage);

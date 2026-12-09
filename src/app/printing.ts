@@ -6,6 +6,9 @@
  */
 import { layoutMark, MARK_ALPHA, MARK_COLOUR, sheetPlaces, sheetsOf, sheetSize, type PerSheet, type PrintMark } from "../model/printMark";
 import type { OpenPdf } from "../model/store";
+
+/** What printing needs of a PDF: its pages to draw, their sizes and its name. */
+type Printable = Pick<OpenPdf, "doc" | "sizes" | "fileName">;
 import { drawPage } from "../pdf/pdfjs";
 
 /** Dots per inch pages are printed at. */
@@ -39,7 +42,7 @@ export function drawMark(ctx: CanvasRenderingContext2D, mark: PrintMark, w: numb
 }
 
 /** Draw one page (1-based) with its watermark onto a new canvas, `dpi` dots per inch. */
-export async function pageWithMark(pdf: OpenPdf, pageNumber: number, mark: PrintMark, dpi = PRINT_DPI): Promise<HTMLCanvasElement> {
+export async function pageWithMark(pdf: Printable, pageNumber: number, mark: PrintMark, dpi = PRINT_DPI): Promise<HTMLCanvasElement> {
   const page = await pdf.doc.getPage(pageNumber);
   const canvas = document.createElement("canvas");
   await drawPage(page, canvas, dpi / 72, 1).promise;
@@ -52,7 +55,7 @@ export async function pageWithMark(pdf: OpenPdf, pageNumber: number, mark: Print
  * One printed sheet: the pages (1-based) shrunk onto it side by side, each
  * with its own watermark, at `dpi`. Gives the canvas and the sheet's size in points.
  */
-export async function sheetWithMarks(pdf: OpenPdf, pageNumbers: number[], per: PerSheet, mark: PrintMark, dpi = PRINT_DPI): Promise<{ canvas: HTMLCanvasElement; size: [number, number] }> {
+export async function sheetWithMarks(pdf: Printable, pageNumbers: number[], per: PerSheet, mark: PrintMark, dpi = PRINT_DPI): Promise<{ canvas: HTMLCanvasElement; size: [number, number] }> {
   if (per === 1) return { canvas: await pageWithMark(pdf, pageNumbers[0], mark, dpi), size: [...pdf.sizes[pageNumbers[0] - 1]] as [number, number] };
   const size = sheetSize(per, pdf.sizes[pageNumbers[0] - 1]);
   const places = sheetPlaces(per, size, pageNumbers.map((n) => pdf.sizes[n - 1]));
@@ -91,7 +94,7 @@ export class PrintCancelled extends Error {
  * Resolves once the browser's print window has been shown.
  */
 export async function printPages(
-  pdf: OpenPdf,
+  pdf: Printable,
   pages: number[],
   mark: PrintMark,
   progress: (done: number, total: number) => void,
