@@ -140,6 +140,8 @@
   `hasEOL`); boxes use measured letter widths (`shareAt`) and turned words get a turned box (`PlaceBox.turn`). Worked out again
   after every change (WeakMap of words per pdf.js document). `markChanges`: `highlightsFor` (green) + `addNotes` (red, "Compare"),
   one undo step. F4 / Shift+F4 step through. Claude: compare_pdfs (`pageBits` in reading.ts).
+  v0.54 Compare drawings (`OverlayDialog.tsx`, More list, dialog "overlay"; `src/model/overlay.ts` pure `overlayPixels`): pages
+  laid over each other as pictures (grey both, red only the other PDF, green only this one); `picturesPdf` saves them.
 - Make smaller (v0.15, `CompressDialog.tsx`, ViewBar "Make smaller"; `src/model/compress.ts` pure: `SQUEEZES` light/medium/strong
   (dpi, JPG quality, `photosToJpg`), `shrunkSize`, `undoPredictor`, `toRgba`, `hasCameraNotes`; `src/pdf/compress.ts` `squeeze`):
   `dropUnused` drops objects nothing reaches from the trailer; each image (not SMasks, ImageMasks, colour-key Masks, Decode,

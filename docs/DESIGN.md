@@ -230,5 +230,9 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.53 (done)** — **join or print many PDFs**: batch kinds "join" and "print" (`isAllInOne`, `joinedName`, `joinStarts`);
   `joinPdfs` in src/pdf/pages.ts; batchActions `allInOne` (join → `writeBookmarks` one per PDF → save; print → pdf.js →
   `printPages` with the print watermark, shared with the Print window by `rememberedMark`/`rememberMark`). The list can be reordered.
+- **v0.54 (done)** — **compare drawings (overlay)**: `src/model/overlay.ts` pure (`overlayPixels`: ink on both grey, only the other
+  PDF red, only this one green; `differs`, `overlayText`, `overlayScale`, `matchingPage`, `changedPagesText`); `OverlayDialog.tsx`
+  (More list, dialog "overlay": both pages drawn by pdf.js at one scale from their top-left, Check every page at 0.75 px/pt, Save
+  as a PDF at 150 dpi through `picturesPdf` in src/pdf/pages.ts).
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

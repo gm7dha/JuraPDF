@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.54 — Compare drawings
+- New in the More list: **Compare drawings**. Choose another PDF, such as the last revision of a drawing, and
+  JuraPDF lays its page over yours. Lines on both show **grey**, anything taken away shows **red**, and anything
+  added shows **green**, so a moved door or a changed dimension stands out at a glance.
+- **Check every page** lists the pages that differ, so you can jump to them. **Save as a PDF** keeps the coloured
+  pages to send on or print. **Fade what's the same** makes the changes stand out more, and **Close up** lets you
+  look around a big sheet.
+- Nothing in either PDF is changed. (Compare with another PDF is still there for comparing the words.)
+
 ## v0.53 — Join or print many PDFs at once
 - The **Many** window has two new jobs. **Join** puts the PDFs together into one, in the order listed. Each one gets a
   bookmark where it starts, so a pack of drawings or work orders is easy to find your way around.

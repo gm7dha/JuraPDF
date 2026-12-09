@@ -3995,3 +3995,97 @@ textarea.form-box {
   stroke: #fff;
   stroke-width: 3px;
 }
+
+/* Compare drawings: one page laid over another. */
+.overlay-pickers {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.overlay-file,
+.overlay-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.overlay-step input,
+.overlay-pickers input[type="number"] {
+  width: 72px;
+}
+
+.overlay-options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.overlay-changed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.overlay-changed .selected {
+  background: var(--accent);
+  color: #fff;
+}
+
+.overlay-view {
+  height: min(58vh, 640px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-view canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.overlay-view.close-up {
+  overflow: auto;
+  display: block;
+}
+
+.overlay-view.close-up canvas {
+  max-width: none;
+  max-height: none;
+}
+
+.overlay-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-key {
+  font-weight: 600;
+}
+
+.overlay-key.same {
+  color: #6e6e6e;
+}
+
+.overlay-key.removed {
+  color: #dc2828;
+}
+
+.overlay-key.added {
+  color: #14a03c;
+}
