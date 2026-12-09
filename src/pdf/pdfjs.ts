@@ -89,6 +89,45 @@ export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement, cssScale
 }
 
 /**
+ * Draw a page as a still picture: drawn on a canvas that isn't on the page, then
+ * handed to a "bitmaprenderer" canvas. The browser shows a still picture as it
+ * is, instead of copying the whole drawing again each time the window is painted
+ * (which made scrolling stutter). Same sizes as `drawPage`.
+ */
+export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = window.devicePixelRatio || 1): { promise: Promise<HTMLCanvasElement>; cancel(): void } {
+  const canvas = document.createElement("canvas");
+  const task = drawPage(page, canvas, cssScale, pixelRatio);
+  let cancelled = false;
+  const promise = task.promise.then(async () => {
+    try {
+      const picture = await createImageBitmap(canvas);
+      const still = document.createElement("canvas");
+      still.width = canvas.width;
+      still.height = canvas.height;
+      const shower = still.getContext("bitmaprenderer");
+      if (!shower || cancelled) {
+        picture.close();
+        return canvas;
+      }
+      shower.transferFromImageBitmap(picture);
+      // The drawing's own memory can go now.
+      canvas.width = canvas.height = 0;
+      return still;
+    } catch {
+      // An older browser: the ordinary canvas.
+      return canvas;
+    }
+  });
+  return {
+    promise,
+    cancel: () => {
+      cancelled = true;
+      task.cancel();
+    },
+  };
+}
+
+/**
  * Lay the page's words over the drawing (invisible) so they can be selected,
  * copied and found. `spans()` gives one span per bit of words, in the same order
  * as `pageTextBits` (for highlighting what the search bar finds).

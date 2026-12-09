@@ -48,6 +48,7 @@ import { changedWords } from "../model/replace";
 import { onRun, quarterTurned } from "../model/redact";
 import { LockedPdf } from "../pdf/watermark";
 import { applyChange } from "./editing";
+import { pixelsOf } from "./pageCanvases";
 
 /** The last font, size and colour used, so the next words match. */
 let lastWords: { font: FontChoice; size: number; colour: string } = { ...DEFAULT_WORDS };
@@ -603,8 +604,7 @@ function coloursIn(page: number, box: Rect, drawn?: HTMLCanvasElement | null): {
   const plain = { ink: "#000000", paper: "#ffffff" };
   const canvas = drawn ?? canvasOf(page);
   const size = useStore.getState().pdf?.sizes[page];
-  const ctx = canvas?.getContext("2d");
-  if (!canvas || !size || !ctx) return plain;
+  if (!canvas || !size) return plain;
   const k = canvas.width / size[0];
   const x = Math.max(0, Math.floor(box.x * k));
   const y = Math.max(0, Math.floor(box.y * k));
@@ -613,7 +613,7 @@ function coloursIn(page: number, box: Rect, drawn?: HTMLCanvasElement | null): {
   if (w < 1 || h < 1) return plain;
   let px: Uint8ClampedArray;
   try {
-    px = ctx.getImageData(x, y, w, h).data;
+    px = pixelsOf(canvas, x, y, w, h);
   } catch {
     return plain;
   }
