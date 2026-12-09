@@ -7,7 +7,7 @@
  * itself after every change to the open PDF.
  */
 import { highlightsFor, type ShapeItem } from "../model/additions";
-import { changesBetween, compareSummary, noteFor, wordsIn, type Change, type CompareState, type PlaceBox, type WordAt } from "../model/compare";
+import { changesBetween, compareSummary, kindShows, noteFor, shownChanges, stepAmong, toggleKind, wordsIn, type Change, type ChangeKind, type CompareState, type PlaceBox, type WordAt } from "../model/compare";
 import { NOTE_SIZE, notePlace } from "../model/notes";
 import type { TextBox } from "../model/redact";
 import { useStore } from "../model/store";
@@ -190,9 +190,18 @@ export function showChange(i: number): void {
 /** The next or the one before (going round). */
 export function stepChange(step: 1 | -1): void {
   const c = useStore.getState().compare;
-  const n = c?.changes?.length ?? 0;
-  if (!c || !n) return;
-  showChange(c.current < 0 ? (step > 0 ? 0 : n - 1) : (c.current + step + n) % n);
+  if (!c?.changes?.length) return;
+  const next = stepAmong(shownChanges(c.changes, c.only), c.current, step);
+  if (next >= 0) showChange(next);
+}
+
+/** Press a kind in the key (put in, changed, taken out): only the kinds pressed are listed and coloured in. */
+export function filterKind(kind: ChangeKind): void {
+  const c = useStore.getState().compare;
+  if (!c) return;
+  const only = toggleKind(c.only, kind);
+  const current = c.current >= 0 && c.changes?.[c.current] && kindShows(only, c.changes[c.current].kind) ? c.current : -1;
+  useStore.getState().setCompare({ ...c, only, current, scrollTo: false });
 }
 
 export function stopComparing(): void {
@@ -224,6 +233,8 @@ export async function markChanges(): Promise<void> {
     const shapes: ShapeItem[] = [];
     const notes: NewNote[] = [];
     c.changes.forEach((ch, i) => {
+      // Only the kinds pressed in the key (all if none are).
+      if (!kindShows(c.only, ch.kind)) return;
       const places = c.places[i] ?? [];
       // (Words that aren't level get only a note: a highlight is always level.)
       const level = places.filter((p) => !p.turn);
@@ -240,7 +251,8 @@ export async function markChanges(): Promise<void> {
     if (shapes.length) bytes = await addShapes(bytes, shapes);
     if (notes.length) bytes = await addNotes(bytes, notes);
     if (useStore.getState().pdf !== pdf) return;
-    await applyChange(bytes, `mark ${c.changes.length === 1 ? "1 difference" : `${c.changes.length} differences`} from ${c.otherName}`);
+    const marked = shownChanges(c.changes, c.only).length;
+    await applyChange(bytes, `mark ${marked === 1 ? "1 difference" : `${marked} differences`} from ${c.otherName}`);
     say("Marked: new words are highlighted green, and a red note shows where words were taken out or changed.", "success");
   } catch (e) {
     if (e instanceof LockedPdf) say("This PDF is locked against changes, so the differences can't be marked on it.", "error");

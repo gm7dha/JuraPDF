@@ -425,4 +425,37 @@ export interface CompareState {
   /** The change being shown (-1 for none), and whether the page view should scroll to it (once it's drawn). */
   current: number;
   scrollTo: boolean;
+  /** v0.57.2: the kinds of change pressed in the key, so only those are listed and coloured in (empty or missing: all). */
+  only?: ChangeKind[];
+}
+
+/** The order the key shows the kinds in. */
+export const KINDS: readonly ChangeKind[] = ["added", "changed", "removed"];
+
+/** Whether changes of this kind show with these kinds pressed in the key (none pressed: all show). */
+export function kindShows(only: readonly ChangeKind[] | undefined, kind: ChangeKind): boolean {
+  return !only?.length || only.includes(kind);
+}
+
+/** Press a kind in the key: it's added to the ones shown, or taken off again; with all three pressed it's the same as none. */
+export function toggleKind(only: readonly ChangeKind[] | undefined, kind: ChangeKind): ChangeKind[] {
+  const now = only?.includes(kind) ? only.filter((k) => k !== kind) : [...(only ?? []), kind];
+  return now.length >= KINDS.length ? [] : KINDS.filter((k) => now.includes(k));
+}
+
+/** Which changes (by number) show with these kinds pressed. */
+export function shownChanges(changes: readonly Change[] | null, only: readonly ChangeKind[] | undefined): number[] {
+  const out: number[] = [];
+  changes?.forEach((c, i) => {
+    if (kindShows(only, c.kind)) out.push(i);
+  });
+  return out;
+}
+
+/** The change shown after `current` going `step` (1 on, -1 back) among those `shown`, going round; -1 if none show. */
+export function stepAmong(shown: readonly number[], current: number, step: 1 | -1): number {
+  if (!shown.length) return -1;
+  if (step > 0) return shown.find((i) => i > current) ?? shown[0];
+  for (let k = shown.length - 1; k >= 0; k--) if (current < 0 || shown[k] < current) return shown[k];
+  return shown[shown.length - 1];
 }

@@ -7,7 +7,7 @@ import { memo, useEffect, useRef } from "react";
 
 import { scrollToHit } from "./searchActions";
 
-import type { PlaceBox } from "../model/compare";
+import { kindShows, type PlaceBox } from "../model/compare";
 import { useStore } from "../model/store";
 
 export const CompareLayer = memo(function CompareLayer({ index, scale }: { index: number; scale: number }) {
@@ -27,6 +27,8 @@ export const CompareLayer = memo(function CompareLayer({ index, scale }: { index
   if (!c?.changes?.length) return null;
   const here: { i: number; kind: string; box: PlaceBox; first: boolean }[] = [];
   c.places.forEach((boxes, i) => {
+    // Only the kinds pressed in the Changes tab's key (all if none are).
+    if (!kindShows(c.only, c.changes![i].kind)) return;
     let first = true;
     for (const box of boxes) {
       if (box.page !== index) continue;

@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.57.2 — Show only one kind of difference
+
+- When comparing two PDFs, the colour key at the top of the Changes tab (put in, changed, taken out) is now made
+  of buttons, each with how many there are. Press one to list and colour in only that kind of difference; press
+  another to add it, and press it again to stop. "Show all" brings everything back.
+- Next and Before (and F4) step only through the differences showing.
+- "Mark them on this PDF" marks only the differences showing.
+
 ## v0.57.1 — The Changes list scrolls again
 
 - When comparing two PDFs, a long list of differences in the side panel ran off the bottom of the window and
