@@ -4,16 +4,18 @@
  */
 import { useRef, useState } from "react";
 
-import { BATCH_KINDS, MOST_BATCH, type BatchJob, type BatchKind } from "../model/batch";
+import { BATCH_KINDS, isAllInOne, MOST_BATCH, type BatchJob, type BatchKind } from "../model/batch";
 import { DEFAULT_SQUEEZE, SQUEEZES, type Squeeze } from "../model/compress";
 import { PAPER_ABOUT, PAPER_NAMES, type PaperSize } from "../model/newPdf";
 import { PAPER_TURNS, type PaperTurn } from "../model/paperSize";
 import { sizeLabel } from "../model/pdfFile";
+import type { PrintMark } from "../model/printMark";
 import { isMyStamp, myStampLabel, STAMP_SPOTS, type StampSettings, type StampSpot } from "../model/stamps";
 import { useStore } from "../model/store";
 import { runBatch } from "./batchActions";
 import { PDF_KIND, pickFiles } from "./fileActions";
 import { Modal } from "./Modal";
+import { rememberedMark, rememberMark } from "./PrintDialog";
 import { lastStamp, readMyStamps } from "./StampDialog";
 import { remembered as rememberedWatermark } from "./WatermarkDialog";
 
@@ -31,6 +33,7 @@ export function BatchDialog() {
   });
   const [stampAt, setStampAt] = useState(0);
   const [spot, setSpot] = useState<StampSpot>("top-right");
+  const [mark, setMark] = useState<PrintMark>(rememberedMark);
   const [done, setDone] = useState<number | null>(null);
   const stop = useRef(false);
   const busy = done !== null;
@@ -52,11 +55,16 @@ export function BatchDialog() {
         ? { kind, stamp: stamps[stampAt], spot }
         : kind === "smaller"
           ? { kind, level }
-          : { kind, choice: { size, turn, fit: "fit" } };
+          : kind === "paper"
+            ? { kind, choice: { size, turn, fit: "fit" } }
+            : kind === "join"
+              ? { kind }
+              : { kind, mark };
 
   const go = async () => {
     stop.current = false;
     setDone(0);
+    if (kind === "print") rememberMark(mark);
     const results = await runBatch(files, job(), setDone, () => stop.current);
     setDone(null);
     if (results) close();
@@ -86,14 +94,18 @@ export function BatchDialog() {
                 Cancel
               </button>
               <button type="button" className="primary-button" onClick={() => void go()} disabled={!files.length || (kind === "stamp" && !stamps.length)}>
-                {files.length ? `Do ${files.length} ${files.length === 1 ? "PDF" : "PDFs"}` : "Do them"}
+                {goLabel(kind, files.length)}
               </button>
             </>
           )}
         </div>
       }
     >
-      <p className="dialog-hint">The same job done to every PDF chosen. The changed PDFs are saved together in a zip file; the PDFs you chose aren't touched.</p>
+      <p className="dialog-hint">
+        {isAllInOne(kind)
+          ? "The PDFs chosen, in the order listed (drag to change it), as one."
+          : "The same job done to every PDF chosen. The changed PDFs are saved together in a zip file; the PDFs you chose aren't touched."}
+      </p>
       <div
         className={`batch-drop${files.length ? " has-files" : ""}`}
         onDragOver={(e) => {
@@ -109,7 +121,26 @@ export function BatchDialog() {
         {files.length ? (
           <ul className="batch-files" aria-label="PDFs chosen">
             {files.map((f, i) => (
-              <li key={`${f.name}|${f.size}`}>
+              <li
+                key={`${f.name}|${f.size}`}
+                draggable={!busy}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/x-jurapdf-batch", String(i));
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDrop={(e) => {
+                  const from = e.dataTransfer.getData("text/x-jurapdf-batch");
+                  if (from === "") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setFiles((old) => moved(old, Number(from), i));
+                }}
+              >
+                <span className="batch-order">
+                  <button type="button" className="icon-button small" aria-label={`Move ${f.name} up`} disabled={busy || i === 0} onClick={() => setFiles((old) => moved(old, i, i - 1))}>
+                    ↑
+                  </button>
+                </span>
                 <span className="batch-name">{f.name}</span>
                 <span className="muted small">{sizeLabel(f.size)}</span>
                 <button type="button" className="icon-button small" aria-label={`Take ${f.name} off the list`} disabled={busy} onClick={() => setFiles((old) => old.filter((_, k) => k !== i))}>
@@ -126,7 +157,7 @@ export function BatchDialog() {
         </button>
       </div>
       <div className="field-label">Job</div>
-      <div className="segmented four" role="radiogroup" aria-label="Job">
+      <div className="segmented six" role="radiogroup" aria-label="Job">
         {BATCH_KINDS.map((k) => (
           <button type="button" key={k.kind} role="radio" aria-checked={kind === k.kind} className={kind === k.kind ? "selected" : ""} onClick={() => setKind(k.kind)} disabled={busy} title={k.about}>
             {k.name}
@@ -179,6 +210,31 @@ export function BatchDialog() {
             </select>
           </label>
         )}
+        {kind === "join" && <p className="dialog-hint">Saves one PDF holding all their pages, with a bookmark at the start of each.</p>}
+        {kind === "print" && (
+          <>
+            <div className="field-label">Watermark (printed across every page)</div>
+            <label className="check-row">
+              <input type="checkbox" checked={mark.uncontrolled} onChange={(e) => setMark({ ...mark, uncontrolled: e.target.checked })} disabled={busy} />
+              <span>
+                <strong>Uncontrolled Document</strong>
+              </span>
+            </label>
+            <label className="field">
+              <span>Text</span>
+              <input
+                className="text-box"
+                value={mark.text}
+                placeholder="e.g. Work Order W245354 (leave empty for none)"
+                aria-label="Text"
+                maxLength={60}
+                disabled={busy}
+                onChange={(e) => setMark({ ...mark, text: e.target.value })}
+              />
+            </label>
+            <p className="dialog-hint">The same watermark as the Print window, only on the printed pages. Each page prints on paper of its own size.</p>
+          </>
+        )}
         {kind === "paper" && (
           <div className="field-row">
             <label className="field">
@@ -206,4 +262,20 @@ export function BatchDialog() {
       </div>
     </Modal>
   );
+}
+
+/** The go button's words for the job. */
+function goLabel(kind: BatchKind, count: number): string {
+  const pdfs = `${count} ${count === 1 ? "PDF" : "PDFs"}`;
+  if (!count) return kind === "join" ? "Join them" : kind === "print" ? "Print them" : "Do them";
+  return kind === "join" ? `Join ${pdfs}` : kind === "print" ? `Print ${pdfs}` : `Do ${pdfs}`;
+}
+
+/** The list with the item at `from` moved to `to`. */
+function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return [...list];
+  const out = [...list];
+  const [item] = out.splice(from, 1);
+  out.splice(to, 0, item);
+  return out;
 }

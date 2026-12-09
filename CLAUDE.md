@@ -208,6 +208,8 @@
   `ScanOrderDialog.tsx` (dialog "scanOrder"). Claude: reorder_pages.
 - Many PDFs at once (v0.51): `BatchDialog.tsx` (dialog "batch", TopBar "Many", start screen), `batchActions.ts` `runBatch`,
   `src/model/batch.ts` pure. Jobs: watermark (remembered settings), stamp, make smaller, paper size; output one zip via `writeFile`.
+  v0.53: Join (`joinPdfs` in src/pdf/pages.ts, a bookmark per PDF) and Print (`printPages` with the Print window's watermark,
+  `rememberedMark`/`rememberMark` in PrintDialog.tsx); `printPages` takes any {doc, sizes, fileName}.
 - Lock with a password (v0.52): `src/pdf/lock.ts` `lockPdf` (AES-256, V5/R6, written by hand since pdf-lib can't encrypt: all
   strings/streams sealed with WebCrypto AES-CBC, `hashR6`, random owner password; no object streams), `src/model/lock.ts` pure,
   `LockDialog.tsx` (More list, dialog "lock"; saves a "(locked)" copy). pdf.js and pypdf both open the result. Claude: lock_pdf.

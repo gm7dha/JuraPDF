@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.53 — Join or print many PDFs at once
+- The **Many** window has two new jobs. **Join** puts the PDFs together into one, in the order listed. Each one gets a
+  bookmark where it starts, so a pack of drawings or work orders is easy to find your way around.
+- **Print** prints them all in one go. It can add the same watermark as the Print window: **Uncontrolled Document**
+  and/or your own **Text**, such as a work order number. Each page prints on paper of its own size.
+- Change the order with the ↑ button beside each PDF, or by dragging one onto another.
+
 ## v0.52 — Lock with a password
 - New in the More list: **Lock with a password**. It saves a copy of the PDF that asks for a password before it
   opens, in Acrobat, Preview, browsers and other readers. Without the password its pages, words and details are

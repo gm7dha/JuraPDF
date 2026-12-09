@@ -2008,6 +2008,46 @@ await step("many PDFs at once: two PDFs stamped on every page, saved in one zip"
   expect((await page.evaluate(() => window.jurapdfStore.getState().past.length)) === steps, "the open PDF isn't changed");
 });
 
+await step("many PDFs at once: joined into one with a bookmark each, then printed with the watermark", async () => {
+  const pages = (await PDFDocument.load(pdf)).getPageCount();
+  const drop = async () => {
+    await page.getByRole("button", { name: "Many", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Many PDFs at once" });
+    await page.evaluate(async (b64) => {
+      const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([data], "Plan A.pdf", { type: "application/pdf" }));
+      dt.items.add(new File([data], "Plan B.pdf", { type: "application/pdf" }));
+      document.querySelector(".batch-drop").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, pdf.toString("base64"));
+    await dialog.getByRole("list", { name: "PDFs chosen" }).getByText("Plan B.pdf").waitFor();
+    return dialog;
+  };
+  let dialog = await drop();
+  await dialog.getByRole("button", { name: "Move Plan B.pdf up" }).click();
+  expect((await dialog.locator(".batch-name").first().textContent()) === "Plan B.pdf", "the order can be changed");
+  await dialog.getByRole("radio", { name: "Join" }).click();
+  const [joined] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Join 2 PDFs" }).click()]);
+  expect(joined.suggestedFilename() === "Plan B and 1 more.pdf", `the joined PDF's name: ${joined.suggestedFilename()}`);
+  const out = await PDFDocument.load(await readFile(await joined.path()));
+  expect(out.getPageCount() === pages * 2, `the joined PDF has both PDFs' pages: ${out.getPageCount()}`);
+  expect(!!out.catalog.get(PDFName.of("Outlines")), "it has bookmarks");
+  await dialog.waitFor({ state: "detached" });
+
+  dialog = await drop();
+  await dialog.getByRole("radio", { name: "Print" }).click();
+  await dialog.getByLabel("Text").fill("Work Order W1");
+  const before = await page.locator("iframe[aria-hidden=true]").count();
+  await dialog.getByRole("button", { name: "Print 2 PDFs" }).click();
+  await dialog.waitFor({ state: "detached", timeout: 30_000 });
+  await page.waitForFunction((n) => document.querySelectorAll("iframe[aria-hidden=true]").length > n, before);
+  const printed = await page.evaluate(async () => {
+    const frames = document.querySelectorAll("iframe[aria-hidden=true]");
+    return frames[frames.length - 1].contentDocument.images.length;
+  });
+  expect(printed === pages * 2, `every page of both PDFs is printed: ${printed}`);
+});
+
 await step("a scanned PDF: JuraPDF offers to read its words, and they can then be found", async () => {
   // Two pages that are only pictures of words, as a scanner makes them.
   const png = await page.evaluate(() => {

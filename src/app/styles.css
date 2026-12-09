@@ -1651,6 +1651,11 @@ span.bookmark-fold {
   grid-template-columns: repeat(4, 1fr);
 }
 
+.segmented.six {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
 .swatches {
   display: flex;
   align-items: center;
@@ -2930,6 +2935,10 @@ textarea.form-box {
   gap: 8px;
   padding: 2px 0;
   font-size: 13px;
+}
+
+.batch-files li[draggable="true"] {
+  cursor: grab;
 }
 
 .batch-name {

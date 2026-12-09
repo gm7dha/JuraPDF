@@ -227,5 +227,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   string and stream encrypted with a random file key via WebCrypto (Node too), `hashR6` = ISO 32000-2 algorithm 2.B, random owner
   password, /Perms; saved without object streams), `src/model/lock.ts` pure (`permissionBits`, `passwordProblem`, `allowedText`,
   `lockedName`), `LockDialog.tsx` (More list, dialog "lock"; saves a copy, the open PDF unchanged). Claude's lock_pdf.
+- **v0.53 (done)** — **join or print many PDFs**: batch kinds "join" and "print" (`isAllInOne`, `joinedName`, `joinStarts`);
+  `joinPdfs` in src/pdf/pages.ts; batchActions `allInOne` (join → `writeBookmarks` one per PDF → save; print → pdf.js →
+  `printPages` with the print watermark, shared with the Print window by `rememberedMark`/`rememberMark`). The list can be reordered.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.
