@@ -24,7 +24,11 @@
   a page shows at real size: `CSS_PER_PT` = 96 / 72 CSS pixels per point (`src/model/zoom.ts`).
 - The page view (`src/app/PageView.tsx`) lays every page out from `layoutPages` (pure) but only puts pages within 2.5
   windows on the page (`pagesInView`, found by halving), and only draws those within 1.5 (IntersectionObserver), letting
-  far ones go. The page list does the same (`thumbLayout`, absolutely placed pictures). Speed (`npm run bench`, a
+  far ones go (v0.57.3: drawn one or two at a time, nearest the window first, by `drawQueue` (src/model/drawQueue.ts) in pageCanvases.ts;
+  `drawStill` hands each finished drawing to a "bitmaprenderer" canvas, so scrolling never re-copies it: read one with `pixelsOf`,
+  or `window.readable` in the smoke test; the words layer waits until the page is drawn and the browser is idle; the wheel
+  listener is passive unless one page at a time, Ctrl/⌘ held or a trackpad seen (`looksLikeTrackpad`); `npm run bench:scroll`).
+  The page list does the same (`thumbLayout`, absolutely placed pictures). Speed (`npm run bench`, a
   2,000-page PDF): edits keep the pdf-lib document they saved (`saveEdited`/`loadForEditing` in src/pdf/watermark.ts,
   keyed by the saved bytes; pdf-lib's page list is refreshed as removePage leaves it stale), load and save in one go,
   and `keptSizes` gives the new sizes; a newly opened PDF is primed in the background (`primeForEditing`), or for

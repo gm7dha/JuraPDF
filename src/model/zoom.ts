@@ -245,3 +245,17 @@ export function pagesInView(boxes: { top: number; height: number }[], scrollTop:
   }
   return [from, Math.max(from, lo)];
 }
+
+/**
+ * Whether a wheel event looks like it came from a trackpad (small or
+ * fractional steps, in pixels) rather than a mouse wheel's notches (100 or 120
+ * pixels, or whole lines). Trackpads pinch to zoom, which the page must catch
+ * as it happens; a mouse wheel's scrolling is left to the browser, so it never
+ * waits for a page being drawn.
+ */
+export function looksLikeTrackpad(deltaX: number, deltaY: number, deltaMode: number): boolean {
+  if (deltaMode !== 0) return false;
+  const step = Math.abs(deltaY) || Math.abs(deltaX);
+  if (step === 0) return false;
+  return !Number.isInteger(step) || step < 50;
+}

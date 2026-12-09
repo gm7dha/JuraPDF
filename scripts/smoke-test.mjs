@@ -97,6 +97,15 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 860 
 await context.addInitScript(() => {
   delete window.showSaveFilePicker;
   delete window.showOpenFilePicker;
+  // Pages are shown as still pictures ("bitmaprenderer" canvases), which can't be read directly: copy one out first.
+  window.readable = (c) => {
+    const k = document.createElement("canvas");
+    k.width = c.width;
+    k.height = c.height;
+    const g = k.getContext("2d", { willReadFrequently: true });
+    g.drawImage(c, 0, 0);
+    return g;
+  };
 });
 const page = await context.newPage();
 const problems = [];
@@ -183,7 +192,7 @@ await step("pages and thumbnails are drawn", async () => {
   // The first page has a big black box on it: some dark pixels, not just white.
   const dark = await page.evaluate(() => {
     const c = document.querySelector('.page[data-page="1"] canvas');
-    const ctx = c.getContext("2d");
+    const ctx = window.readable(c);
     const { data } = ctx.getImageData(0, 0, c.width, c.height);
     let n = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i] < 40 && data[i + 1] < 40 && data[i + 2] < 40) n++;
@@ -388,7 +397,7 @@ await step("printing with an Uncontrolled Document watermark and words of your o
       const c = document.querySelector(sel);
       if (!c) return 0;
       let d;
-      if (c instanceof HTMLCanvasElement) d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+      if (c instanceof HTMLCanvasElement) d = window.readable(c).getImageData(0, 0, c.width, c.height);
       else {
         const k = document.createElement("canvas");
         k.width = c.naturalWidth;
@@ -714,14 +723,14 @@ await step("highlighting and drawing an arrow, then Undo", async () => {
     page.evaluate(() => {
       const c = document.querySelector('.page[data-page="1"] canvas');
       if (!c) return false;
-      const [r, g, b] = c.getContext("2d").getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
+      const [r, g, b] = window.readable(c).getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
       return r > 200 && g > 180 && b < 150;
     });
   await page.waitForFunction(
     () => {
       const c = document.querySelector('.page[data-page="1"] canvas');
       if (!c) return false;
-      const [r, g, b] = c.getContext("2d").getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
+      const [r, g, b] = window.readable(c).getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
       return r > 200 && g > 180 && b < 150;
     },
     null,
@@ -752,7 +761,7 @@ await step("highlighting and drawing an arrow, then Undo", async () => {
     () => {
       const c = document.querySelector('.page[data-page="1"] canvas');
       if (!c) return false;
-      const [r, g, b] = c.getContext("2d").getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
+      const [r, g, b] = window.readable(c).getImageData(Math.round(c.width * 0.5), Math.round(c.height * 0.725), 1, 1).data;
       return !(r > 200 && g > 180 && b < 150);
     },
     null,
@@ -784,7 +793,7 @@ await step("picking words with the mouse and highlighting them", async () => {
     (s) => {
       const c = document.querySelector('.page[data-page="1"] canvas');
       if (!c) return false;
-      const ctx = c.getContext("2d");
+      const ctx = window.readable(c);
       // Look along the middle of the words for a yellow bit (between letters).
       for (let dx = -0.05; dx <= 0.05; dx += 0.004) {
         const [r, g, b] = ctx.getImageData(Math.round(c.width * (s.x + dx)), Math.round(c.height * s.y), 1, 1).data;
@@ -1712,7 +1721,7 @@ await step("a JPG picture with a 'which way up' note isn't turned", async () => 
   await page.waitForTimeout(500);
   const [left, top] = await page.evaluate(() => {
     const c = document.querySelector('.page[data-page="1"] canvas');
-    const g = c.getContext("2d");
+    const g = window.readable(c);
     const at = (x, y) => [...g.getImageData(Math.round(c.width * x), Math.round(c.height * y), 1, 1).data].slice(0, 3);
     return [at(0.1, 0.5), at(0.5, 0.1)];
   });
@@ -1750,7 +1759,7 @@ await step("a phone photo stays the right way up once added", async () => {
   const box = { x: (shown.x - p1.x) / p1.width, y: (shown.y - p1.y) / p1.height, w: shown.width / p1.width, h: shown.height / p1.height };
   const [top, bottom] = await page.evaluate((b) => {
     const c = document.querySelector('.page[data-page="1"] canvas');
-    const g = c.getContext("2d");
+    const g = window.readable(c);
     const at = (x, y) => [...g.getImageData(Math.round(c.width * x), Math.round(c.height * y), 1, 1).data].slice(0, 3);
     return [at(b.x + b.w / 2, b.y + b.h / 4), at(b.x + b.w / 2, b.y + (b.h * 3) / 4)];
   }, box);

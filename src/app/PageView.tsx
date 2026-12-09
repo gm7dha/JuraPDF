@@ -10,9 +10,10 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useStore } from "../model/store";
-import { CSS_PER_PT, PAGE_MARGIN_Y, currentPageAt, keepSpotInView, layoutPages, pagesAhead, pagesInView, resolveZoom, WHEEL_PAUSE, wheelFlip, wheelResting, type PageBox, type Size } from "../model/zoom";
-import { drawPage, drawTextLayer, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
-import { drawAhead, keepCanvas, keptCanvas } from "./pageCanvases";
+import { CSS_PER_PT, PAGE_MARGIN_Y, currentPageAt, keepSpotInView, layoutPages, pagesAhead, pagesInView, resolveZoom, WHEEL_PAUSE, looksLikeTrackpad, wheelFlip, wheelResting, type PageBox, type Size } from "../model/zoom";
+import { drawStill, drawTextLayer, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
+import { drawAhead, drawQueue, keepCanvas, keptCanvas } from "./pageCanvases";
+import { distanceFromWindow } from "../model/drawQueue";
 import { keptAt } from "../model/additions";
 import { keptIn, keptKnown } from "../pdf/items";
 import { clickPage, endFieldDrag, fieldDragTo, startFieldAt, endShapeDrag, endStroke, finishAdding, justDragged, placeAt, startShapeAt, startStrokeAt, strokeTo, updateDraft } from "./addActions";
@@ -31,6 +32,19 @@ import { LinkDraftLayer } from "./LinkBar";
 import { endLinkDrag, linkDragTo, startLinkAt } from "./linkActions";
 import { endTrimDrag, startTrimAt, trimDragTo } from "./trimActions";
 import { SearchHits } from "./SearchHits";
+
+/** Run `fn` when the browser has a moment (soon in any case). Returns a way to call it off. */
+function whenIdle(fn: () => void): () => void {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(fn, { timeout: 150 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(fn, 30);
+  return () => clearTimeout(id);
+}
+
+/** A trackpad has been used (it pinches to zoom, so the wheel's listener must be able to stop the browser zooming). */
+let trackpadSeen = false;
 
 export function PageView() {
   const pdf = useStore((s) => s.pdf);
@@ -174,13 +188,41 @@ export function PageView() {
   zoomRef.current = zoom;
   const onePageRef = useRef(onePage);
   onePageRef.current = onePage;
+  /** Listen to the wheel in the way that's needed now (set by the effect below). */
+  const listenRef = useRef(() => {});
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     let turned = 0;
     let restUntil = 0;
     let lastWheel = 0;
+    // The wheel's listener only holds up scrolling when it has to (one page at a time, Ctrl or ⌘ held, or a
+    // trackpad, which pinches to zoom). Otherwise the browser scrolls straight away, even while a page is
+    // being drawn, instead of waiting for each notch of the wheel to be looked at first.
+    let blocking: boolean | null = null;
+    let keyHeld = false;
+    const listen = () => {
+      const want = onePageRef.current || keyHeld || trackpadSeen;
+      if (want === blocking) return;
+      if (blocking !== null) el.removeEventListener("wheel", onWheel);
+      el.addEventListener("wheel", onWheel, { passive: !want });
+      blocking = want;
+    };
+    listenRef.current = listen;
+    const onKey = (e: KeyboardEvent) => {
+      keyHeld = e.ctrlKey || e.metaKey;
+      listen();
+    };
+    const onBlur = () => {
+      keyHeld = false;
+      listen();
+    };
     const onWheel = (e: WheelEvent) => {
+      if (!trackpadSeen && looksLikeTrackpad(e.deltaX, e.deltaY, e.deltaMode)) {
+        trackpadSeen = true;
+        listen();
+      }
+      if (!blocking) return;
       if (!e.ctrlKey && !e.metaKey) {
         if (!onePageRef.current || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
@@ -217,9 +259,19 @@ export function PageView() {
       anchor.current = e.clientY - el.getBoundingClientRect().top;
       useStore.getState().setZoom(next);
     };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    listen();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("blur", onBlur);
+      listenRef.current = () => {};
+    };
   }, []);
+  useEffect(() => listenRef.current(), [onePage]);
 
   return (
     <div className={`page-scroller${onePage ? " one-page" : ""}${placing ? " placing" : ""}`} ref={scroller} onScroll={onScroll} tabIndex={-1} aria-label="Pages">
@@ -248,6 +300,8 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
   const holder = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const cssScale = zoom * CSS_PER_PT;
+  const boxRef = useRef(box);
+  boxRef.current = box;
   // A page drawn a moment ago (or ahead of time) counts as near straight away, so it shows at once.
   const [near, setNear] = useState(() => !!keptCanvas(doc, index, cssScale));
   const [drawn, setDrawn] = useState(false);
@@ -280,23 +334,34 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       return;
     }
     let stopped = false;
-    let task: ReturnType<typeof drawPage> | null = null;
+    let task: ReturnType<typeof drawStill> | null = null;
+    let leave = () => {};
     const timer = setTimeout(
-      async () => {
-        try {
-          const page = await doc.getPage(index + 1);
-          if (stopped) return;
-          const canvas = document.createElement("canvas");
-          task = drawPage(page, canvas, cssScale);
-          await task.promise;
-          if (stopped || !holder.current) return;
-          holder.current.replaceChildren(canvas);
-          keepCanvas(doc, index, cssScale, canvas);
-          drawnFrom.current = doc;
-          setDrawn(true);
-        } catch (e) {
-          if (!isCancelled(e) && !stopped) console.warn(`Page ${index + 1} couldn't be drawn`, e);
-        }
+      () => {
+        // Wait its turn: the pages in the window are drawn first.
+        leave = drawQueue.add({
+          distance: () => {
+            const el = root.current;
+            const b = boxRef.current;
+            return el ? distanceFromWindow(b.top, b.height, el.scrollTop, el.clientHeight) : 0;
+          },
+          run: async () => {
+            if (stopped) return;
+            try {
+              const page = await doc.getPage(index + 1);
+              if (stopped) return;
+              task = drawStill(page, cssScale);
+              const still = await task.promise;
+              if (stopped || !holder.current) return;
+              holder.current.replaceChildren(still);
+              keepCanvas(doc, index, cssScale, still);
+              drawnFrom.current = doc;
+              setDrawn(true);
+            } catch (e) {
+              if (!isCancelled(e) && !stopped) console.warn(`Page ${index + 1} couldn't be drawn`, e);
+            }
+          },
+        });
       },
       // While zooming, wait for the zoom to settle (the old drawing is stretched meanwhile); a change to the PDF shows straight away.
       holder.current?.firstChild && drawnFrom.current === doc ? 140 : 0,
@@ -304,17 +369,19 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
     return () => {
       stopped = true;
       clearTimeout(timer);
+      leave();
       task?.cancel();
     };
   }, [near, cssScale, doc, index]);
 
   // The words: laid out once while the page is near; they follow the zoom by themselves (--scale-factor).
+  // Only once the page is drawn, and when the browser has a moment, so they never hold up drawing or scrolling.
   useEffect(() => {
     const el = text.current;
-    if (!near || !el) return;
+    if (!near || !drawn || !el) return;
     let stopped = false;
     let layer: ReturnType<typeof drawTextLayer> | null = null;
-    void (async () => {
+    const later = whenIdle(async () => {
       try {
         const page = await doc.getPage(index + 1);
         if (stopped) return;
@@ -324,14 +391,15 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       } catch {
         // The page still shows; its words just can't be selected.
       }
-    })();
+    });
     return () => {
       stopped = true;
+      later();
       layer?.cancel();
       el.replaceChildren();
       setSpans(null);
     };
-  }, [near, doc, index]);
+  }, [near, drawn, doc, index]);
 
   return (
     <div

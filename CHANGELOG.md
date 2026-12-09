@@ -5,6 +5,19 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.57.3 — Smoother scrolling with the mouse wheel
+
+- **The mouse wheel scrolls straight away.** Before, each notch of the wheel waited until JuraPDF had finished
+  drawing whatever page it was busy with, which is what made scrolling feel notchy. Now the browser scrolls at
+  once and the drawing carries on behind. (On a trackpad, pinching to zoom still works as before.)
+- **Finished pages cost nothing to scroll past.** Each page, once drawn, is now handed to the browser as a still
+  picture. Before, the browser copied every page on show again for each step of a scroll. With a busy PDF this
+  cut the work done while scrolling to about a quarter.
+- **The page you're looking at is drawn first.** When several pages come into view at once (a fast scroll, a
+  jump or a zoom), they're drawn in turn, nearest first, two at a time, instead of all together and all slowly.
+- The invisible words on each page (the ones you select, copy and find) are laid out once the page is showing
+  and the computer has a moment, so they never hold up the drawing.
+
 ## v0.57.2 — Show only one kind of difference
 
 - When comparing two PDFs, the colour key at the top of the Changes tab (put in, changed, taken out) is now made

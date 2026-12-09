@@ -17,7 +17,7 @@ import {
 import { GRID_WIDTH, THUMB_EXTRA, thumbGrid, thumbLayout, thumbWidthFor } from "../model/sidePanel";
 import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
-import { drawPage, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
+import { drawStill, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
 import { usePageLabels } from "./labelActions";
@@ -233,15 +233,14 @@ const Thumb = memo(function Thumb({
   useEffect(() => {
     if (!near) return;
     let stopped = false;
-    let task: ReturnType<typeof drawPage> | null = null;
+    let task: ReturnType<typeof drawStill> | null = null;
     void (async () => {
       try {
         const page = await doc.getPage(index + 1);
         if (stopped) return;
-        const canvas = document.createElement("canvas");
-        task = drawPage(page, canvas, scale);
-        await task.promise;
-        if (!stopped) holder.current?.replaceChildren(canvas);
+        task = drawStill(page, scale);
+        const still = await task.promise;
+        if (!stopped) holder.current?.replaceChildren(still);
       } catch (e) {
         if (!isCancelled(e))
           console.warn(`Thumbnail ${index + 1} couldn't be drawn`, e);

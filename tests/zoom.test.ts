@@ -6,6 +6,7 @@ import {
   pagesInView,
   wheelFlip,
   wheelResting,
+  looksLikeTrackpad,
   pagesAhead,
   WHEEL_PAUSE,
   MIN_ZOOM,
@@ -196,5 +197,19 @@ describe("pages side by side", () => {
     const view: Size = [1200, 800];
     expect(resolveZoom("width", [A4, A4], view, true)).toBeCloseTo(fitWidthZoom([[A4[0] * 2, A4[1]]], [view[0] - PAGE_GAP, view[1]]));
     expect(resolveZoom("page", [A4, A4], [900, 800], true)).toBeLessThan(resolveZoom("page", [A4, A4], [900, 800]));
+  });
+});
+
+describe("looksLikeTrackpad", () => {
+  it("takes a mouse wheel's notches for a mouse", () => {
+    expect(looksLikeTrackpad(0, 100, 0)).toBe(false);
+    expect(looksLikeTrackpad(0, -120, 0)).toBe(false);
+    expect(looksLikeTrackpad(0, 3, 1)).toBe(false);
+  });
+  it("takes small or fractional steps for a trackpad", () => {
+    expect(looksLikeTrackpad(0, 4, 0)).toBe(true);
+    expect(looksLikeTrackpad(0, 102.5, 0)).toBe(true);
+    expect(looksLikeTrackpad(-12, 0, 0)).toBe(true);
+    expect(looksLikeTrackpad(0, 0, 0)).toBe(false);
   });
 });
