@@ -20,6 +20,7 @@ import { PageLabelsDialog } from "./PageLabelsDialog";
 import { BatchDialog } from "./BatchDialog";
 import { LockDialog } from "./LockDialog";
 import { OverlayDialog } from "./OverlayDialog";
+import { RevisionDialog } from "./RevisionDialog";
 import { PaperSizeDialog } from "./PaperSizeDialog";
 import { ScanOrderDialog } from "./ScanOrderDialog";
 import { SanitizeDialog } from "./SanitizeDialog";
@@ -106,6 +107,7 @@ export function App() {
       {dialog === "batch" && <BatchDialog />}
       {dialog === "lock" && <LockDialog />}
       {dialog === "overlay" && <OverlayDialog />}
+      {dialog === "revisions" && <RevisionDialog />}
       {dialog === "scanOrder" && <ScanOrderDialog />}
       {dialog === "sanitize" && <SanitizeDialog />}
       {dialog === "formBoxes" && <FormBoxesDialog />}

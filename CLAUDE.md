@@ -128,6 +128,8 @@
   "stamp “APPROVED” on page N"). Browser only, so Claude has no stamp tool (add_words and add_shape do the same job).
   v0.50: `extra` line (work order), My stamps (`cleanMyStamps`/`withMyStamp`, localStorage `jurapdf.myStamps`), Stamp every page
   (`stampSpotOn`, `stampEveryPage`; `addItems` embeds one picture once for all pages).
+  v0.57 Revision table (`RevisionDialog.tsx`, More list, dialog "revisions"; `src/model/revisions.ts` pure, localStorage `jurapdf.revisions`):
+  drawn on a canvas (`drawTable`) and placed the same way as a stamp (picture, `stamp` = `tableLabel`).
 - Trim pages (v0.18, `TrimBar.tsx` with `TrimLayer`, `src/app/trimActions.ts`, key C, `placing` {kind: "trim"}, `trimBox` in the store;
   `src/model/trim.ts` pure: `marginsFor`, `keptBox` (at least `LEAST_LEFT` 36 pt stays), `ownBox`, `marginsLabel`): `trimPages` /
   `untrimPages` in src/pdf/pages.ts set the crop box (`reframe`, which also moves `/JuraPDFItems` positions by the shift of the

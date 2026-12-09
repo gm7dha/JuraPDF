@@ -4103,3 +4103,68 @@ textarea.form-box {
   background: var(--panel);
   color: var(--ink);
 }
+
+/* The revision table window. */
+.revision-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.revision-grid th {
+  text-align: left;
+  font-weight: 550;
+  color: var(--ink-2);
+  padding: 2px 3px;
+}
+
+.revision-grid td {
+  padding: 2px 3px;
+}
+
+.revision-grid input {
+  width: 100%;
+  padding: 3px 5px;
+}
+
+.revision-grid .col-rev {
+  width: 9%;
+}
+
+.revision-grid .col-date {
+  width: 17%;
+}
+
+.revision-grid .col-by,
+.revision-grid .col-checked {
+  width: 13%;
+}
+
+.revision-options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.revision-options .field.inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.revision-preview {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  background: #f4f4f4;
+  overflow: auto;
+  max-height: 260px;
+}
+
+.revision-preview img {
+  display: block;
+  margin: 0 auto;
+}

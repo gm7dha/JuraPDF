@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.57 — Revision table
+- New in the More list: **Revision table**. Fill in a drawing's revisions (rev, date, what changed, by, checked)
+  and put the table on a page, or on every page at the same spot, as with stamps.
+- **Add the next revision** fills in the next letter or number (A → B, P01 → P02), today's date and the same
+  people, so you only type what changed.
+- The table is remembered on this computer. Choose small, medium or large, and whether the newest revision goes
+  at the top. Once on the page it can be moved, resized or taken off like a stamp.
+
 ## v0.56 — Callouts
 - A new tool beside the shapes: **callouts**, words in a box with an arrow pointing at something on a drawing.
   Pick it (or press **Q**), press on what it should point at and drag to where the words should go, then type them.

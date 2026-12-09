@@ -239,5 +239,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
 - **v0.56 (done)** — **callouts**: `ShapeKind` "callout" (key Q) with `text`/`size` on ShapeItem; `calloutLayout` (pure: box centred
   on (x2, y2) sized by a `widthOf`, arrow from the box's edge to (x1, y1), `covers` for picking) used by ShapeDraft (canvas-measured
   Helvetica/Arial, a textarea in its bar) and `drawCallout` in src/pdf/additions.ts (Helvetica, through `toPageSpace`). Claude: add_shape text/size.
+- **v0.57 (done)** — **revision table**: `src/model/revisions.ts` pure (`cleanTable` for localStorage `jurapdf.revisions`, `nextRev`,
+  `newRow`, `tableDate`, `tableLayout`, `tableLabel`); `RevisionDialog.tsx` (More list, dialog "revisions") draws it on a canvas
+  at 4 px/pt (`drawTable`) and places it like a stamp: `placePicture`, or `stampEveryPage` at a `STAMP_SPOTS` spot (localStorage `jurapdf.revisionSpot`).
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

@@ -464,6 +464,7 @@ export function ViewBar() {
             title: "Find the words in every page that has none of its own (scans and photos), so the whole PDF can be searched",
           },
           { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
+          { label: "Revision table", icon: <Icons.Grid size={16} />, run: () => s().openDialog("revisions"), title: "Revision table: fill in a drawing's revisions (rev, date, what changed, by, checked) and put the table on a page or every page" },
           { label: "Compare drawings", icon: <Icons.Overlay size={16} />, run: () => s().openDialog("overlay"), title: "Compare drawings: lay this PDF over another (an older revision, say) to see what was added and taken away, in colour" },
           { label: "Measure", icon: <Icons.Ruler size={16} />, run: () => startMeasuring(), active: measuringNow, key: "M", title: "Measure distances, paths and areas on a drawing, at its scale (1:50 and so on)" },
           { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
