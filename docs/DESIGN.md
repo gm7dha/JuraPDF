@@ -105,7 +105,7 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   and placed like a signature (changeable picture, "stamp “X” on page N").
 - **v0.17 (done)** — **compare two PDFs**: both files' words read with pdf.js, compared word by word (Myers; since
   v0.23.1 long files are split at landmarks first, words or runs of words found once in
-  each file in the same order, so any size compares), listed in a Changes tab (which scrolls on its own, the summary and buttons staying at the top), coloured in on the pages, and marked for good as green highlights and
+  each file in the same order, so any size compares), listed in a Changes tab (which scrolls on its own, the summary and buttons staying at the top; its colour key filters to put in, changed or taken out), coloured in on the pages, and marked for good as green highlights and
   red sticky notes (one undo step); Claude's compare_pdfs.
 - **v0.18 (done)** — **trim pages** (crop): a dragged box becomes margins as shown, applied to the chosen pages as
   their crop box (the rest stays in the file; "Show whole pages" sets it back to the media box); JuraPDF's remembered

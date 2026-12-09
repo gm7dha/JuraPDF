@@ -1429,6 +1429,15 @@ await step("comparing with another PDF: the differences listed, shown and marked
     return { stretched: ws.scrollHeight > ws.clientHeight + 1, scrolls: getComputedStyle(list).overflowY, bottom: list.getBoundingClientRect().bottom, win: innerHeight };
   });
   expect(!fit.stretched && fit.scrolls === "auto" && fit.bottom <= fit.win + 1, `the Changes list should scroll inside the window: ${JSON.stringify(fit)}`);
+  // v0.57.2: pressing "changed" in the key lists and colours in only the changed words; pressing it again shows all.
+  const all = await page.locator(".changes-list li").count();
+  await page.locator(".changes-kind", { hasText: "changed" }).click();
+  await page.locator(".changes-showing").getByText(/^Showing 1 of \d+\./).waitFor();
+  expect((await page.locator(".changes-list li").count()) === 1, "only the changed words should be listed");
+  await page.waitForFunction(() => document.querySelectorAll(".compare-mark.added").length === 0);
+  await page.locator(".changes-kind", { hasText: "changed" }).click();
+  await page.locator(".changes-showing").waitFor({ state: "detached" });
+  expect((await page.locator(".changes-list li").count()) === all, "every difference should be listed again");
   await page.locator(".changes-list").getByText("“sheet” → “page”").click();
   await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 1);
   await page.locator('.page[data-page="2"] .compare-mark.changed.current').waitFor();

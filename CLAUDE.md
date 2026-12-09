@@ -137,7 +137,7 @@
   and `pageFacts` in reading.ts). Claude: trim_pages (whole_pages: true to untrim).
 - Compare two PDFs (v0.17, ViewBar "Compare with another PDF", `src/app/compareActions.ts`, `ChangesList.tsx` (side panel tab
   "changes", shown only while `compare` is set in the store, not remembered; v0.57.1: `.changes-list` scrolls itself, `.side-pane` scrolls
-  other lists, `.workspace` has one `minmax(0, 1fr)` row so the panel never stretches past the window), `CompareLayer.tsx`; `src/model/compare.ts` pure:
+  other lists, `.workspace` has one `minmax(0, 1fr)` row so the panel never stretches past the window; v0.57.2: the key's kinds are toggles, `only` in CompareState via `filterKind`, pure `toggleKind`/`kindShows`/`shownChanges`/`stepAmong`; stepping, the colours and Mark follow it), `CompareLayer.tsx`; `src/model/compare.ts` pure:
   `wordsIn` (words from pdf.js bits, with where each sits), `compareLists` (Myers on stretches of up to `EXACT_UP_TO` words; longer ones split at `landmarks`, runs of 1/3/8 words found once in each, kept in order by `longestInOrder` (patience); no landmarks → `inWindows`; a stretch with over `MOST_DIFFERENCES` shown as one change; never gives up),
   `changesBetween` (other → this: added / removed / changed), `changesText`): `pageTextBoxes` gives both files' bits (with
   `hasEOL`); boxes use measured letter widths (`shareAt`) and turned words get a turned box (`PlaceBox.turn`). Worked out again

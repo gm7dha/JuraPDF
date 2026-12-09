@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changeLine, changesBetween, changesText, compareLists, compareSummary, longestInOrder, noteFor, wordsIn, type Step } from "../src/model/compare";
+import { changeLine, changesBetween, changesText, compareLists, compareSummary, kindShows, longestInOrder, noteFor, shownChanges, stepAmong, toggleKind, wordsIn, type Change, type ChangeKind, type Step } from "../src/model/compare";
 
 const words = (text: string, page = 0) => wordsIn([{ str: text }], page);
 
@@ -181,5 +181,35 @@ describe("changes between two files", () => {
     expect(noteFor(changes[1], "old.pdf")).toBeNull();
     expect(noteFor(changes[0], "old.pdf")).toBe("Changed. In old.pdf this was: “b”");
     expect(changesText(changes, "old.pdf").split("\n")[1]).toBe("- Page 1 (page 1 in old.pdf): “b” → “x”");
+  });
+});
+
+describe("filtering by kind (v0.57.2)", () => {
+  const ch = (kind: ChangeKind) => ({ kind }) as Change;
+  const list = [ch("added"), ch("changed"), ch("removed"), ch("added"), ch("changed")];
+
+  it("shows everything with nothing pressed", () => {
+    expect(shownChanges(list, [])).toEqual([0, 1, 2, 3, 4]);
+    expect(shownChanges(list, undefined)).toEqual([0, 1, 2, 3, 4]);
+    expect(kindShows([], "removed")).toBe(true);
+  });
+
+  it("presses kinds on and off, and all three is the same as none", () => {
+    expect(toggleKind([], "changed")).toEqual(["changed"]);
+    expect(toggleKind(["changed"], "added")).toEqual(["added", "changed"]);
+    expect(toggleKind(["added", "changed"], "changed")).toEqual(["added"]);
+    expect(toggleKind(["added", "changed"], "removed")).toEqual([]);
+    expect(shownChanges(list, ["added"])).toEqual([0, 3]);
+  });
+
+  it("steps through only the ones shown, going round", () => {
+    const shown = [1, 4];
+    expect(stepAmong(shown, -1, 1)).toBe(1);
+    expect(stepAmong(shown, -1, -1)).toBe(4);
+    expect(stepAmong(shown, 1, 1)).toBe(4);
+    expect(stepAmong(shown, 4, 1)).toBe(1);
+    expect(stepAmong(shown, 1, -1)).toBe(4);
+    expect(stepAmong(shown, 3, -1)).toBe(1);
+    expect(stepAmong([], 0, 1)).toBe(-1);
   });
 });
