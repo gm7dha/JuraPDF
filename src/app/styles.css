@@ -882,6 +882,9 @@ kbd {
 
 .workspace {
   grid-template-columns: var(--side-width, 168px) minmax(0, 1fr);
+  /* One row, never taller than the window: a long list in the side panel scrolls inside it instead of
+     stretching the whole workspace (v0.57.1). */
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .workspace.no-sidebar {
@@ -980,6 +983,9 @@ body.resizing-side {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Lists without their own scroller (notes, attached files) scroll here. */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .thumbnails {
@@ -2999,12 +3005,16 @@ textarea.form-box {
 
 /* Compare: the Changes tab, and the differences coloured in on the pages. */
 .changes {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
+/* The summary and buttons stay put; only the list of changes scrolls. */
 .changes-top {
+  flex: none;
+  border-bottom: 1px solid var(--line);
   padding: 10px 10px 4px;
   font-size: 12.5px;
   color: var(--ink-2);
@@ -3018,8 +3028,15 @@ textarea.form-box {
 .changes-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 6px;
   margin-bottom: 4px;
+}
+
+/* Smaller buttons so the summary takes less of a narrow panel and more of the list shows. */
+.changes-buttons .text-button {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
 }
 
 .changes-key {
@@ -3051,12 +3068,20 @@ textarea.form-box {
 }
 
 .changes-list {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   margin: 0;
-  padding: 4px 8px 8px;
+  padding: 6px 8px 8px;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.changes-list > li {
+  flex: none;
 }
 
 .changes-list button {

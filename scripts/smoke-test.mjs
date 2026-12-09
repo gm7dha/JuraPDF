@@ -1422,6 +1422,13 @@ await step("comparing with another PDF: the differences listed, shown and marked
   // (The pages also have the watermark added earlier, which Older.pdf hasn't: those words are put in.)
   await page.locator(".changes-summary").getByText(/differences from Older\.pdf: .*1 changed\./).waitFor();
   await page.getByRole("tab", { name: "Changes" }).waitFor();
+  // The list scrolls on its own inside the window (v0.57.1: a long list ran off the bottom and couldn't scroll).
+  const fit = await page.evaluate(() => {
+    const ws = document.querySelector(".workspace");
+    const list = document.querySelector(".changes-list");
+    return { stretched: ws.scrollHeight > ws.clientHeight + 1, scrolls: getComputedStyle(list).overflowY, bottom: list.getBoundingClientRect().bottom, win: innerHeight };
+  });
+  expect(!fit.stretched && fit.scrolls === "auto" && fit.bottom <= fit.win + 1, `the Changes list should scroll inside the window: ${JSON.stringify(fit)}`);
   await page.locator(".changes-list").getByText("“sheet” → “page”").click();
   await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 1);
   await page.locator('.page[data-page="2"] .compare-mark.changed.current').waitFor();
