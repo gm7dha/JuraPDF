@@ -59,7 +59,7 @@ export interface PictureItem {
   id?: number;
 }
 
-export type ShapeKind = "highlight" | "box" | "oval" | "line" | "arrow" | "cloud";
+export type ShapeKind = "highlight" | "box" | "oval" | "line" | "arrow" | "cloud" | "callout";
 
 /** A highlight, box, oval, line or arrow drawn on a page, from one point to another (points as shown, from the top-left). */
 export interface ShapeItem {
@@ -78,6 +78,10 @@ export interface ShapeItem {
   fill?: string | null;
   /** How see-through it is, 0 (solid) to 90, in percent (a highlight is always partly see-through). */
   seeThrough?: number;
+  /** A callout's words (its box sits round (x2, y2); its arrow points at (x1, y1)). */
+  text?: string;
+  /** A callout's letter size, in points. */
+  size?: number;
   id?: number;
 }
 
@@ -196,6 +200,7 @@ export const SHAPE_NAMES: Record<ShapeKind, string> = {
   line: "Line",
   arrow: "Arrow",
   cloud: "Revision cloud",
+  callout: "Callout",
 };
 
 /** How each shape starts out: a see-through yellow highlight; red boxes, ovals, lines and arrows. */
@@ -206,6 +211,7 @@ export const SHAPE_STYLE: Record<ShapeKind, { colour: string; thickness: number 
   line: { colour: "#d1373a", thickness: 2 },
   arrow: { colour: "#d1373a", thickness: 2 },
   cloud: { colour: "#d1373a", thickness: 1.5 },
+  callout: { colour: "#d1373a", thickness: 1 },
 };
 
 /** How see-through a highlight is (the words under it still show). */
@@ -218,7 +224,7 @@ export function opacityOf(item: Pick<ShapeItem, "seeThrough"> & { shape?: ShapeK
 }
 
 /** Shapes that can be filled in. */
-export const canFill = (shape: ShapeKind): boolean => shape === "box" || shape === "oval" || shape === "cloud";
+export const canFill = (shape: ShapeKind): boolean => shape === "box" || shape === "oval" || shape === "cloud" || shape === "callout";
 
 /** Colours offered with one click (as in most PDF readers), then "any colour". */
 export const SWATCHES = ["#000000", "#1f2a37", "#d1373a", "#e07b00", "#ffd400", "#2e8b3a", "#1f5fbf", "#7b3fb5", "#ffffff"];
@@ -237,6 +243,7 @@ export function sizedShape(s: ShapeItem): ShapeItem {
   if (Math.max(width, height) >= 6) return s;
   if (s.shape === "line" || s.shape === "arrow") return { ...s, x2: s.x1 + 100, y2: s.y1 };
   if (s.shape === "highlight") return { ...s, x2: s.x1 + 120, y2: s.y1 + 14 };
+  if (s.shape === "callout") return { ...s, x2: s.x1 + 70, y2: s.y1 - 50 };
   return { ...s, x2: s.x1 + 100, y2: s.y1 + 60 };
 }
 
@@ -639,4 +646,49 @@ export function cloudPath(left: number, top: number, width: number, height: numb
     }
   });
   return `${d} Z`;
+}
+
+/** A callout's letter size when none is given, and the room round its words, in points. */
+export const CALLOUT_SIZE = 10;
+export const CALLOUT_PAD = 4;
+
+/** Roughly how wide words are in Helvetica (for when nothing can measure them). */
+export const roughWidth = (text: string, size: number) => text.length * size * 0.52;
+
+export interface CalloutLayout {
+  /** The box round the words (as shown, from the top-left). */
+  box: Rect;
+  /** Each line of words and where its baseline starts. */
+  lines: { text: string; x: number; y: number }[];
+  /** Where the arrow leaves the box, or null when it points inside the box. */
+  from: [number, number] | null;
+  /** The arrow's head, at (x1, y1). */
+  head: [number, number][] | null;
+  /** Everything it covers: the box and the arrow. */
+  covers: Rect;
+}
+
+/**
+ * Where a callout's parts go: its words in a box centred on (x2, y2), and an
+ * arrow from the box's edge to (x1, y1). `widthOf` measures a line in Helvetica.
+ */
+export function calloutLayout(item: Pick<ShapeItem, "x1" | "y1" | "x2" | "y2" | "thickness" | "text" | "size">, widthOf: (text: string, size: number) => number = roughWidth): CalloutLayout {
+  const size = item.size ?? CALLOUT_SIZE;
+  const lines = linesOf(item.text ?? "");
+  const shown = lines.length ? lines : [""];
+  const textW = Math.max(size * 2, ...shown.map((l) => widthOf(l, size)));
+  const width = textW + CALLOUT_PAD * 2;
+  const height = shown.length * size * LINE_HEIGHT + CALLOUT_PAD * 2;
+  const box = { x: item.x2 - width / 2, y: item.y2 - height / 2, width, height };
+  const placed = shown.map((text, i) => ({ text, x: box.x + CALLOUT_PAD, y: box.y + CALLOUT_PAD + i * size * LINE_HEIGHT + size * 0.85 }));
+  // Where the line from the box's middle to the point leaves the box.
+  const dx = item.x1 - item.x2;
+  const dy = item.y1 - item.y2;
+  const t = Math.min(dx ? width / 2 / Math.abs(dx) : Infinity, dy ? height / 2 / Math.abs(dy) : Infinity);
+  const from: [number, number] | null = t >= 1 ? null : [item.x2 + dx * t, item.y2 + dy * t];
+  const head = from ? arrowHead({ x1: from[0], y1: from[1], x2: item.x1, y2: item.y1, thickness: item.thickness }) : null;
+  const x0 = Math.min(box.x, item.x1);
+  const y0 = Math.min(box.y, item.y1);
+  const covers = { x: x0, y: y0, width: Math.max(box.x + width, item.x1) - x0, height: Math.max(box.y + height, item.y1) - y0 };
+  return { box, lines: placed.filter((l) => l.text), from, head, covers };
 }

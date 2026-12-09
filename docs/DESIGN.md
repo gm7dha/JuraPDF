@@ -236,5 +236,8 @@ tests          Vitest, pure code only;  scripts/smoke-test.mjs drives the built 
   as a PDF at 150 dpi through `picturesPdf` in src/pdf/pages.ts).
 - **v0.55 (done)** — **revision clouds**: `ShapeKind` "cloud" (key U); `cloudPath`/`cloudArc` in src/model/additions.ts give the
   outline as an SVG path (y down) for ShapeDraft and for pdf-lib's `drawSvgPath`; can be filled; picked by its edge like a box.
+- **v0.56 (done)** — **callouts**: `ShapeKind` "callout" (key Q) with `text`/`size` on ShapeItem; `calloutLayout` (pure: box centred
+  on (x2, y2) sized by a `widthOf`, arrow from the box's edge to (x1, y1), `covers` for picking) used by ShapeDraft (canvas-measured
+  Helvetica/Arial, a textarea in its bar) and `drawCallout` in src/pdf/additions.ts (Helvetica, through `toPageSpace`). Claude: add_shape text/size.
 - **Next (Tungsten-style)** — more form tools.
 - **Later** — more Tungsten-style form tools.

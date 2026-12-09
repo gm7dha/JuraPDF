@@ -506,6 +506,13 @@ export const Icons = {
       <path d="M10.5 9h3M12 7.5 13.5 9 12 10.5M13.5 15h-3M12 13.5 10.5 15 12 16.5" />
     </Svg>
   ),
+  /** A callout: words in a box with an arrow pointing away. */
+  Callout: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="10" y="3" width="11" height="8" rx="1" />
+      <path d="M13 6h5M13 8h3M10 11 4 19M4 19l.6-3.6M4 19l3.4-1.4" />
+    </Svg>
+  ),
   /** A revision cloud: bumps round a box. */
   Cloud: (p: IconProps) => (
     <Svg {...p}>

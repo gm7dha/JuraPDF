@@ -4089,3 +4089,17 @@ textarea.form-box {
 .overlay-key.added {
   color: #14a03c;
 }
+
+/* A callout's words, typed in its bar. */
+.draft-bar .callout-words {
+  width: 200px;
+  min-height: 30px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+}

@@ -90,6 +90,8 @@ export async function startShape(shape: ShapeKind): Promise<void> {
   say(
     shape === "highlight"
       ? "Click on a page and drag across the words to highlight them. Esc stops."
+      : shape === "callout"
+        ? "Press on what the callout points at and drag to where its words should go. Esc stops."
       : `Click on a page and drag to draw the ${SHAPE_NAMES[shape].toLowerCase()}. Esc stops.`,
   );
 }

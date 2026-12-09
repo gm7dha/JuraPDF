@@ -6,7 +6,7 @@
  */
 import type { PointerEvent as ReactPointerEvent } from "react";
 
-import { arrowHead, canFill, cloudArc, cloudPath, HIGHLIGHT_SWATCHES, opacityOf, SHAPE_NAMES, shapeBox, type ShapeItem } from "../model/additions";
+import { arrowHead, calloutLayout, CALLOUT_SIZE, canFill, cloudArc, cloudPath, HIGHLIGHT_SWATCHES, opacityOf, SHAPE_NAMES, shapeBox, type ShapeItem } from "../model/additions";
 import { cancelAdding, finishAdding, updateDraft } from "./addActions";
 import { dragFrom } from "./DraftBox";
 import { ColourButton, KeptButtons, SeeThrough, Thickness } from "./DraftControls";
@@ -16,8 +16,9 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
   const s = (v: number) => v * scale;
   const clampX = (v: number) => Math.min(pageW, Math.max(0, v));
   const clampY = (v: number) => Math.min(pageH, Math.max(0, v));
-  const box = shapeBox(draft);
-  const isLine = draft.shape === "line" || draft.shape === "arrow";
+  const callout = draft.shape === "callout" ? calloutLayout(draft, measure) : null;
+  const box = callout ? callout.covers : shapeBox(draft);
+  const isLine = draft.shape === "line" || draft.shape === "arrow" || draft.shape === "callout";
   const width = Math.max(draft.thickness, 0.5);
 
   /** Drag the whole shape, keeping it on the page. */
@@ -53,7 +54,7 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
       e.preventDefault();
       e.stopPropagation();
       cancelAdding();
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && (!(e.target instanceof HTMLTextAreaElement) || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       void finishAdding();
     }
@@ -67,6 +68,26 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
   } else if (draft.shape === "box") {
     // As the PDF draws it: the line runs along the edge of the box dragged out, half inside it and half out.
     drawing = <rect x={s(box.x)} y={s(box.y)} width={s(box.width)} height={s(box.height)} fill={fill} stroke={draft.colour} strokeWidth={s(width)} opacity={opacity} />;
+  } else if (callout) {
+    const head = callout.head;
+    const end = head ? [(head[1][0] + head[2][0]) / 2, (head[1][1] + head[2][1]) / 2] : null;
+    const b = callout.box;
+    drawing = (
+      <g opacity={opacity}>
+        {callout.from && end && head && (
+          <>
+            <line x1={s(callout.from[0])} y1={s(callout.from[1])} x2={s(end[0])} y2={s(end[1])} stroke={draft.colour} strokeWidth={s(width)} strokeLinecap="round" />
+            <polygon points={head.map(([x, y]) => `${s(x)},${s(y)}`).join(" ")} fill={draft.colour} />
+          </>
+        )}
+        <rect x={s(b.x)} y={s(b.y)} width={s(b.width)} height={s(b.height)} fill={draft.fill ?? "#fff"} stroke={draft.colour} strokeWidth={s(width)} />
+        {callout.lines.map((l, i) => (
+          <text key={i} x={s(l.x)} y={s(l.y)} fill={draft.colour} fontSize={s(draft.size ?? CALLOUT_SIZE)} fontFamily={FONT} xmlSpace="preserve">
+            {l.text}
+          </text>
+        ))}
+      </g>
+    );
   } else if (draft.shape === "cloud") {
     drawing = <path d={cloudPath(s(box.x), s(box.y), s(box.width), s(box.height), s(cloudArc(box.width, box.height)))} fill={fill} stroke={draft.colour} strokeWidth={s(width)} strokeLinejoin="round" opacity={opacity} />;
   } else if (draft.shape === "oval") {
@@ -94,7 +115,9 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
   }
 
   // Something wide and invisible to grab the shape by.
-  const grab = isLine ? (
+  const grab = callout ? (
+    <rect x={s(callout.box.x)} y={s(callout.box.y)} width={s(callout.box.width)} height={s(callout.box.height)} className="shape-grab fill" onPointerDown={startMove} />
+  ) : isLine ? (
     <line x1={s(draft.x1)} y1={s(draft.y1)} x2={s(draft.x2)} y2={s(draft.y2)} className="shape-grab" strokeWidth={Math.max(14, s(width) + 8)} onPointerDown={startMove} />
   ) : (
     <rect x={s(box.x)} y={s(box.y)} width={s(box.width)} height={s(box.height)} className="shape-grab fill" onPointerDown={startMove} />
@@ -118,6 +141,26 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
           swatches={draft.shape === "highlight" ? HIGHLIGHT_SWATCHES : undefined}
           onChange={(c) => c && updateDraft({ colour: c })}
         />
+        {callout && (
+          <textarea
+            className="callout-words"
+            rows={2}
+            value={draft.text ?? ""}
+            placeholder="Type the callout's words"
+            aria-label="Callout words"
+            autoFocus
+            onChange={(e) => updateDraft({ text: e.target.value })}
+          />
+        )}
+        {callout && (
+          <select value={draft.size ?? CALLOUT_SIZE} onChange={(e) => updateDraft({ size: Number(e.target.value) })} aria-label="Letter size" title="Letter size">
+            {[7, 8, 9, 10, 12, 14, 18, 24].map((n) => (
+              <option key={n} value={n}>
+                {n} pt
+              </option>
+            ))}
+          </select>
+        )}
         {canFill(draft.shape) && <ColourButton label="Fill colour (inside)" value={draft.fill ?? null} allowNone onChange={(c) => updateDraft({ fill: c })} />}
         {draft.shape !== "highlight" && <Thickness value={draft.thickness} />}
         {draft.shape !== "highlight" && <SeeThrough value={draft.seeThrough ?? 0} onChange={(v) => updateDraft({ seeThrough: v })} />}
@@ -133,3 +176,14 @@ export function ShapeDraft({ draft, scale, pageW, pageH }: { draft: ShapeItem; s
   );
 }
 
+
+const FONT = "Helvetica, Arial, sans-serif";
+let ruler: CanvasRenderingContext2D | null = null;
+
+/** How wide a line of a callout's words is, in points, in Helvetica (Arial where there's none: the same widths). */
+function measure(text: string, size: number): number {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  if (!ruler) return text.length * size * 0.52;
+  ruler.font = `100px ${FONT}`;
+  return (ruler.measureText(text).width / 100) * size;
+}
