@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.57.1 — The Changes list scrolls again
+
+- When comparing two PDFs, a long list of differences in the side panel ran off the bottom of the window and
+  couldn't be scrolled, and the whole panel went out of shape. The list now scrolls on its own, with the summary
+  and buttons staying put at the top.
+- Next and Before keep the difference you're on in view in the list.
+- The buttons at the top of the Changes tab are a little smaller, so more of the list shows.
+- Long lists of notes and attached files scroll inside the side panel too.
+
 ## v0.57 — Revision table
 - New in the More list: **Revision table**. Fill in a drawing's revisions (rev, date, what changed, by, checked)
   and put the table on a page, or on every page at the same spot, as with stamps.
