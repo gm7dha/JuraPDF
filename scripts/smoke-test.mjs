@@ -520,6 +520,7 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes[0][0] < window.jurapdfStore.getState().pdf.sizes[0][1]);
 
   // Find a tool: "/" opens it, another program's word ("rotate") finds Turn, and Enter uses it.
+  const stepsBefore = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.locator(".page-scroller").focus();
   await page.keyboard.press("/");
   const finder = page.getByRole("dialog", { name: "Find a tool" });
@@ -533,7 +534,7 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   });
   expect(!(await finder.isVisible()), "the finder should close once a tool is used");
   await page.keyboard.press("Control+z");
-  await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes[0][0] < window.jurapdfStore.getState().pdf.sizes[0][1]);
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, stepsBefore);
   // Used lately comes first next time.
   await page.keyboard.press("/");
   await finder.waitFor();
