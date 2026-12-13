@@ -5,10 +5,10 @@
  */
 import { useSyncExternalStore } from "react";
 
-import { keepsRecent, recentKey, withRecent, type RecentPdf } from "../model/recent";
+import { hadOpen, keepsRecent, readOpenTabs, recentKey, withRecent, type OpenTabsNote, type RecentPdf } from "../model/recent";
+import { tabWithFile } from "../model/tabs";
 import { PDF_MIME } from "../model/pdfFile";
 import { hasUnsavedChanges, useStore } from "../model/store";
-import { tabWithFile } from "../model/tabs";
 import { openFile } from "./fileActions";
 
 const DB_NAME = "jurapdf";
@@ -159,7 +159,7 @@ export async function openRecent(entry: RecentPdf): Promise<void> {
   }
   const file = new File([bytes as Uint8Array<ArrayBuffer>], entry.name, { type: PDF_MIME });
   // Already open in a tab: that tab is shown as it is.
-  if (tabWithFile(s.tabs, entry.name, bytes.length)) {
+  if (tabWithFile(useStore.getState().tabs, entry.name, bytes.length)) {
     await openFile(file);
     return;
   }
@@ -205,6 +205,11 @@ export function keepRecentUpToDate(): void {
     // A new file or a change is noted soon; the page being read once reading settles.
     timer = setTimeout(() => noteNow(), big ? 400 : 1500);
   });
+  // Which PDFs are open in tabs, so they can all be opened again next time.
+  useStore.subscribe((s, old) => {
+    if (s.tabs === old.tabs && s.activeTab === old.activeTab && s.pdf?.fileName === old.pdf?.fileName) return;
+    noteOpenTabs();
+  });
   // Closing the tab mid-wait still notes where you were.
   window.addEventListener("pagehide", () => {
     if (timer) {
@@ -213,4 +218,41 @@ export function keepRecentUpToDate(): void {
       noteNow();
     }
   });
+}
+
+const OPEN_TABS = "jurapdf.openTabs";
+
+function noteOpenTabs(): void {
+  const s = useStore.getState();
+  const nameOf = (id: number) => {
+    const tab = s.tabs.find((t) => t.id === id);
+    return tab ? (tab.place?.pdf.fileName ?? (id === s.activeTab ? s.pdf?.fileName : undefined) ?? tab.opened.name) : undefined;
+  };
+  const shown = s.activeTab !== null ? nameOf(s.activeTab) : undefined;
+  const note: OpenTabsNote = { keys: s.tabs.map((t) => recentKey(nameOf(t.id) ?? t.opened.name)), shown: shown ? recentKey(shown) : null };
+  try {
+    localStorage.setItem(OPEN_TABS, JSON.stringify(note));
+  } catch {
+    // Not remembered: they just aren't offered next time.
+  }
+}
+
+/** The recent PDFs that were open in tabs last time (two or more), in tab order. */
+export function useHadOpen(): { pdfs: RecentPdf[]; shown: string | null } {
+  const recent = useRecent();
+  let note: OpenTabsNote;
+  try {
+    note = readOpenTabs(localStorage.getItem(OPEN_TABS));
+  } catch {
+    note = { keys: [], shown: null };
+  }
+  return { pdfs: hadOpen(note, recent), shown: note.shown };
+}
+
+/** Open all of them again, each in its tab, then show the one that was on show. */
+export async function openAllAgain(pdfs: RecentPdf[], shown: string | null): Promise<void> {
+  for (const r of pdfs) await openRecent(r);
+  const s = useStore.getState();
+  const tab = shown ? s.tabs.find((t) => recentKey(t.opened.name) === shown) : undefined;
+  if (tab && tab.id !== s.activeTab) s.switchTab(tab.id);
 }

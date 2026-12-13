@@ -2338,6 +2338,27 @@ await step("recent PDFs open again where you left off, changes and all", async (
   expect(after.pages === before.pages, "with all its pages");
 });
 
+await step("the PDFs that were open in tabs open again together", async () => {
+  // A second PDF open beside the one opened again from the list.
+  await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], "Second tab.pdf", { type: "application/pdf" }));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, pdf.toString("base64"));
+  await page.waitForFunction(() => window.jurapdfStore.getState().tabs.length === 2, null, { timeout: 15_000 });
+  // Noted in the recent list (soon after opening).
+  await page.waitForTimeout(1500);
+  await page.reload();
+  const again = page.locator(".open-again");
+  await again.waitFor({ timeout: 10_000 });
+  const n = Number((await again.textContent()).match(/(\d+) PDFs/)?.[1]);
+  expect(n >= 2, `offered to open the PDFs that were open: ${await again.textContent()}`);
+  await again.click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().tabs.length === n, n, { timeout: 30_000 });
+  await page.locator(".pdf-tab").nth(n - 1).waitFor();
+});
+
 if (process.env.SMOKE_SCREENSHOT) {
   await page.screenshot({ path: "smoke.png" });
   console.log("Saved smoke.png");

@@ -50,7 +50,7 @@ import { stepChange } from "./compareActions";
 import { SidePanel } from "./SidePanel";
 import { TopBar } from "./TopBar";
 import { stopFullScreen, toggleFullScreen } from "./fullScreen";
-import { forgetRecent, openRecent, useRecent } from "./recentFiles";
+import { forgetRecent, openAllAgain, openRecent, useHadOpen, useRecent } from "./recentFiles";
 import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
 import { ToolFinder } from "./ToolFinder";
@@ -167,11 +167,23 @@ function Welcome() {
 function RecentList() {
   const recent = useRecent();
   const opening = useStore((s) => s.opening);
+  const again = useHadOpen();
   if (!recent.length) return null;
   const now = Date.now();
   return (
     <section className="recent-card" aria-label="Recent PDFs">
       <h2>Recent</h2>
+      {again.pdfs.length > 0 && (
+        <button
+          type="button"
+          className="primary-button open-again"
+          disabled={!!opening}
+          onClick={() => void openAllAgain(again.pdfs, again.shown)}
+          title={`Open ${again.pdfs.map((r) => r.name).join(", ")} again, each in its own tab, where you left off`}
+        >
+          <Icons.Stack size={18} /> Open the {again.pdfs.length} PDFs you had open
+        </button>
+      )}
       <ul className="recent-list">
         {recent.map((r) => (
           <li key={r.key}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BIGGEST_KEPT, keepsRecent, MOST_RECENT, MOST_RECENT_BYTES, recentKey, sizeLabel, whenLabel, withRecent, type RecentPdf } from "../src/model/recent";
+import { BIGGEST_KEPT, hadOpen, keepsRecent, MOST_RECENT, MOST_RECENT_BYTES, readOpenTabs, recentKey, sizeLabel, whenLabel, withRecent, type RecentPdf } from "../src/model/recent";
 
 const entry = (name: string, at: number, size = 1000): RecentPdf => ({ key: recentKey(name), name, pages: 3, page: 0, at, size, unsaved: false });
 
@@ -61,5 +61,22 @@ describe("recent PDFs", () => {
   it("is on unless turned off", () => {
     expect(keepsRecent(null)).toBe(true);
     expect(keepsRecent("off")).toBe(false);
+  });
+});
+
+describe("the PDFs that were open in tabs", () => {
+  const entry = (key: string): RecentPdf => ({ key, name: `${key}.pdf`, pages: 1, page: 0, at: 0, size: 10, unsaved: false });
+
+  it("reads the note back, dropping anything odd", () => {
+    expect(readOpenTabs('{"keys":["a.pdf","b.pdf","a.pdf",3],"shown":"b.pdf"}')).toEqual({ keys: ["a.pdf", "b.pdf"], shown: "b.pdf" });
+    expect(readOpenTabs('{"keys":["a.pdf"],"shown":"z.pdf"}')).toEqual({ keys: ["a.pdf"], shown: null });
+    expect(readOpenTabs("not json")).toEqual({ keys: [], shown: null });
+    expect(readOpenTabs(null)).toEqual({ keys: [], shown: null });
+  });
+
+  it("offers the ones still kept, in tab order, when there are at least two", () => {
+    const list = [entry("c"), entry("a"), entry("b")];
+    expect(hadOpen({ keys: ["b", "x", "a"], shown: "a" }, list).map((r) => r.key)).toEqual(["b", "a"]);
+    expect(hadOpen({ keys: ["b", "x"], shown: null }, list)).toEqual([]);
   });
 });
