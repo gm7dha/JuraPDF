@@ -146,6 +146,9 @@ function Welcome() {
             <Icons.Stack size={18} /> Many PDFs at once
           </button>
         </div>
+        <p className="welcome-tips muted">
+          Tips: press <kbd>/</kbd> to find any tool by name, <kbd>?</kbd> for every shortcut, and right-click a page for the tools at hand.
+        </p>
       </div>
       <RecentList />
     </main>

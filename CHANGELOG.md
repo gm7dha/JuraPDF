@@ -5,6 +5,18 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.62 — Tidier tips, and smoother flicking with the page list open
+
+- **Button tips show sooner and read better.** Rest the mouse on a button and its explanation appears in a neat
+  dark box in about half a second (the browser's own took a second or more), with its shortcut key shown as a key.
+  Moving along the bar, each next tip shows straight away.
+- **Flicking with the page list open is quicker.** The page list's little pictures used to be drawn at the same
+  time as the pages you're reading, slowing both. Now they wait until the pages in the main window are drawn.
+- **Pages just ahead are ready sooner.** Once things are quiet, JuraPDF draws small pictures of the next few pages
+  (and the last few) in the background, so a page you flick to shows straight away while its sharp drawing follows.
+- Windows open with a short, gentle zoom instead of popping up, and the start screen has a few tips. (With
+  "reduce motion" turned on in your computer's settings, nothing moves.)
+
 ## v0.61 — Back to where you were
 
 - **Back and Forward, like a web browser.** After a jump to another part of the PDF (a link, a bookmark, a search

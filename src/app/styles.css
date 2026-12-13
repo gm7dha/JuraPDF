@@ -585,6 +585,7 @@ button:disabled {
 .modal {
   display: flex;
   flex-direction: column;
+  animation: modal-in 0.16s ease-out;
   max-width: 100%;
   max-height: calc(100vh - 32px);
   background: var(--panel);
@@ -4583,4 +4584,87 @@ textarea.form-box {
 
 .app.full-screen .back-spot {
   display: none;
+}
+
+/* Tips for the buttons (v0.62): quicker and tidier than the browser's own. */
+.tip {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  max-width: 300px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #1d2733;
+  color: #f3f6fa;
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.1s ease;
+}
+
+.tip.shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+:root[data-theme="dark"] .tip {
+  background: #e9eef4;
+  color: #18212c;
+}
+
+.tip kbd {
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+:root[data-theme="dark"] .tip kbd {
+  border-color: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Windows open with a short, gentle zoom (v0.62). */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+.modal-backdrop {
+  animation: finder-fade 0.14s ease-out;
+}
+
+.welcome-tips {
+  margin: 18px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.welcome-tips kbd {
+  padding: 0 5px;
+  font-size: 11.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal-backdrop,
+  .finder,
+  .finder-backdrop,
+  .tool-menu,
+  .back-chip,
+  .page-badge,
+  .tip {
+    animation: none !important;
+    transition: none !important;
+  }
 }

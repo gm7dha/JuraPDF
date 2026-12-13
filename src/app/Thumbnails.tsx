@@ -18,7 +18,11 @@ import { GRID_WIDTH, THUMB_EXTRA, thumbGrid, thumbLayout, thumbWidthFor } from "
 import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
 import { drawStill, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
-import { keepSmall } from "./pageCanvases";
+import { drawQueue, keepSmall } from "./pageCanvases";
+import { distanceFromWindow } from "../model/drawQueue";
+
+/** Thumbnails wait behind every page near the main window. */
+const THUMBS_AFTER = 1e6;
 import { thumbMenu } from "./pageMenus";
 import { movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
@@ -231,27 +235,36 @@ const Thumb = memo(function Thumb({
     return () => io.disconnect();
   }, [root]);
 
-  // Drawn once, when it first comes near.
+  // Drawn once, when it first comes near: after the pages in the main window (they matter more), before pages drawn ahead.
+  const topRef = useRef(top);
+  topRef.current = top;
   useEffect(() => {
     if (!near) return;
     let stopped = false;
     let task: ReturnType<typeof drawStill> | null = null;
-    void (async () => {
-      try {
-        const page = await doc.getPage(index + 1);
-        if (stopped) return;
-        task = drawStill(page, scale);
-        const still = await task.promise;
-        if (stopped) return;
-        holder.current?.replaceChildren(still);
-        keepSmall(doc, index, still);
-      } catch (e) {
-        if (!isCancelled(e))
-          console.warn(`Thumbnail ${index + 1} couldn't be drawn`, e);
-      }
-    })();
+    const leave = drawQueue.add({
+      distance: () => {
+        const el = root.current;
+        return THUMBS_AFTER + (el ? distanceFromWindow(topRef.current, height, el.scrollTop, el.clientHeight) : 0);
+      },
+      run: async () => {
+        try {
+          if (stopped) return;
+          const page = await doc.getPage(index + 1);
+          if (stopped) return;
+          task = drawStill(page, scale);
+          const still = await task.promise;
+          if (stopped) return;
+          holder.current?.replaceChildren(still);
+          keepSmall(doc, index, still);
+        } catch (e) {
+          if (!isCancelled(e) && !stopped) console.warn(`Thumbnail ${index + 1} couldn't be drawn`, e);
+        }
+      },
+    });
     return () => {
       stopped = true;
+      leave();
       task?.cancel();
     };
   }, [near, doc, index, scale]);
