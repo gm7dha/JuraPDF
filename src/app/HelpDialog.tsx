@@ -154,7 +154,11 @@ export function HelpDialog() {
         lists them; click one (or press F4 and Shift+F4) to see it on its page: new words in green, changed ones in amber, a red bar where words were taken out.{" "}
         <strong>Mark them on this PDF</strong> highlights them for good, with a red sticky note saying what was taken out or what it used to say.
       </p>
-      <p className="muted">Coming next: recent files, and keeping your work in the browser between visits.</p>
+      <p>
+        <strong>Several PDFs at once</strong>: open another PDF (or drop a few on the window together) and each gets a tab under the top bar. Click a tab to show its PDF, just
+        where you left it, with its own Undo. Drag tabs to put them in another order, and click a tab's × (or the middle mouse button) to close it. JuraPDF asks first if it has
+        changes you haven't saved.
+      </p>
       <div className="platform-row">
         <span className="muted small">Shortcuts shown for</span>
         <div className="segmented two" role="radiogroup" aria-label="Keyboard type">

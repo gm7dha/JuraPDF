@@ -183,6 +183,12 @@ await step("a PDF dropped on the window opens", async () => {
   expect((await page.locator(".thumb").count()) === 3, "expected 3 thumbnails");
   await page.locator(".viewbar").getByText("of 3").waitFor();
   await page.locator(".doc-title", { hasText: "Smoke test" }).waitFor();
+  // The new PDF started before stays open in a tab of its own; closing that tab leaves this one.
+  await page.locator(".pdf-tab").nth(1).waitFor();
+  expect((await page.locator(".pdf-tab").count()) === 2, "each PDF has a tab");
+  await page.getByRole("button", { name: "Close Smoke new" }).click();
+  await page.locator(".tab-bar").waitFor({ state: "detached" });
+  expect((await page.locator(".page").count()) === 3, "the dropped PDF stays on show");
 });
 
 await step("pages and thumbnails are drawn", async () => {
@@ -2002,7 +2008,8 @@ await step("paper size: every page made A3, what's on them enlarged to fit, then
   await page.keyboard.press("Control+z");
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, steps);
   // Laid out as before, ready for the next step.
-  await page.waitForFunction(([n, w]) => document.querySelectorAll(".page").length === n && Math.abs(document.querySelector('.page[data-page="1"]').getBoundingClientRect().width - w) < 1, [before, width]);
+  // (Only the pages near the window are on the page, so the count comes from the PDF.)
+  await page.waitForFunction(([n, w]) => window.jurapdfStore.getState().pdf.sizes.length === n && Math.abs(document.querySelector('.page[data-page="1"]').getBoundingClientRect().width - w) < 1, [before, width]);
 });
 
 await step("measuring: a distance clicked out on a page, at a scale, then drawn onto the page", async () => {
@@ -2274,6 +2281,35 @@ await step("a scanned PDF: JuraPDF offers to read its words, and they can then b
   await page.getByLabel("Words to find").fill("work order 2468");
   await countIs("1 of 2");
   await page.keyboard.press("Escape");
+});
+
+await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
+  const tabs = page.locator(".pdf-tab");
+  const count = await tabs.count();
+  expect(count >= 2, `the PDFs opened earlier each have a tab (${count})`);
+  const shown = await page.evaluate(() => {
+    const s = window.jurapdfStore.getState();
+    return { name: s.pdf.fileName, label: s.past.at(-1)?.label, active: s.activeTab };
+  });
+  expect((await page.locator(".pdf-tab.active").textContent()).includes(shown.name.replace(/\.pdf$/i, "")), "the tab on show is the PDF on show");
+  // Another tab: its own PDF shows.
+  await tabs.first().click();
+  await page.waitForFunction((id) => window.jurapdfStore.getState().activeTab !== id, shown.active);
+  const other = await page.evaluate(() => window.jurapdfStore.getState().pdf.fileName);
+  expect(other !== shown.name, "another PDF shows");
+  await page.locator(".doc-title", { hasText: other.replace(/\.pdf$/i, "") }).waitFor();
+  await page.locator('.page[data-page="1"] canvas').first().waitFor({ timeout: 15_000 });
+  // Back again: just as it was, Undo list and all.
+  await page.locator(".pdf-tab", { hasText: shown.name.replace(/\.pdf$/i, "") }).click();
+  await page.waitForFunction((id) => window.jurapdfStore.getState().activeTab === id, shown.active);
+  const back = await page.evaluate(() => ({ name: window.jurapdfStore.getState().pdf.fileName, label: window.jurapdfStore.getState().past.at(-1)?.label }));
+  expect(back.name === shown.name && back.label === shown.label, `the PDF comes back with its own Undo: ${JSON.stringify(back)}`);
+  // Opening the same file again just shows its tab.
+  // Closing another tab (after saying yes to losing its changes) leaves this one on show.
+  page.once("dialog", (d) => void d.accept().catch(() => {}));
+  await tabs.first().getByRole("button", { name: /^Close / }).click();
+  await page.waitForFunction((n) => window.jurapdfStore.getState().tabs.length === n - 1, count);
+  expect((await page.evaluate(() => window.jurapdfStore.getState().pdf.fileName)) === shown.name, "the PDF on show stays");
 });
 
 await step("recent PDFs open again where you left off, changes and all", async () => {

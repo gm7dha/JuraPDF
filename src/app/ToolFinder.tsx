@@ -10,6 +10,7 @@ import { useStore } from "../model/store";
 import { zoomIn, zoomOut } from "../model/zoom";
 import { openFromFile, saveToFile } from "./fileActions";
 import { startFullScreen } from "./fullScreen";
+import { closePdfTab, stepPdfTab } from "./TabBar";
 import { Icons } from "./icons";
 import { detectPlatform, shortcut } from "./platform";
 import { canReadAloud, startReadingAloud } from "./readAloud";
@@ -49,6 +50,8 @@ function ownTools(): Found[] {
     { place: "Top bar", label: "Open a PDF", icon: <Icons.Open size={16} />, run: () => void openFromFile(), key: shortcut(platform, "O") },
     { place: "Top bar", label: "New PDF of blank pages", icon: <Icons.AddPage size={16} />, run: () => s.openDialog("newPdf") },
     { place: "Top bar", label: "Many PDFs at once (join, watermark, stamp, print…)", icon: <Icons.Stack size={16} />, run: () => s.openDialog("batch") },
+    { place: "Tabs", label: "Close this PDF", icon: <Icons.Cross size={16} />, run: () => void closePdfTab(), disabled: !open, title: "Close the PDF on show (others stay open in their tabs)" },
+    { place: "Tabs", label: "Next open PDF", icon: <Icons.Chevron size={16} />, run: () => stepPdfTab(1), key: "Ctrl+Tab", disabled: s.tabs.length < 2, title: "Show the PDF in the next tab" },
     { place: "Top bar", label: "Save", icon: <Icons.Save size={16} />, run: () => void saveToFile(), key: shortcut(platform, "S"), disabled: !open },
     { place: "Top bar", label: "Print", icon: <Icons.Print size={16} />, run: () => s.openDialog("print"), key: shortcut(platform, "P"), disabled: !open, title: "Print, with an Uncontrolled Document watermark and your own words if you like" },
     { place: "Top bar", label: "Undo", icon: <Icons.Undo size={16} />, run: () => s.undo(), key: shortcut(platform, "Z"), disabled: !s.past.length },

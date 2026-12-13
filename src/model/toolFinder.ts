@@ -19,6 +19,9 @@ export interface FindableTool {
  */
 export const OTHER_WORDS: Record<string, string[]> = {
   rotate: ["turn"],
+  tab: ["open pdf", "close this pdf"],
+  switch: ["next open pdf"],
+  exit: ["close this pdf"],
   crop: ["trim"],
   redact: ["black out"],
   redaction: ["black out"],

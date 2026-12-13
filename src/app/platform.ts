@@ -50,7 +50,9 @@ export function helpRows(p: Platform) {
     ["Select and copy words", `Drag across them, then ${k.mod} + C`],
     ["Highlight, underline or cross out words", "Drag across them, then use the little bar that appears by them"],
     ["Change something you added", "Click it (the pointer shows a hand over it): drag it, its round handles, or use its bar"],
-    ["Open a PDF", "Drag it onto the window"],
+    ["Open a PDF", "Drag it onto the window (drop several to open them all, each in its own tab)"],
+    ["Right-click a page", "A short list of what you can do there (with words picked: copy, highlight, link, black out)"],
+    ["Back to where you were", "Your mouse's back and forward buttons, or the “Back to page” chip after a jump"],
   ];
   const keys: [string, string][] = [
     ["← / →", "Previous / next page"],
@@ -65,7 +67,9 @@ export function helpRows(p: Platform) {
     [`${k.mod} + L`, "Read full screen (Space / Shift + Space flip pages, Esc leaves)"],
     [`${k.mod} + F`, "Find words anywhere in the PDF (then Enter for the next place found, Shift + Enter for the one before)"],
     [`F3  or  ${k.mod} + G`, "Next place found (with Shift: the one before)"],
-    [`${k.mod} + O`, "Open a PDF"],
+    [`${k.mod} + O`, "Open a PDF (in a new tab when one is open already)"],
+    [mac ? "Control + Tab" : "Ctrl + Tab", "Next open PDF (with Shift: the one before). In a browser tab, click the PDF's tab instead"],
+    [mac ? "⌥ + ← / →" : "Alt + ← / →", "Back to the page you jumped from / forward again"],
     [`${k.mod} + S`, "Save the PDF to your computer"],
     [`${k.mod} + Z`, "Undo (e.g. take a watermark off again)"],
     [mac ? `${k.mod} + ${k.shift} + Z  or  ${k.mod} + Y` : `${k.mod} + Y  or  ${k.mod} + ${k.shift} + Z`, "Redo"],
@@ -76,6 +80,7 @@ export function helpRows(p: Platform) {
     [`${k.mod} + D`, "Copy what's picked"],
     [`${k.mod} + Z (while placing)`, "Take back the last move or change to what's being placed"],
     ["Enter / Esc", "Put what's picked on the page / leave it as it was"],
+    ["/", "Find any tool by name"],
     ["?", "Show this help"],
   ];
   return { mouse, keys };

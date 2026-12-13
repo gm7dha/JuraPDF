@@ -5,6 +5,19 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.63 — Several PDFs open at once, in tabs
+
+- **Open as many PDFs as you like, each in its own tab.** Opening another PDF (Open, dropping it on the window,
+  a recent PDF or New) no longer closes the one you had: a row of tabs shows under the top bar, one for each PDF.
+  Click a tab and its PDF is back just where you left it, at the same page, with its own Undo and Redo.
+- Drop several PDFs on the window at once and they all open, each in a tab.
+- A dot on a tab shows that PDF has changes you haven't saved. Click a tab's × (or the middle mouse button) to
+  close it; JuraPDF asks first if it has unsaved changes. Closing the browser tab warns you about every open PDF.
+- Drag tabs to put them in another order. The + at the end opens another PDF. In the installed app, Ctrl+Tab
+  and Ctrl+Shift+Tab go between them, and Find a tool (/) has "Next open PDF" and "Close this PDF".
+- Opening a PDF that's already open shows its tab instead of opening it twice.
+- Help lists the newer shortcuts too: Alt+← / → for Back and Forward, / for Find a tool, and right-click lists.
+
 ## v0.62 — Tidier tips, and smoother flicking with the page list open
 
 - **Button tips show sooner and read better.** Rest the mouse on a button and its explanation appears in a neat
