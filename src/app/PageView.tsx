@@ -12,7 +12,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefOb
 import { useStore } from "../model/store";
 import { CSS_PER_PT, PAGE_MARGIN_Y, currentPageAt, keepSpotInView, layoutPages, pagesAhead, pagesInView, resolveZoom, WHEEL_PAUSE, looksLikeTrackpad, wheelFlip, wheelResting, type PageBox, type Size } from "../model/zoom";
 import { drawStill, drawTextLayer, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
-import { drawAhead, drawQueue, keepCanvas, keptCanvas, quickPicture, readingPage } from "./pageCanvases";
+import { drawAhead, drawQueue, keepCanvas, keptCanvas, quickPicture, readingPage, warmAround } from "./pageCanvases";
 import { distanceFromWindow } from "../model/drawQueue";
 import { keptAt } from "../model/additions";
 import { keptIn, keptKnown } from "../pdf/items";
@@ -91,8 +91,17 @@ export function PageView() {
     setRange((r) => (r[0] === next[0] && r[1] === next[1] ? r : next));
   };
 
-  // Drawings made ahead of time follow the page being read.
+  // Drawings made ahead of time follow the page being read; small pictures of the pages around it are drawn
+  // once things are quiet (mostly the way you're going), so flicking on shows something at once.
   useLayoutEffect(() => readingPage(current), [current]);
+  const warmedFrom = useRef(0);
+  useEffect(() => {
+    if (!pdf) return;
+    const way = current < warmedFrom.current ? -1 : 1;
+    warmedFrom.current = current;
+    const timer = setTimeout(() => warmAround(pdf.doc, current, way), 200);
+    return () => clearTimeout(timer);
+  }, [pdf?.doc, current]);
 
   // One page at a time: draw the pages ahead of time (mostly the way you're going), so flipping to them is instant.
   const lastShown = useRef({ page: 0, way: 1 as 1 | -1 });

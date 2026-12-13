@@ -9,6 +9,7 @@ import { keepRecentUpToDate } from "./app/recentFiles";
 import { isInstalledApp } from "./app/install";
 import { PACK_FONTS } from "./model/fontPack";
 import { warmFontkit } from "./pdf/packFonts";
+import { installTooltips } from "./app/tooltips";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
@@ -30,6 +31,7 @@ if (new URLSearchParams(window.location.search).has("smoke")) {
 // Light or dark, before the first paint.
 initTheme();
 initNightPages();
+installTooltips();
 
 // Installed as an app: fetch the font pack (and what writes it) once in the background, so every font works offline.
 if (import.meta.env.PROD && isInstalledApp()) {

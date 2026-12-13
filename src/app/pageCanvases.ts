@@ -72,8 +72,14 @@ export function keepCanvas(doc: PDFDocumentProxy, index: number, scale: number, 
 export function keepSmall(doc: PDFDocumentProxy, index: number, canvas: HTMLCanvasElement): void {
   let map = small.get(doc);
   if (!map) small.set(doc, (map = new Map()));
+  map.delete(index);
   map.set(index, canvas);
+  // The oldest go first (a long PDF's whole page list would take a lot of memory).
+  while (map.size > MOST_SMALL) map.delete(map.keys().next().value as number);
 }
+
+/** Small pictures kept per PDF. */
+const MOST_SMALL = 160;
 
 /**
  * Something to show for this page at once, while it's drawn sharp: a copy of
@@ -109,6 +115,49 @@ export function readingPage(index: number): void {
 
 /** How far ahead (or back) of the page being read a drawing ahead of time is still worth making. */
 const AHEAD_REACH = 4;
+
+/** How far either way small pictures are drawn ahead of time, and the most kept per PDF. */
+const WARM_AHEAD = 8;
+const WARM_BACK = 3;
+const SMALL_WIDTH = 260;
+const warming = new WeakMap<PDFDocumentProxy, Set<number>>();
+
+/**
+ * Small pictures of the pages around the one being read, drawn quietly once
+ * everything else is done: a page flicked to before it's drawn shows its small
+ * picture at once. Drawing them also has pdf.js read those pages, so drawing
+ * them sharp later is quicker too.
+ */
+export function warmAround(doc: PDFDocumentProxy, at: number, way: 1 | -1 = 1): void {
+  if (localStorage.getItem("jurapdf.noWarm")) return;
+  let busy = warming.get(doc);
+  if (!busy) warming.set(doc, (busy = new Set()));
+  const ahead = way > 0 ? WARM_AHEAD : WARM_BACK;
+  const back = way > 0 ? WARM_BACK : WARM_AHEAD;
+  for (let i = Math.max(0, at - back); i <= Math.min(doc.numPages - 1, at + ahead); i++) {
+    if (i === at || busy.has(i) || small.get(doc)?.has(i) || [...(kept.get(doc)?.keys() ?? [])].some((k) => k.startsWith(`${i}@`))) continue;
+    busy.add(i);
+    const index = i;
+    drawQueue.add({
+      distance: () => WARM + Math.abs(index - readingAt),
+      run: async () => {
+        try {
+          if (Math.abs(index - readingAt) > WARM_AHEAD || small.get(doc)?.has(index)) return;
+          const page = await doc.getPage(index + 1);
+          const width = page.getViewport({ scale: 1 }).width;
+          keepSmall(doc, index, await drawStill(page, SMALL_WIDTH / Math.max(1, width), 1).promise);
+        } catch {
+          // Just not ready early.
+        } finally {
+          busy.delete(index);
+        }
+      },
+    });
+  }
+}
+
+/** Small pictures drawn ahead wait behind the pages drawn ahead in full. */
+const WARM = AHEAD * 2;
 
 /** Draw a page ahead of time (quietly), so it's ready when it's wanted. */
 export async function drawAhead(doc: PDFDocumentProxy, index: number, scale: number): Promise<void> {

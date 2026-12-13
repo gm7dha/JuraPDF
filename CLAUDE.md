@@ -270,6 +270,11 @@
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.
+- Tips (v0.62, `src/app/tooltips.ts`, `installTooltips` in main.tsx): a hovered `title` outside `.page-stack`/`.modal` moves to
+  `data-tip` (and to aria-label when the element has no name, else aria-description) and shows in `.tip`; "(T)" at the end
+  becomes a kbd. Thumbnails draw through `drawQueue` after the main pages (`THUMBS_AFTER`).
+  `warmAround` (pageCanvases.ts, from PageView 200 ms after the page changes) draws small pictures of pages 8 ahead / 3 back
+  into the `small` map (at most `MOST_SMALL` per PDF) after everything else; localStorage `jurapdf.noWarm` turns it off (`NOWARM=1` in bench:flick).
 - Versions: `package.json` holds the version (shown as e.g. "v0.1" in the top bar); add each version's notes to the top
   of `CHANGELOG.md` in plain English (`## vX.Y — title` then `- ` lines). Clicking the version opens `WhatsNewDialog.tsx`
   (JuraCAD's), which reads CHANGELOG.md into the app (`?raw`, parsed by `src/model/changelog.ts`); a dot shows until

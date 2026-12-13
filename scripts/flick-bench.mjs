@@ -38,7 +38,7 @@ await new Promise((r) => server.listen(4177, "127.0.0.1", r));
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: Number(process.env.DPR || 2) });
 const page = await ctx.newPage();
-await page.goto(`http://127.0.0.1:4177${base}?smoke`);
+await page.goto(`http://127.0.0.1:4177${base}?smoke${process.env.NOWARM ? "&nowarm" : ""}`);
 await page.getByText("Open a PDF to get started").waitFor();
 
 const doc = await PDFDocument.create();
@@ -88,6 +88,7 @@ for (let p = 0; p < PAGES; p++) {
 }
 const pdf = Buffer.from(await doc.save());
 await page.evaluate((one) => {
+  if (window.location.search.includes("nowarm")) localStorage.setItem("jurapdf.noWarm", "1");
   localStorage.setItem("jurapdf.onePage", one ? "1" : "0");
   window.jurapdfStore.getState().setOnePage(one);
 }, ONE);
