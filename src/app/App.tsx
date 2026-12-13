@@ -301,6 +301,13 @@ function useShortcuts() {
         return;
       }
       if (inPopup(e.target, document) || inTextBox(e.target)) return;
+      // Back and Forward between places jumped to (as in a web browser, which would otherwise leave JuraPDF).
+      if (e.altKey && !mod && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight") && s.pdf) {
+        e.preventDefault();
+        if (e.key === "ArrowLeft") s.goBack();
+        else s.goForward();
+        return;
+      }
       if (!mod && !e.altKey && e.key === "/" && !document.querySelector('[aria-modal="true"]')) {
         e.preventDefault();
         s.openDialog("findTool");
@@ -445,7 +452,22 @@ function useShortcuts() {
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // A mouse's own Back and Forward buttons go back and forward between places too (not away from JuraPDF).
+    const onMouse = (e: MouseEvent) => {
+      if ((e.button !== 3 && e.button !== 4) || !useStore.getState().pdf) return;
+      e.preventDefault();
+      if (e.type === "mouseup") {
+        if (e.button === 3) useStore.getState().goBack();
+        else useStore.getState().goForward();
+      }
+    };
+    window.addEventListener("mousedown", onMouse);
+    window.addEventListener("mouseup", onMouse);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onMouse);
+      window.removeEventListener("mouseup", onMouse);
+    };
   }, []);
 }
 

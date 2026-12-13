@@ -4541,3 +4541,46 @@ textarea.form-box {
 .app.full-screen .page-badge-spot {
   display: none;
 }
+
+/* Back to the page you jumped from (v0.61): bottom left, for a while after a jump. */
+.back-spot {
+  justify-content: flex-start;
+}
+
+.back-chip {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.back-chip.shown {
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+
+.back-chip:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.app.full-screen .back-spot {
+  display: none;
+}

@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.61 — Back to where you were
+
+- **Back and Forward, like a web browser.** After a jump to another part of the PDF (a link, a bookmark, a search
+  result, the page list, Home or End), press **Alt+←** to go back to the page you were on, and **Alt+→** to go
+  forward again. The Back and Forward buttons on the side of a mouse do the same.
+- For a few seconds after a jump, a **"Back to page 7"** button shows at the bottom left, for one-click return.
+- Before, Alt+← or a mouse's Back button made the browser leave JuraPDF altogether.
+
 ## v0.60 — Right-click for the tools at hand
 
 - **Right-click on a page** for the tools that fit where you clicked: add words or a note right there, turn,
