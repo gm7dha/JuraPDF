@@ -14,9 +14,17 @@ export interface DrawJob {
 
 export class DrawQueue {
   private waiting: DrawJob[] = [];
-  private busy = 0;
+  busy = 0;
 
-  constructor(private readonly atOnce = 2) {}
+  /**
+   * `longest`: after this many ms a drawing still going no longer holds its place, so the next can start. pdf.js can
+   * leave a drawing waiting for ever (a page of a version let go while it was being read); without this, two of
+   * those would stop every page from being drawn.
+   */
+  constructor(
+    private readonly atOnce = 2,
+    private readonly longest = 8000,
+  ) {}
 
   /** Put a page in the queue. Returns a way to take it out again (if it hasn't started). */
   add(job: DrawJob): () => void {
@@ -46,13 +54,15 @@ export class DrawQueue {
       });
       const [job] = this.waiting.splice(best, 1);
       this.busy++;
-      void job
-        .run()
-        .catch(() => {})
-        .finally(() => {
-          this.busy--;
-          this.next();
-        });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const tooLong = new Promise<void>((done) => {
+        timer = setTimeout(done, this.longest);
+      });
+      void Promise.race([job.run().catch(() => {}), tooLong]).finally(() => {
+        clearTimeout(timer);
+        this.busy--;
+        this.next();
+      });
     }
   }
 }

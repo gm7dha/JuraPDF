@@ -68,6 +68,17 @@ describe("DrawQueue", () => {
     await tick();
     expect(order).toEqual(["b"]);
   });
+
+  it("carries on when a drawing never finishes", async () => {
+    const q = new DrawQueue(1, 20);
+    const order: string[] = [];
+    q.add({ distance: () => 0, run: () => new Promise<void>(() => {}) });
+    q.add({ distance: () => 1, run: async () => void order.push("b") });
+    await tick();
+    expect(order).toEqual([]);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(order).toEqual(["b"]);
+  });
 });
 
 describe("distanceFromWindow", () => {

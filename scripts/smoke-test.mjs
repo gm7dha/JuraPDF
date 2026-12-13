@@ -134,6 +134,24 @@ const step = async (name, fn) => {
     failed = true;
     if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: `smoke-failed-${name.replace(/[^a-z]+/gi, "-").slice(0, 40)}.png` }).catch(() => {});
     if (process.env.SMOKE_DEBUG) console.log(await page.evaluate(() => JSON.stringify({ compare: window.jurapdfStore.getState().compare, toasts: window.jurapdfStore.getState().toasts }, (k, v) => (k === "forDoc" ? !!v : k === "other" ? v.length : v))).catch(() => ""));
+    // What the app was doing, to tell why (drawing held up, a window or bar left open…).
+    console.log(
+      `  state: ${await page
+        .evaluate(() => {
+          const s = window.jurapdfStore.getState();
+          return JSON.stringify({
+            dialog: s.dialog,
+            placing: s.placing?.kind ?? null,
+            draft: !!s.draft,
+            tabs: s.tabs.length,
+            queue: window.__dq ? [window.__dq.size, window.__dq.busy] : null,
+            pages: [...document.querySelectorAll(".page")].slice(0, 4).map((p) => `${p.dataset.page}:${p.className.replace("page ", "")}:${p.querySelectorAll("canvas").length}:${(p.querySelector(".textLayer")?.textContent ?? "").slice(0, 14)}`),
+            tip: !!document.querySelector(".tip.shown, .tip:not([hidden])"),
+            overlay: !!document.querySelector(".drop-overlay, .drop-sign"),
+          });
+        })
+        .catch((e) => String(e))}`,
+    );
     annotate("error", `Smoke test: ${name}`, e instanceof Error ? `${e.message}${process.env.SMOKE_DEBUG ? `\n${e.stack}` : ""}` : String(e));
   }
 };

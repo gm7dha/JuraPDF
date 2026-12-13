@@ -8,6 +8,7 @@ import { drawStill, type PDFDocumentProxy } from "../pdf/pdfjs";
 
 /** Every page drawing waits its turn here: the page in the window first, two at a time. */
 export const drawQueue = new DrawQueue(2);
+if (typeof window !== "undefined" && location.search.includes("smoke")) (window as unknown as { __dq: unknown }).__dq = drawQueue;
 
 /** Drawing ahead of time waits behind every page that's actually near the window. */
 const AHEAD = 1e9;
@@ -142,7 +143,8 @@ export function warmAround(doc: PDFDocumentProxy, at: number, way: 1 | -1 = 1): 
       distance: () => WARM + Math.abs(index - readingAt),
       run: async () => {
         try {
-          if (Math.abs(index - readingAt) > WARM_AHEAD || small.get(doc)?.has(index)) return;
+          // (A version let go meanwhile isn't drawn: pdf.js may never finish it.)
+          if (doc.loadingTask.destroyed || Math.abs(index - readingAt) > WARM_AHEAD || small.get(doc)?.has(index)) return;
           const page = await doc.getPage(index + 1);
           const width = page.getViewport({ scale: 1 }).width;
           keepSmall(doc, index, await drawStill(page, SMALL_WIDTH / Math.max(1, width), 1).promise);
@@ -173,7 +175,7 @@ export async function drawAhead(doc: PDFDocumentProxy, index: number, scale: num
       distance: () => AHEAD + Math.abs(index - readingAt),
       run: async () => {
         try {
-          if (kept.get(doc)?.has(key) || Math.abs(index - readingAt) > AHEAD_REACH) return;
+          if (doc.loadingTask.destroyed || kept.get(doc)?.has(key) || Math.abs(index - readingAt) > AHEAD_REACH) return;
           const page = await doc.getPage(index + 1);
           keepCanvas(doc, index, scale, await drawStill(page, scale).promise);
         } catch {
