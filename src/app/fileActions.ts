@@ -6,7 +6,8 @@
  * save by downloading.
  */
 import { isPdfName, looksLikePdf, openProblem, PDF_EXTENSION, PDF_MIME, nameFromFileName } from "../model/pdfFile";
-import { hasUnsavedChanges, useStore } from "../model/store";
+import { useStore } from "../model/store";
+import { tabWithFile } from "../model/tabs";
 import { loadPdf, NeedsPassword, pageSizes } from "../pdf/pdfjs";
 import { primeForEditing, sizesNow } from "../pdf/watermark";
 import { blankPdf } from "../pdf/pages";
@@ -187,16 +188,8 @@ export async function pickAnyFiles(): Promise<File[]> {
 
 let opened = 0;
 
-/** Ask before a new file replaces changes that haven't been saved. True = go ahead. */
-export function okToReplace(doing = "Open another PDF"): boolean {
-  const s = useStore.getState();
-  if (!hasUnsavedChanges(s)) return true;
-  return window.confirm(`${s.pdf?.fileName ?? "This PDF"} has changes you haven't saved. ${doing} anyway, and lose them?`);
-}
-
 /** Start a new PDF of blank pages (the New PDF window) and show it. Returns true if it worked. */
 export async function startNewPdf(choice: NewPdfChoice): Promise<boolean> {
-  if (!okToReplace("Start a new PDF")) return false;
   try {
     const bytes = await blankPdf(pageCount(choice.pages), newPageSize(choice.size, choice.landscape));
     const name = `${safeFileName(choice.name.replace(/\.pdf$/i, ""), "New PDF")}${PDF_EXTENSION}`;
@@ -208,7 +201,7 @@ export async function startNewPdf(choice: NewPdfChoice): Promise<boolean> {
 }
 
 /** Open a PDF (from a picker, dropped on the window, double-clicked once installed, or just started). Returns true if it worked. */
-export async function openFile(file: File, password?: string, alreadyAsked = false): Promise<boolean> {
+export async function openFile(file: File, password?: string, fresh = false): Promise<boolean> {
   const s = useStore.getState();
   s.setOpening(file.name);
   try {
@@ -220,7 +213,13 @@ export async function openFile(file: File, password?: string, alreadyAsked = fal
       );
       return false;
     }
-    if (!password && !alreadyAsked && !okToReplace()) return false;
+    // The same file opened again: its tab is shown (with any changes made to it since).
+    const again = !password && !fresh ? tabWithFile(s.tabs, file.name, bytes.length) : undefined;
+    if (again) {
+      if (again.id !== s.activeTab) s.switchTab(again.id);
+      s.showToast(`${nameFromFileName(file.name)} is already open`);
+      return true;
+    }
     const doc = await loadPdf(bytes, password);
     // Very long PDFs: their page sizes come quicker from reading the file once than from pdf.js page by page.
     const sizes = (!password && doc.numPages > MANY_PAGES ? await sizesNow(bytes) : null) ?? (await pageSizes(doc));
@@ -228,7 +227,6 @@ export async function openFile(file: File, password?: string, alreadyAsked = fal
     // Messages about files that wouldn't open are out of date once one has.
     for (const t of s.toasts) if (t.kind === "error" && /^Couldn't open|isn't a PDF|doesn't look like a PDF/.test(t.text)) s.dismissToast(t.id);
     s.setPdf({ fileName: file.name, bytes, doc, sizes, password, openId: ++opened });
-    document.title = `${nameFromFileName(file.name)} · JuraPDF`;
     // Once the first pages are showing, get it ready for changes in the background, so the first one is quick.
     if (!password && doc.numPages <= MANY_PAGES) setTimeout(() => void primeForEditing(bytes), 1500);
     return true;

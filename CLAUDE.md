@@ -275,6 +275,12 @@
   becomes a kbd. Thumbnails draw through `drawQueue` after the main pages (`THUMBS_AFTER`).
   `warmAround` (pageCanvases.ts, from PageView 200 ms after the page changes) draws small pictures of pages 8 ahead / 3 back
   into the `small` map (at most `MOST_SMALL` per PDF) after everything else; localStorage `jurapdf.noWarm` turns it off (`NOWARM=1` in bench:flick).
+- Tabs (v0.63): several PDFs open at once. `tabs`/`activeTab` in the store (`src/model/tabs.ts` pure: `tabAfterClosing`, `stepTab`,
+  `tabWithFile`, `withTabAfter`, `moveTab`). Only the tab on show lives in the store's own fields; the others keep a `TabPlace` (pdf,
+  past, future, savedAs, savedBytes, currentPage, trail, zoom). `setPdf` opens a new tab (null closes all), `switchTab`, `closeTab`
+  (destroys that tab's pdf.js documents), `moveTab`; `anyUnsavedChanges` for leaving. `TabBar.tsx` (shown with 2+ tabs, `.app.tabbed`
+  adds a grid row; `closePdfTab` asks before losing changes, `stepPdfTab`). openFile shows the tab of a file already open (same name
+  and size as opened). Smoke tests should count pages from `pdf.sizes`, not `.page` elements (the tab bar makes the window shorter).
 - Versions: `package.json` holds the version (shown as e.g. "v0.1" in the top bar); add each version's notes to the top
   of `CHANGELOG.md` in plain English (`## vX.Y — title` then `- ` lines). Clicking the version opens `WhatsNewDialog.tsx`
   (JuraCAD's), which reads CHANGELOG.md into the app (`?raw`, parsed by `src/model/changelog.ts`); a dot shows until

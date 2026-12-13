@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { keepsRecent, recentKey, withRecent, type RecentPdf } from "../model/recent";
 import { PDF_MIME } from "../model/pdfFile";
 import { hasUnsavedChanges, useStore } from "../model/store";
+import { tabWithFile } from "../model/tabs";
 import { openFile } from "./fileActions";
 
 const DB_NAME = "jurapdf";
@@ -157,6 +158,11 @@ export async function openRecent(entry: RecentPdf): Promise<void> {
     return;
   }
   const file = new File([bytes as Uint8Array<ArrayBuffer>], entry.name, { type: PDF_MIME });
+  // Already open in a tab: that tab is shown as it is.
+  if (tabWithFile(s.tabs, entry.name, bytes.length)) {
+    await openFile(file);
+    return;
+  }
   if (!(await openFile(file))) return;
   if (entry.unsaved) useStore.setState({ savedBytes: null });
   const page = Math.min(entry.page, (useStore.getState().pdf?.sizes.length ?? 1) - 1);

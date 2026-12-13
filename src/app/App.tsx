@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
-import { hasUnsavedChanges, useStore } from "../model/store";
+import { anyUnsavedChanges, useStore } from "../model/store";
+import { isPdfName, nameFromFileName, PDF_MIME } from "../model/pdfFile";
+import { stepPdfTab, TabBar } from "./TabBar";
 import { zoomIn, zoomOut } from "../model/zoom";
 import { openFile, openFromFile, saveToFile } from "./fileActions";
 import { HelpDialog } from "./HelpDialog";
@@ -62,13 +64,19 @@ export function App() {
   const dialog = useStore((s) => s.dialog);
   const fullScreen = useStore((s) => s.fullScreen && !!s.pdf);
   const organize = useStore((s) => s.organize);
+  const tabbed = useStore((s) => s.tabs.length > 1);
   const dropping = useDropToOpen();
   useShortcuts();
   useWarnBeforeLeaving();
+  const fileName = pdf?.fileName;
+  useEffect(() => {
+    document.title = fileName ? `${nameFromFileName(fileName)} · JuraPDF` : "JuraPDF";
+  }, [fileName]);
 
   return (
-    <div className={`app${fullScreen ? " full-screen" : ""}`}>
+    <div className={`app${fullScreen ? " full-screen" : ""}${tabbed ? " tabbed" : ""}`}>
       <TopBar />
+      <TabBar />
       <ViewBar />
       {pdf ? (
         <main className={`workspace${sidebar ? ` with-${pane}` : " no-sidebar"}${organize ? " organizing" : ""}`} style={{ "--side-width": `${sideWidth}px` } as CSSProperties}>
@@ -221,8 +229,12 @@ function useDropToOpen(): boolean {
       depth = 0;
       setOver(false);
       if (taken) return;
-      const file = e.dataTransfer?.files[0];
-      if (file) void openFile(file);
+      // Several PDFs dropped at once open one after another, each in its own tab.
+      const files = [...(e.dataTransfer?.files ?? [])];
+      const pdfs = files.filter((f) => isPdfName(f.name) || f.type === PDF_MIME);
+      void (async () => {
+        for (const file of pdfs.length > 1 ? pdfs : files.slice(0, 1)) await openFile(file);
+      })();
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragleave", leave);
@@ -242,7 +254,7 @@ function useDropToOpen(): boolean {
 function useWarnBeforeLeaving() {
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (!hasUnsavedChanges(useStore.getState())) return;
+      if (!anyUnsavedChanges(useStore.getState())) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -258,6 +270,12 @@ function useShortcuts() {
       const s = useStore.getState();
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+      // Ctrl+Tab and Ctrl+Shift+Tab go between the open PDFs (where the browser lets them through).
+      if (e.ctrlKey && !e.altKey && !e.metaKey && e.key === "Tab" && s.tabs.length > 1 && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        stepPdfTab(e.shiftKey ? -1 : 1);
+        return;
+      }
       // Open, Save and Print work everywhere except inside a dialog box.
       if (mod && !e.altKey && (key === "o" || key === "s" || key === "p")) {
         if (document.querySelector('[aria-modal="true"]')) return;

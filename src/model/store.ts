@@ -10,6 +10,7 @@ import type { Mark } from "./redact";
 import { readSideWidths, type GridSize } from "./sidePanel";
 import { clampZoom, type Size, type ZoomMode } from "./zoom";
 import { NO_TRAIL, noteJump, stepBack, stepForward, type PageTrail } from "./pageTrail";
+import { moveTab, tabAfterClosing, withTabAfter, type Tab } from "./tabs";
 
 /** The PDF that's open. */
 export interface OpenPdf {
@@ -54,8 +55,36 @@ export function hasUnsavedChanges(s: { pdf: OpenPdf | null; savedBytes: Uint8Arr
   return !!s.pdf && s.pdf.bytes !== s.savedBytes;
 }
 
+/** True when any open PDF (the one on show or one in another tab) has changes not yet saved. */
+export function anyUnsavedChanges(s: { pdf: OpenPdf | null; savedBytes: Uint8Array | null; tabs: readonly PdfTab[] }): boolean {
+  return hasUnsavedChanges(s) || s.tabs.some((t) => t.place && hasUnsavedChanges(t.place));
+}
+
+/** Where a PDF in a tab that isn't on show had got to. */
+export interface TabPlace {
+  pdf: OpenPdf;
+  past: Snapshot[];
+  future: Snapshot[];
+  savedAs: string | null;
+  savedBytes: Uint8Array | null;
+  currentPage: number;
+  trail: PageTrail;
+  zoom: ZoomMode;
+}
+
+export type PdfTab = Tab<TabPlace>;
+
+/** Every version a place holds (to let go of them when its tab closes). */
+function versionsOf(place: { pdf: OpenPdf | null; past: Snapshot[]; future: Snapshot[] }): OpenPdf[] {
+  return [...(place.pdf ? [place.pdf] : []), ...place.past.map((s) => s.pdf), ...place.future.map((s) => s.pdf)];
+}
+
 interface State {
   pdf: OpenPdf | null;
+  /** Every open PDF, in the order their tabs show (the one on show has no place kept). */
+  tabs: PdfTab[];
+  /** The tab on show. */
+  activeTab: number | null;
   /** Busy opening a file (its name). */
   opening: string | null;
   zoom: ZoomMode;
@@ -125,7 +154,14 @@ interface State {
   setTrimBox(box: Mark | null): void;
   setLinkBox(box: Mark | null): void;
   setAloud(aloud: { page: number; paused: boolean } | null): void;
+  /** Show a newly opened PDF, in a tab of its own (the PDFs already open stay open in theirs). */
   setPdf(pdf: OpenPdf | null): void;
+  /** Show the PDF in another tab. */
+  switchTab(id: number): void;
+  /** Close a tab (its PDF and its changes are let go). */
+  closeTab(id: number): void;
+  /** Move a tab to just before another (null: to the end). */
+  moveTab(id: number, before: number | null): void;
   /** A change to the PDF (labelled for Undo); `pdf` is the new version. */
   changePdf(pdf: OpenPdf, label: string): void;
   undo(): void;
@@ -209,8 +245,50 @@ function remembered(key: string): boolean {
   }
 }
 
-export const useStore = create<State>((set, get) => ({
+let tabCount = 0;
+
+export const useStore = create<State>((set, get) => {
+  /** The tabs, with the one on show's place kept (before another is shown). */
+  const keepPlace = (): PdfTab[] => {
+    const s = get();
+    if (!s.pdf) return s.tabs;
+    const place: TabPlace = { pdf: s.pdf, past: s.past, future: s.future, savedAs: s.savedAs, savedBytes: s.savedBytes, currentPage: s.currentPage, trail: s.trail, zoom: s.zoom };
+    return s.tabs.map((t) => (t.id === s.activeTab ? { ...t, place } : t));
+  };
+  /** The fields that show a PDF (or the start screen), with everything to do with the one shown before put away. */
+  const shown = (place: (Omit<TabPlace, "zoom"> & { zoom: ZoomMode | null }) | null): Partial<State> => {
+    const s = get();
+    const n = (s.goTo?.n ?? 0) + 1;
+    return {
+      pdf: place?.pdf ?? null,
+      past: place?.past ?? [],
+      future: place?.future ?? [],
+      savedAs: place?.savedAs ?? null,
+      savedBytes: place?.savedBytes ?? null,
+      currentPage: place?.currentPage ?? 0,
+      trail: place?.trail ?? NO_TRAIL,
+      zoom: place?.zoom ?? (s.onePage ? "page" : "width"),
+      goTo: place && place.currentPage > 0 ? { page: place.currentPage, n } : null,
+      organize: false,
+      selected: [],
+      anchor: null,
+      marks: [],
+      markDraft: null,
+      note: null,
+      placing: null,
+      draft: null,
+      trimBox: null,
+      linkBox: null,
+      signBox: null,
+      search: place ? s.search : null,
+      compare: null,
+      sidePane: s.sidePane === "changes" ? rememberedPane() : s.sidePane,
+    };
+  };
+  return {
   pdf: null,
+  tabs: [],
+  activeTab: null,
   opening: null,
   zoom: remembered(ONE_PAGE_KEY) ? "page" : "width",
   shownZoom: 1,
@@ -257,11 +335,40 @@ export const useStore = create<State>((set, get) => ({
     set(compare || get().sidePane !== "changes" ? { compare } : { compare, sidePane: rememberedPane() });
   },
   setPdf(pdf) {
-    const { pdf: old, past, future } = get();
-    const keep = new Set(pdf ? [pdf.doc] : []);
-    for (const p of [old, ...past.map((s) => s.pdf), ...future.map((s) => s.pdf)]) if (p && !keep.has(p.doc)) void p.doc.destroy();
-    set({ pdf, currentPage: 0, goTo: null, trail: NO_TRAIL, zoom: get().onePage ? "page" : "width", savedAs: null, savedBytes: pdf?.bytes ?? null, organize: false, past: [], future: [], selected: [], anchor: null, marks: [], markDraft: null, note: null, placing: null, draft: null, search: pdf ? get().search : null, compare: null, sidePane: get().sidePane === "changes" ? rememberedPane() : get().sidePane });
+    const s = get();
+    if (!pdf) {
+      // Everything closed.
+      for (const p of [...versionsOf(s), ...s.tabs.flatMap((t) => (t.place ? versionsOf(t.place) : []))]) void p.doc.destroy();
+      set({ ...shown(null), tabs: [], activeTab: null });
+      return;
+    }
+    const id = ++tabCount;
+    const tab: PdfTab = { id, place: null, opened: { name: pdf.fileName, size: pdf.bytes.length } };
+    set({ ...shown({ pdf, past: [], future: [], savedAs: null, savedBytes: pdf.bytes, currentPage: 0, trail: NO_TRAIL, zoom: null }), tabs: withTabAfter(keepPlace(), tab, s.activeTab), activeTab: id, goTo: null });
   },
+  switchTab(id) {
+    const s = get();
+    const tab = s.tabs.find((t) => t.id === id);
+    if (!tab?.place || id === s.activeTab) return;
+    const tabs = keepPlace().map((t) => (t.id === id ? { ...t, place: null } : t));
+    set({ ...shown(tab.place), tabs, activeTab: id });
+  },
+  closeTab(id) {
+    const s = get();
+    const tab = s.tabs.find((t) => t.id === id);
+    if (!tab) return;
+    if (id !== s.activeTab) {
+      if (tab.place) for (const p of versionsOf(tab.place)) void p.doc.destroy();
+      set({ tabs: s.tabs.filter((t) => t.id !== id) });
+      return;
+    }
+    const next = tabAfterClosing(s.tabs, id, s.activeTab);
+    for (const p of versionsOf(s)) void p.doc.destroy();
+    const place = s.tabs.find((t) => t.id === next)?.place ?? null;
+    const tabs = s.tabs.filter((t) => t.id !== id).map((t) => (t.id === next ? { ...t, place: null } : t));
+    set({ ...shown(place), tabs: place ? tabs : [], activeTab: place ? next : null });
+  },
+  moveTab: (id, before) => set({ tabs: moveTab(get().tabs, id, before) }),
   changePdf(pdf, label) {
     const { pdf: old, past, future } = get();
     if (!old) return;
@@ -392,4 +499,5 @@ export const useStore = create<State>((set, get) => ({
   setMarks: (marks) => set({ marks }),
   setMarkDraft: (markDraft) => set({ markDraft }),
   setSelected: (pages) => set({ selected: [...new Set(pages)].sort((a, b) => a - b), anchor: pages.length ? Math.min(...pages) : get().anchor }),
-}));
+};
+});
