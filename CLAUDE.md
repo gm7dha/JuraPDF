@@ -267,6 +267,9 @@
   (PageView's onContextMenu: picked words → copy/highlight/link/black out/find; a kept item → change/copy/delete via `clickPage`;
   else add words/note here + `pageTools`) and `thumbMenu`. A page that isn't picked becomes the current page (picks let go).
   `PageBadge` in PageView ("Page 3 of 12", sticky at the scroller's bottom) shows for a moment when `currentPage` changes.
+- Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
+  through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
+  `BackChip` in PageView shows for 8 s after a jump.
 - Versions: `package.json` holds the version (shown as e.g. "v0.1" in the top bar); add each version's notes to the top
   of `CHANGELOG.md` in plain English (`## vX.Y — title` then `- ` lines). Clicking the version opens `WhatsNewDialog.tsx`
   (JuraCAD's), which reads CHANGELOG.md into the app (`?raw`, parsed by `src/model/changelog.ts`); a dot shows until

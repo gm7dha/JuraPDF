@@ -35,6 +35,7 @@ import { SearchHits } from "./SearchHits";
 import { pageMenu } from "./pageMenus";
 import { usePageLabels } from "./labelActions";
 import { pageBoxText } from "../model/pageLabels";
+import { Icons } from "./icons";
 
 /** Run `fn` when the browser has a moment (soon in any case). Returns a way to call it off. */
 function whenIdle(fn: () => void): () => void {
@@ -289,6 +290,37 @@ export function PageView() {
           })}
       </div>
       <PageBadge />
+      <BackChip />
+    </div>
+  );
+}
+
+/** After a jump (a link, bookmark, search hit or the page list): "Back to page 7" at the bottom left for a while (Alt+← any time). */
+function BackChip() {
+  const trail = useStore((s) => s.trail);
+  const current = useStore((s) => s.currentPage);
+  const count = useStore((s) => s.pdf?.sizes.length ?? 0);
+  const labels = usePageLabels();
+  const backTo = trail.back.filter((p) => p !== current && p < count).at(-1);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (!trail.back.length) return setFresh(false);
+    setFresh(true);
+    const timer = setTimeout(() => setFresh(false), 8000);
+    return () => clearTimeout(timer);
+  }, [trail]);
+  if (backTo === undefined) return null;
+  return (
+    <div className="page-badge-spot back-spot">
+      <button
+        type="button"
+        className={`back-chip${fresh ? " shown" : ""}`}
+        onClick={() => useStore.getState().goBack()}
+        tabIndex={fresh ? 0 : -1}
+        title="Back to where you were before the last jump (Alt+←; Alt+→ goes forward again)"
+      >
+        <Icons.Chevron size={12} style={{ transform: "rotate(180deg)" }} /> Back to page {labels?.[backTo] ?? backTo + 1}
+      </button>
     </div>
   );
 }

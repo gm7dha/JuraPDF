@@ -623,6 +623,27 @@ await step("right-click lists: on a page in the page list, and on a page", async
   await page.evaluate(() => window.jurapdfStore.getState().setNote(null));
 });
 
+await step("back and forward between places: Alt+← returns to the page jumped from", async () => {
+  const at = () => page.evaluate(() => window.jurapdfStore.getState().currentPage);
+  await page.locator(".page-scroller").focus();
+  await page.keyboard.press("Home");
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 0);
+  await page.evaluate(() => window.jurapdfStore.setState({ trail: { back: [], forward: [] } }));
+  await page.keyboard.press("End");
+  const last = await at();
+  expect(last >= 2, "End should go to the last page");
+  const back = page.locator(".back-chip.shown");
+  await back.waitFor();
+  expect((await back.textContent()).includes("Back to page 1"), `the Back button should offer page 1, not “${await back.textContent()}”`);
+  await page.keyboard.press("Alt+ArrowLeft");
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 0);
+  await page.keyboard.press("Alt+ArrowRight");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().currentPage === n, last);
+  await back.click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 0);
+  expect(page.url().includes("?smoke"), "Alt+← shouldn't leave JuraPDF");
+});
+
 await step("one whole page at a time: the wheel and keys flip pages", async () => {
   const current = () => page.evaluate(() => window.jurapdfStore.getState().currentPage);
   await page.keyboard.press("Home");

@@ -9,6 +9,7 @@ import type { SearchState } from "./search";
 import type { Mark } from "./redact";
 import { readSideWidths, type GridSize } from "./sidePanel";
 import { clampZoom, type Size, type ZoomMode } from "./zoom";
+import { NO_TRAIL, noteJump, stepBack, stepForward, type PageTrail } from "./pageTrail";
 
 /** The PDF that's open. */
 export interface OpenPdf {
@@ -64,6 +65,8 @@ interface State {
   currentPage: number;
   /** A request for the page view to scroll to a page; `n` makes repeat requests for the same page count. */
   goTo: { page: number; n: number } | null;
+  /** Pages jumped from, for Back and Forward (Alt+← and Alt+→). */
+  trail: PageTrail;
   sidebar: boolean;
   /** What the side panel shows: the pages, or the bookmarks. */
   sidePane: SidePane;
@@ -135,6 +138,10 @@ interface State {
   setShownZoom(z: number): void;
   setCurrentPage(i: number): void;
   goToPage(i: number): void;
+  /** Back to the page last jumped from (false when there's none). */
+  goBack(): boolean;
+  /** Forward again, after going back (false when there's none). */
+  goForward(): boolean;
   toggleSidebar(): void;
   setSidePane(p: SidePane): void;
   /** Set the panel's width for a pane; `remember` keeps it on this computer (at the end of a drag). */
@@ -209,6 +216,7 @@ export const useStore = create<State>((set, get) => ({
   shownZoom: 1,
   currentPage: 0,
   goTo: null,
+  trail: NO_TRAIL,
   sidebar: true,
   sidePane: rememberedPane(),
   sideWidth: rememberedWidths(),
@@ -252,7 +260,7 @@ export const useStore = create<State>((set, get) => ({
     const { pdf: old, past, future } = get();
     const keep = new Set(pdf ? [pdf.doc] : []);
     for (const p of [old, ...past.map((s) => s.pdf), ...future.map((s) => s.pdf)]) if (p && !keep.has(p.doc)) void p.doc.destroy();
-    set({ pdf, currentPage: 0, goTo: null, zoom: get().onePage ? "page" : "width", savedAs: null, savedBytes: pdf?.bytes ?? null, organize: false, past: [], future: [], selected: [], anchor: null, marks: [], markDraft: null, note: null, placing: null, draft: null, search: pdf ? get().search : null, compare: null, sidePane: get().sidePane === "changes" ? rememberedPane() : get().sidePane });
+    set({ pdf, currentPage: 0, goTo: null, trail: NO_TRAIL, zoom: get().onePage ? "page" : "width", savedAs: null, savedBytes: pdf?.bytes ?? null, organize: false, past: [], future: [], selected: [], anchor: null, marks: [], markDraft: null, note: null, placing: null, draft: null, search: pdf ? get().search : null, compare: null, sidePane: get().sidePane === "changes" ? rememberedPane() : get().sidePane });
   },
   changePdf(pdf, label) {
     const { pdf: old, past, future } = get();
@@ -290,7 +298,21 @@ export const useStore = create<State>((set, get) => ({
     const count = get().pdf?.sizes.length ?? 0;
     if (!count) return;
     const page = Math.min(count - 1, Math.max(0, i));
-    set({ goTo: { page, n: (get().goTo?.n ?? 0) + 1 }, currentPage: page });
+    set({ goTo: { page, n: (get().goTo?.n ?? 0) + 1 }, currentPage: page, trail: noteJump(get().trail, get().currentPage, page) });
+  },
+  goBack() {
+    const count = get().pdf?.sizes.length ?? 0;
+    const to = stepBack(get().trail, get().currentPage, count);
+    if (!to) return false;
+    set({ goTo: { page: to.page, n: (get().goTo?.n ?? 0) + 1 }, currentPage: to.page, trail: to.trail });
+    return true;
+  },
+  goForward() {
+    const count = get().pdf?.sizes.length ?? 0;
+    const to = stepForward(get().trail, get().currentPage, count);
+    if (!to) return false;
+    set({ goTo: { page: to.page, n: (get().goTo?.n ?? 0) + 1 }, currentPage: to.page, trail: to.trail });
+    return true;
   },
   toggleSidebar: () => set({ sidebar: !get().sidebar }),
   setSidePane(sidePane) {
