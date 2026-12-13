@@ -5,6 +5,18 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.58 — Quicker flicking through pages
+
+- **Something shows straight away.** When you flick to a page that isn't drawn yet, JuraPDF now shows a quick,
+  slightly soft picture of it at once (from the page list's picture, or from an earlier drawing at another zoom),
+  and swaps in the sharp page a moment later. Before, the page stayed blank with just its number.
+- **Flicking back is instant for longer.** JuraPDF now keeps the drawings of the last few dozen pages you've seen
+  (as many as fit in a sensible amount of memory) instead of only the last eight.
+- **Flicking quickly doesn't fall behind.** With one page at a time, the pages drawn ahead of time now follow the
+  page you're on: ones you've already flicked past are skipped instead of being drawn first.
+- Pages are drawn off the screen and handed over without being copied, which takes a little work off the computer
+  for every page.
+
 ## v0.57.3 — Smoother scrolling with the mouse wheel
 
 - **The mouse wheel scrolls straight away.** Before, each notch of the wheel waited until JuraPDF had finished

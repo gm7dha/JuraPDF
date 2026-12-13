@@ -12,7 +12,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefOb
 import { useStore } from "../model/store";
 import { CSS_PER_PT, PAGE_MARGIN_Y, currentPageAt, keepSpotInView, layoutPages, pagesAhead, pagesInView, resolveZoom, WHEEL_PAUSE, looksLikeTrackpad, wheelFlip, wheelResting, type PageBox, type Size } from "../model/zoom";
 import { drawStill, drawTextLayer, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
-import { drawAhead, drawQueue, keepCanvas, keptCanvas } from "./pageCanvases";
+import { drawAhead, drawQueue, keepCanvas, keptCanvas, quickPicture, readingPage } from "./pageCanvases";
 import { distanceFromWindow } from "../model/drawQueue";
 import { keptAt } from "../model/additions";
 import { keptIn, keptKnown } from "../pdf/items";
@@ -86,6 +86,9 @@ export function PageView() {
     const next = pagesInView(layoutRef.current.boxes, el.scrollTop, el.clientHeight, el.clientHeight * 2.5);
     setRange((r) => (r[0] === next[0] && r[1] === next[1] ? r : next));
   };
+
+  // Drawings made ahead of time follow the page being read.
+  useLayoutEffect(() => readingPage(current), [current]);
 
   // One page at a time: draw the pages ahead of time (mostly the way you're going), so flipping to them is instant.
   const lastShown = useRef({ page: 0, way: 1 as 1 | -1 });
@@ -298,6 +301,7 @@ interface SlotProps {
 const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotProps) {
   const ref = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
+  const quick = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const cssScale = zoom * CSS_PER_PT;
   const boxRef = useRef(box);
@@ -305,6 +309,8 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
   // A page drawn a moment ago (or ahead of time) counts as near straight away, so it shows at once.
   const [near, setNear] = useState(() => !!keptCanvas(doc, index, cssScale));
   const [drawn, setDrawn] = useState(false);
+  /** A quick picture of the page (another drawing of it, stretched) shows while it's drawn sharp. */
+  const [previewed, setPreviewed] = useState(false);
   /** The words layer's spans once it's built (for highlighting what the search bar found). */
   const [spans, setSpans] = useState<HTMLElement[] | null>(null);
   /** The version of the PDF the page was last drawn from. */
@@ -321,17 +327,31 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
   // Draw the page when it comes near, and again (sharp) after the zoom settles.
   // (Before the window is painted, so a kept drawing shows without a blank moment.)
   useLayoutEffect(() => {
+    const showQuick = (on: boolean) => {
+      if (!on) quick.current?.replaceChildren();
+      setPreviewed(on);
+    };
     if (!near) {
       holder.current?.replaceChildren();
+      showQuick(false);
       setDrawn(false);
       return;
     }
     const ready = keptCanvas(doc, index, cssScale);
     if (ready && holder.current) {
       if (holder.current.firstChild !== ready) holder.current.replaceChildren(ready);
+      showQuick(false);
       drawnFrom.current = doc;
       setDrawn(true);
       return;
+    }
+    // Nothing on show yet: a quick picture of the page, if there's one, until the sharp drawing is ready.
+    if (!holder.current?.firstChild && quick.current) {
+      const picture = quickPicture(doc, index, boxRef.current.width * (window.devicePixelRatio || 1));
+      if (picture) {
+        quick.current.replaceChildren(picture);
+        showQuick(true);
+      }
     }
     let stopped = false;
     let task: ReturnType<typeof drawStill> | null = null;
@@ -354,6 +374,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
               const still = await task.promise;
               if (stopped || !holder.current) return;
               holder.current.replaceChildren(still);
+              showQuick(false);
               keepCanvas(doc, index, cssScale, still);
               drawnFrom.current = doc;
               setDrawn(true);
@@ -404,7 +425,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
   return (
     <div
       ref={ref}
-      className={`page${drawn ? " drawn" : ""}`}
+      className={`page${drawn ? " drawn" : previewed ? " preview" : ""}`}
       onPointerDown={(e) => {
         // Drawing a shape: press, drag, let go. With the pen: each press, drag and let go is a stroke.
         const kind = useStore.getState().placing?.kind;
@@ -513,6 +534,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       data-page={index + 1}
       style={{ top: box.top, width: box.width, height: box.height, left: `calc(50% - ${box.width / 2 - (box.shift ?? 0)}px)`, ["--scale-factor" as string]: cssScale }}
     >
+      <div className="page-quick" ref={quick} />
       <div className="page-canvas" ref={holder} />
       <SearchHits index={index} spans={spans} />
       <div className="textLayer" ref={text} />
@@ -525,7 +547,7 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       <LinkDraftLayer index={index} scale={cssScale} />
       {near && <NotesLayer index={index} scale={cssScale} />}
       <DraftBox index={index} scale={cssScale} />
-      {!drawn && <span className="page-loading">Page {index + 1}</span>}
+      {!drawn && !previewed && <span className="page-loading">Page {index + 1}</span>}
     </div>
   );
 });

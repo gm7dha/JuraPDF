@@ -1,7 +1,7 @@
 {
   "name": "jurapdf",
   "private": true,
-  "version": "0.57.3",
+  "version": "0.58.0",
   "description": "Free, open-source, browser-based PDF viewer and editor. Sister app to JuraCAD, JuraCUT and JuraDAW.",
   "license": "MIT",
   "type": "module",
@@ -15,6 +15,7 @@
     "smoke": "node scripts/smoke-test.mjs",
     "bench": "node scripts/bench.mjs",
     "bench:scroll": "node scripts/scroll-bench.mjs",
+    "bench:flick": "node scripts/flick-bench.mjs",
     "build:claude": "node scripts/build-claude-extension.mjs",
     "check:claude": "node scripts/check-claude-extension.mjs dist/jurapdf-claude.mcpb",
     "icons": "node scripts/make-icons.mjs"

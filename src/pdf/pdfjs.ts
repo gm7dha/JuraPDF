@@ -73,13 +73,13 @@ const MAX_PIXELS = 16_000_000;
  * Draw a page onto a canvas, `cssScale` CSS pixels per point, sharp on
  * high-resolution screens. Returns the task so it can be cancelled.
  */
-export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement, cssScale: number, pixelRatio = window.devicePixelRatio || 1): RenderTask {
+export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement | OffscreenCanvas, cssScale: number, pixelRatio = window.devicePixelRatio || 1): RenderTask {
   const viewport = page.getViewport({ scale: cssScale });
   let ratio = pixelRatio;
   if (viewport.width * viewport.height * ratio * ratio > MAX_PIXELS) ratio = Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height));
   canvas.width = Math.max(1, Math.floor(viewport.width * ratio));
   canvas.height = Math.max(1, Math.floor(viewport.height * ratio));
-  const ctx = canvas.getContext("2d", { alpha: false });
+  const ctx = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D | null;
   if (!ctx) throw new Error("This browser couldn't draw the page.");
   return page.render({
     canvasContext: ctx,
@@ -95,37 +95,66 @@ export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement, cssScale
  * (which made scrolling stutter). Same sizes as `drawPage`.
  */
 export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = window.devicePixelRatio || 1): { promise: Promise<HTMLCanvasElement>; cancel(): void } {
-  const canvas = document.createElement("canvas");
+  // Drawn off the page where the browser allows it, so the finished drawing is handed over as it is,
+  // without being copied (copying a big page took the browser a twentieth of a second or more each time).
+  const off = typeof OffscreenCanvas === "function" && offscreenWorks ? new OffscreenCanvas(1, 1) : null;
+  const canvas = off ?? document.createElement("canvas");
   const task = drawPage(page, canvas, cssScale, pixelRatio);
   let cancelled = false;
-  const promise = task.promise.then(async () => {
-    try {
-      const picture = await createImageBitmap(canvas);
-      const still = document.createElement("canvas");
-      still.width = canvas.width;
-      still.height = canvas.height;
-      const shower = still.getContext("bitmaprenderer");
-      if (!shower || cancelled) {
-        picture.close();
-        return canvas;
+  const promise = task.promise.then(
+    async () => {
+      try {
+        const picture = off ? off.transferToImageBitmap() : await createImageBitmap(canvas);
+        const still = document.createElement("canvas");
+        still.width = picture.width;
+        still.height = picture.height;
+        const shower = still.getContext("bitmaprenderer");
+        if (!shower || cancelled) {
+          if (!shower && off) {
+            // No still pictures in this browser: draw the picture on an ordinary canvas.
+            still.getContext("2d")?.drawImage(picture, 0, 0);
+            picture.close();
+            return still;
+          }
+          picture.close();
+          return off ? still : (canvas as HTMLCanvasElement);
+        }
+        shower.transferFromImageBitmap(picture);
+        // The drawing's own memory can go now.
+        canvas.width = canvas.height = 0;
+        return still;
+      } catch {
+        // An older browser: the ordinary canvas.
+        if (off) throw new Error("This browser couldn't show the page.");
+        return canvas as HTMLCanvasElement;
       }
-      shower.transferFromImageBitmap(picture);
-      // The drawing's own memory can go now.
-      canvas.width = canvas.height = 0;
-      return still;
-    } catch {
-      // An older browser: the ordinary canvas.
-      return canvas;
-    }
-  });
+    },
+    (e: unknown) => {
+      // A browser whose off-the-page canvases can't draw PDFs: ordinary canvases from now on.
+      if (off && !isCancelled(e)) {
+        offscreenWorks = false;
+        if (!cancelled) {
+          const again = drawStill(page, cssScale, pixelRatio);
+          cancelAgain = again.cancel;
+          return again.promise;
+        }
+      }
+      throw e;
+    },
+  );
+  let cancelAgain = () => {};
   return {
     promise,
     cancel: () => {
       cancelled = true;
       task.cancel();
+      cancelAgain();
     },
   };
 }
+
+/** Whether pages can be drawn on canvases off the page (turned off for good if one fails). */
+let offscreenWorks = true;
 
 /**
  * Lay the page's words over the drawing (invisible) so they can be selected,

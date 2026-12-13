@@ -1278,6 +1278,22 @@ span.bookmark-fold {
   inset: 0;
 }
 
+/* A quick picture of the page (stretched from another drawing of it) while it's drawn sharp. */
+.page-quick {
+  position: absolute;
+  inset: 0;
+}
+
+.page-quick canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page.drawn .page-quick {
+  display: none;
+}
+
 .page-loading {
   position: absolute;
   inset: 0;
