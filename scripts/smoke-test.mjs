@@ -181,7 +181,7 @@ await step("a PDF dropped on the window opens", async () => {
   await page.locator(".page").nth(2).waitFor({ timeout: 15_000 });
   expect((await page.locator(".page").count()) === 3, "expected 3 pages");
   expect((await page.locator(".thumb").count()) === 3, "expected 3 thumbnails");
-  await page.getByText("of 3").waitFor();
+  await page.locator(".viewbar").getByText("of 3").waitFor();
   await page.locator(".doc-title", { hasText: "Smoke test" }).waitFor();
 });
 
@@ -519,7 +519,6 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   await page.keyboard.press("Control+z");
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes[0][0] < window.jurapdfStore.getState().pdf.sizes[0][1]);
 
-
   // Drag page 3 to the top.
   await thumb(3).click();
   await thumb(3).dragTo(thumb(1), { targetPosition: { x: 60, y: 10 } });
@@ -600,6 +599,28 @@ await step("find a tool: “rotate” finds Turn, and Enter turns the page", asy
   expect((await finder.locator(".finder-item.at .finder-label").textContent()) === "Turn right", "the tool used lately should come first");
   await page.keyboard.press("Escape");
   await finder.waitFor({ state: "hidden" });
+});
+
+await step("right-click lists: on a page in the page list, and on a page", async () => {
+  // Right-click a page in the page list: its own tools, here Turn left.
+  const stepsNow = await page.evaluate(() => window.jurapdfStore.getState().past.length);
+  await page.locator('.thumb[data-thumb="2"]').click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Page 2" });
+  await menu.waitFor();
+  await menu.getByRole("menuitem", { name: "Turn left" }).click();
+  await page.waitForFunction(() => window.jurapdfStore.getState().past.at(-1)?.label === "turn page 2");
+  expect(!(await menu.isVisible()), "the right-click list should close once a tool is used");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, stepsNow);
+  // Right-click on a page itself: Add a note here opens a note at that spot.
+  await page.locator('.page[data-page="1"]').click({ button: "right", position: { x: 200, y: 300 } });
+  const pageList = page.getByRole("menu");
+  await pageList.waitFor();
+  expect((await pageList.getAttribute("aria-label")) === "Page 1", `the list should be for page 1, not “${await pageList.getAttribute("aria-label")}”`);
+  await pageList.getByRole("menuitem", { name: "Add a note here" }).click();
+  await page.locator(".note-window").waitFor();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.jurapdfStore.getState().setNote(null));
 });
 
 await step("one whole page at a time: the wheel and keys flip pages", async () => {

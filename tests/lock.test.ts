@@ -55,6 +55,17 @@ describe("locking a PDF with a password", () => {
     await doc.destroy();
   }, 20_000);
 
+  it("always opens with its own password (each copy is locked with new random keys, so try many)", async () => {
+    const plain = await testPdf();
+    for (let n = 0; n < 80; n++) {
+      const locked = await lockPdf(plain, { password: "kevin1", print: true, copy: true, change: true });
+      const doc = await open(locked, "kevin1");
+      const words = (await (await doc.getPage(1)).getTextContent()).items.map((i) => ("str" in i ? i.str : "")).join("");
+      expect(words).toBe("Secret page 1");
+      await doc.destroy();
+    }
+  }, 60_000);
+
   it("works with passwords in other alphabets", async () => {
     const locked = await lockPdf(await testPdf(), { password: "Łódź-ключ", print: true, copy: true, change: true });
     const doc = await open(locked, "Łódź-ключ");

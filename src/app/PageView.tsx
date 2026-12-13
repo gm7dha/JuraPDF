@@ -32,6 +32,9 @@ import { LinkDraftLayer } from "./LinkBar";
 import { endLinkDrag, linkDragTo, startLinkAt } from "./linkActions";
 import { endTrimDrag, startTrimAt, trimDragTo } from "./trimActions";
 import { SearchHits } from "./SearchHits";
+import { pageMenu } from "./pageMenus";
+import { usePageLabels } from "./labelActions";
+import { pageBoxText } from "../model/pageLabels";
 
 /** Run `fn` when the browser has a moment (soon in any case). Returns a way to call it off. */
 function whenIdle(fn: () => void): () => void {
@@ -285,6 +288,40 @@ export function PageView() {
             return <PageSlot key={first + i} doc={pdf.doc} index={first + i} box={box} zoom={zoom} root={scroller} />;
           })}
       </div>
+      <PageBadge />
+    </div>
+  );
+}
+
+/** "Page 3 of 12", shown at the bottom for a moment whenever the page changes (while scrolling or flicking). */
+function PageBadge() {
+  const current = useStore((s) => s.currentPage);
+  const count = useStore((s) => s.pdf?.sizes.length ?? 0);
+  const openId = useStore((s) => s.pdf?.openId);
+  const labels = usePageLabels();
+  const [shown, setShown] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    // Not when a PDF has just opened: only when the page changes.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setShown(true);
+    const timer = setTimeout(() => setShown(false), 1100);
+    return () => clearTimeout(timer);
+  }, [current]);
+  useEffect(() => {
+    first.current = true;
+    setShown(false);
+  }, [openId]);
+  if (count < 2) return null;
+  const text = pageBoxText(labels, current, count);
+  return (
+    <div className="page-badge-spot" aria-hidden="true">
+      <span className={`page-badge${shown ? " shown" : ""}`}>
+        Page {text.typed} <span className="muted">{text.after}</span>
+      </span>
     </div>
   );
 }
@@ -530,6 +567,12 @@ const PageSlot = memo(function PageSlot({ doc, index, box, zoom, root }: SlotPro
       }}
       onDoubleClick={() => {
         if (useStore.getState().placing?.kind === "measure") finishMeasure();
+      }}
+      onContextMenu={(e) => {
+        // Right-click: the tools for what's under the pointer (the browser's own list inside a box being typed in).
+        if ((e.target as Element).closest("input, textarea, select, .form-box, .draft-box, .note-window")) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        pageMenu(e, index, (e.clientX - box.left) / cssScale, (e.clientY - box.top) / cssScale);
       }}
       data-page={index + 1}
       style={{ top: box.top, width: box.width, height: box.height, left: `calc(50% - ${box.width / 2 - (box.shift ?? 0)}px)`, ["--scale-factor" as string]: cssScale }}
