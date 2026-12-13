@@ -12,11 +12,27 @@ export const drawQueue = new DrawQueue(2);
 /** Drawing ahead of time waits behind every page that's actually near the window. */
 const AHEAD = 1e9;
 
-const MOST = 8;
+/** Every version keeps at least this many drawings, whatever their size. */
+const LEAST = 8;
+/** Drawings kept in all, counted in pixels (about 4 bytes each): enough to flick back through a few dozen pages at once. */
+const MOST_PIXELS = 72_000_000;
+
 const kept = new WeakMap<PDFDocumentProxy, Map<string, HTMLCanvasElement>>();
 const drawing = new WeakMap<PDFDocumentProxy, Set<string>>();
+/** Every kept drawing, oldest first, so the oldest go first when the pixels add up. */
+const order: { doc: WeakRef<PDFDocumentProxy>; key: string; pixels: number }[] = [];
+let pixelsKept = 0;
+/** Small drawings of each page (the page list's pictures), shown stretched while the page itself is drawn. */
+const small = new WeakMap<PDFDocumentProxy, Map<number, HTMLCanvasElement>>();
 
 const keyOf = (index: number, scale: number) => `${index}@${scale.toFixed(4)}`;
+
+function forget(at: number): void {
+  const [gone] = order.splice(at, 1);
+  pixelsKept -= gone.pixels;
+  const doc = gone.doc.deref();
+  if (doc) kept.get(doc)?.delete(gone.key);
+}
 
 /** A drawing of this page at this size, if one is kept. */
 export function keptCanvas(doc: PDFDocumentProxy, index: number, scale: number): HTMLCanvasElement | undefined {
@@ -27,6 +43,8 @@ export function keptCanvas(doc: PDFDocumentProxy, index: number, scale: number):
     // Most recently used goes to the back of the queue.
     map.delete(key);
     map.set(key, canvas);
+    const at = order.findIndex((o) => o.key === key && o.doc.deref() === doc);
+    if (at >= 0) order.push(...order.splice(at, 1));
   }
   return canvas;
 }
@@ -36,10 +54,61 @@ export function keepCanvas(doc: PDFDocumentProxy, index: number, scale: number, 
   let map = kept.get(doc);
   if (!map) kept.set(doc, (map = new Map()));
   const key = keyOf(index, scale);
-  map.delete(key);
+  const at = order.findIndex((o) => o.key === key && o.doc.deref() === doc);
+  if (at >= 0) forget(at);
   map.set(key, canvas);
-  while (map.size > MOST) map.delete(map.keys().next().value as string);
+  const pixels = canvas.width * canvas.height;
+  order.push({ doc: new WeakRef(doc), key, pixels });
+  pixelsKept += pixels;
+  // The oldest go first, but the version being read keeps a few whatever their size.
+  for (let i = 0; pixelsKept > MOST_PIXELS && i < order.length; ) {
+    const of = order[i].doc.deref();
+    if (of !== doc || (kept.get(of)?.size ?? 0) > LEAST) forget(i);
+    else i++;
+  }
 }
+
+/** A thumbnail of this page was drawn (shown stretched while the page itself is drawn). */
+export function keepSmall(doc: PDFDocumentProxy, index: number, canvas: HTMLCanvasElement): void {
+  let map = small.get(doc);
+  if (!map) small.set(doc, (map = new Map()));
+  map.set(index, canvas);
+}
+
+/**
+ * Something to show for this page at once, while it's drawn sharp: a copy of
+ * another drawing of it (another zoom, or the page list's picture), the biggest
+ * there is, but no bigger than needed.
+ */
+export function quickPicture(doc: PDFDocumentProxy, index: number, width: number): HTMLCanvasElement | null {
+  let best: HTMLCanvasElement | undefined;
+  for (const [key, canvas] of kept.get(doc) ?? []) {
+    if (!key.startsWith(`${index}@`) || !canvas.width) continue;
+    if (!best || Math.abs(canvas.width - width) < Math.abs(best.width - width)) best = canvas;
+  }
+  const thumb = small.get(doc)?.get(index);
+  if (!best || (thumb && thumb.width > best.width && best.width < width / 4)) best = thumb;
+  if (!best || !best.width || !best.height) return null;
+  // A copy, at most the size needed (the drawing itself may be on show elsewhere).
+  const shrink = Math.min(1, width / best.width);
+  const copy = document.createElement("canvas");
+  copy.width = Math.max(1, Math.round(best.width * shrink));
+  copy.height = Math.max(1, Math.round(best.height * shrink));
+  const ctx = copy.getContext("2d", { alpha: false });
+  if (!ctx) return null;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(best, 0, 0, copy.width, copy.height);
+  return copy;
+}
+
+/** The page being read, so drawings made ahead of time that are no longer wanted can be skipped. */
+let readingAt = 0;
+export function readingPage(index: number): void {
+  readingAt = index;
+}
+
+/** How far ahead (or back) of the page being read a drawing ahead of time is still worth making. */
+const AHEAD_REACH = 4;
 
 /** Draw a page ahead of time (quietly), so it's ready when it's wanted. */
 export async function drawAhead(doc: PDFDocumentProxy, index: number, scale: number): Promise<void> {
@@ -51,10 +120,11 @@ export async function drawAhead(doc: PDFDocumentProxy, index: number, scale: num
   busy.add(key);
   await new Promise<void>((done) => {
     drawQueue.add({
-      distance: () => AHEAD + index,
+      // Nearest the page being read first (flicking quickly, the pages just passed don't hold up the ones coming).
+      distance: () => AHEAD + Math.abs(index - readingAt),
       run: async () => {
         try {
-          if (kept.get(doc)?.has(key)) return;
+          if (kept.get(doc)?.has(key) || Math.abs(index - readingAt) > AHEAD_REACH) return;
           const page = await doc.getPage(index + 1);
           keepCanvas(doc, index, scale, await drawStill(page, scale).promise);
         } catch {
@@ -67,7 +137,6 @@ export async function drawAhead(doc: PDFDocumentProxy, index: number, scale: num
     });
   });
 }
-
 
 /**
  * The colours of part of a page's drawing (pages are shown as still pictures,

@@ -18,6 +18,7 @@ import { GRID_WIDTH, THUMB_EXTRA, thumbGrid, thumbLayout, thumbWidthFor } from "
 import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
 import { drawStill, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
+import { keepSmall } from "./pageCanvases";
 import { movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
 import { usePageLabels } from "./labelActions";
@@ -240,7 +241,9 @@ const Thumb = memo(function Thumb({
         if (stopped) return;
         task = drawStill(page, scale);
         const still = await task.promise;
-        if (!stopped) holder.current?.replaceChildren(still);
+        if (stopped) return;
+        holder.current?.replaceChildren(still);
+        keepSmall(doc, index, still);
       } catch (e) {
         if (!isCancelled(e))
           console.warn(`Thumbnail ${index + 1} couldn't be drawn`, e);

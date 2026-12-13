@@ -28,6 +28,10 @@
   `drawStill` hands each finished drawing to a "bitmaprenderer" canvas, so scrolling never re-copies it: read one with `pixelsOf`,
   or `window.readable` in the smoke test; the words layer waits until the page is drawn and the browser is idle; the wheel
   listener is passive unless one page at a time, Ctrl/⌘ held or a trackpad seen (`looksLikeTrackpad`); `npm run bench:scroll`).
+  v0.58: `drawStill` draws on an OffscreenCanvas and hands it over with `transferToImageBitmap` (falls back to a canvas once if that fails);
+  kept drawings share a pixel budget (`MOST_PIXELS`, at least 8 for the version on show); a page not yet drawn shows `quickPicture`
+  (another kept drawing or the thumbnail, `keepSmall`) in `.page-quick` with class `preview`; `drawAhead` goes by distance from
+  `readingPage` and skips pages over 4 away; `npm run bench:flick` (ONE=1 one page at a time, SCANS=1 photo pages, GAP ms between flips).
   The page list does the same (`thumbLayout`, absolutely placed pictures). Speed (`npm run bench`, a
   2,000-page PDF): edits keep the pdf-lib document they saved (`saveEdited`/`loadForEditing` in src/pdf/watermark.ts,
   keyed by the saved bytes; pdf-lib's page list is refreshed as removePage leaves it stale), load and save in one go,
