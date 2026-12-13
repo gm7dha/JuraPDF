@@ -47,7 +47,9 @@ export async function hashR6(password: Uint8Array, salt: Uint8Array, udata: Uint
     let sum = 0;
     for (let i = 0; i < 16; i++) sum += e[i];
     k = await sha(([256, 384, 512] as const)[sum % 3], e);
-    if (round >= 63 && e[e.length - 1] <= round - 32) break;
+    // Counted from 1 here, as Acrobat, pdf.js and qpdf count the rounds (counting from 0 made about one file in
+    // a few hundred refuse its own password).
+    if (round + 1 >= 64 && e[e.length - 1] <= round + 1 - 32) break;
   }
   return k.slice(0, 32);
 }

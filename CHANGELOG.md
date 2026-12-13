@@ -16,6 +16,10 @@ The point in the history for each version is the commit shown (see https://githu
   of them.
 - **"Page 3 of 12"** shows at the bottom for a moment whenever you scroll or flick to another page, so you
   always know where you are without looking up at the bar.
+- **Fixed: a locked copy could refuse its own password.** About one in every few hundred copies made with Lock with
+  a password came out with its key worked out slightly differently from how Acrobat and other readers work it out,
+  so the right password was turned down (or the pages showed blank). Every copy now opens with its password. If
+  you have a locked copy that won't open, lock the original again.
 
 ## v0.59 — Find a tool
 
