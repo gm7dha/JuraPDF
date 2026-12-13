@@ -5,6 +5,19 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.59 — Find a tool
+
+- **Find any tool by typing.** JuraPDF has a lot of tools now, tucked into the Pages and More lists. Press **/**
+  (or click "Find a tool" at the top), type a few letters, and press Enter to use the one you want. It knows the
+  words other PDF programs use too: "rotate" finds Turn, "crop" finds Trim, "redact" finds Black out, "compress"
+  finds Make smaller, "merge" finds Bring in, and so on.
+- The tools you used lately come first, so the ones you reach for most are always one key and Enter away.
+- **Fixed: some windows and bars had lost their tidy look.** A missing bracket in JuraPDF's style sheet meant the
+  look of everything added since v0.46 (the Measure bar, Many PDFs at once, Lock with a password, Compare drawings,
+  the revision table and more) only applied on phone-sized windows. They now look as they were meant to.
+- When two of the bars near the top show at once (measuring on a scanned PDF, say), they now sit one under the
+  other instead of on top of each other.
+
 ## v0.58 — Quicker flicking through pages
 
 - **Something shows straight away.** When you flick to a page that isn't drawn yet, JuraPDF now shows a quick,

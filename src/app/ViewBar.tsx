@@ -26,6 +26,8 @@ import { startMarking, stopMarking } from "./redactActions";
 import { addBlank, deleteChosen, duplicateChosen, insertFromFile, moveChosen, reverseChosen, saveChosenAsNew, turnChosen } from "./pageActions";
 import { detectPlatform, shortcut } from "./platform";
 import { closeSearch, openSearch } from "./searchActions";
+import { shareTools } from "./ToolFinder";
+import type { ToolItem } from "./ToolMenu";
 
 const SHAPES: { shape: ShapeKind; icon: (p: { size?: number }) => JSX.Element; tip: string; key: string }[] = [
   { shape: "highlight", icon: Icons.Highlight, tip: "Highlight: drag across words to colour them in, see-through so they still show (H)", key: "H" },
@@ -163,11 +165,153 @@ export function ViewBar() {
     },
   ];
 
-  if (!pdf) return null;
+  if (!pdf) {
+    shareTools("Add to a page", []);
+    shareTools("Pages list", []);
+    shareTools("More list", []);
+    return null;
+  }
   const size = pdf.sizes[current];
   const pages = targetPages(selected, current, count);
   const which = pagesLabel(pages);
   const these = selected.length ? `the picked ${pages.length === 1 ? "page" : "pages"} (${which})` : `this page (${which})`;
+
+  const pagesItems: ToolItem[] = [
+    {
+      label: "Organize pages",
+      icon: <Icons.Grid size={16} />,
+      run: () => s().setOrganize(!s().organize),
+      active: organizing,
+      title: "See all the pages side by side in a grid, big enough to pick and drag into a new order",
+    },
+    { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), group: true, title: `Turn ${these} a quarter turn anticlockwise` },
+    { label: "Turn right", icon: <Icons.TurnRight size={16} />, run: () => void turnChosen(90), title: `Turn ${these} a quarter turn clockwise` },
+    { label: "Move up", icon: <Icons.MoveUp size={16} />, run: () => void moveChosen(-1), disabled: pages[0] === 0, title: `Move ${these} one place earlier (or drag pages in the page list)` },
+    { label: "Move down", icon: <Icons.MoveDown size={16} />, run: () => void moveChosen(1), disabled: pages[pages.length - 1] === count - 1, title: `Move ${these} one place later (or drag pages in the page list)` },
+    {
+      label: "Delete pages",
+      icon: <Icons.Bin size={16} />,
+      run: () => void deleteChosen(),
+      disabled: pages.length >= count,
+      key: "Del",
+      title: pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`,
+    },
+    {
+      label: "Reverse page order",
+      icon: <Icons.Reverse size={16} />,
+      run: () => void reverseChosen(),
+      disabled: count < 2,
+      title: selected.length >= 2 ? `Turn the order of the picked pages (${which}) round, last first` : "Turn the order of all the pages round, last first (pick two or more pages to reverse just those)",
+    },
+    {
+      label: "Fronts and backs together",
+      icon: <Icons.Shuffle size={16} />,
+      run: () => s().openDialog("scanOrder"),
+      disabled: count < 2,
+      title: "Double-sided pages scanned one side at a time (all the fronts, then all the backs)? This puts each back just after its front",
+    },
+    { label: "Copy pages", icon: <Icons.Copy size={16} />, run: () => void duplicateChosen(), title: `Put a copy of ${these} just after ${pages.length === 1 ? "it" : "them"}` },
+    { label: "Add a blank page", icon: <Icons.AddPage size={16} />, run: () => void addBlank(), group: true, title: `Add a blank page after ${which}` },
+    { label: "Bring in pages from another PDF or pictures", icon: <Icons.BringIn size={16} />, run: () => void insertFromFile(), title: `Bring in all the pages of another PDF, or pictures (PNG or JPG) as new pages, after ${which}` },
+    {
+      label: "Trim pages",
+      icon: <Icons.Trim size={16} />,
+      run: () => (trimming ? stopTrimming() : startTrimming()),
+      active: trimming,
+      key: "C",
+      title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
+    },
+    {
+      label: "Change paper size",
+      icon: <Icons.PaperSize size={16} />,
+      run: () => s().openDialog("paperSize"),
+      title: "Make pages A4, Letter or another paper size: what's on them is shrunk or enlarged to fit, e.g. to make a mix of scans all the same size",
+    },
+    {
+      label: "Page numbering",
+      icon: <Icons.PageNumbers size={16} />,
+      run: () => s().openDialog("pageLabels"),
+      title: "Number the pages the way they're printed (e.g. i, ii, iii, then 1, 2, 3), in the page box and page list here and in other readers",
+    },
+    { label: "Save pages as a new PDF", icon: <Icons.SaveOut size={16} />, run: () => void saveChosenAsNew(), group: true, title: `Save ${these} as a new PDF` },
+    { label: "Split into several PDFs", icon: <Icons.Split size={16} />, run: () => s().openDialog("split"), title: "Split this PDF into several PDFs: every so many pages, or at each bookmark (saved in a zip file)" },
+    { label: "Save pages as pictures", icon: <Icons.SavePicture size={16} />, run: () => void savePagesAsPictures(), title: `Save ${these} as pictures (PNG; several pages come in a zip file)` },
+  ];
+  const moreItems: ToolItem[] = [
+    {
+      label: "Add a form box",
+      icon: <Icons.Form size={16} />,
+      run: () => (fielding ? cancelAdding() : void startField()),
+      active: fielding,
+      key: "F",
+      title: "Add a form box: a box to type in, a tick box or a list to choose from, that Acrobat, Preview and other readers can fill in",
+    },
+    ...(form
+      ? [
+          {
+            label: "Change form boxes",
+            icon: <Icons.Form size={16} />,
+            run: () => s().openDialog("formBoxes"),
+            title: "Change several form boxes at once: line them up, make them the same size, space them out, make them required, or delete them",
+          },
+          { label: "Empty the form", icon: <Icons.Eraser size={16} />, run: () => void emptyForm(), title: "Empty the form: take out everything typed, ticked or picked in its boxes (Undo brings it back)" },
+          { label: "Tab order: across, then down", icon: <Icons.Words size={16} />, run: () => void setFormTabOrder("rows"), title: "Tab goes along each row of form boxes, left to right, then down to the next row (like reading)" },
+          { label: "Tab order: down, then across", icon: <Icons.Down size={16} />, run: () => void setFormTabOrder("columns"), title: "Tab goes down each column of form boxes, then across to the next column" },
+          {
+            label: "Make the answers part of the pages",
+            icon: <Icons.Lock size={16} />,
+            run: () => void fixAnswers(),
+            title: "Make the answers part of the pages: what's filled in stays where it is, but the form boxes go, so nobody can change the answers (Undo brings them back)",
+          },
+        ]
+      : []),
+    {
+      label: "Add a link",
+      icon: <Icons.Link size={16} />,
+      run: () => (linking ? stopLinking() : startLinking()),
+      active: linking,
+      group: true,
+      key: shortcut(detectPlatform(), "K"),
+      title: "Add a link: drag a box over words or a picture, then type a page number or web address for it to go to",
+    },
+    { label: "Headers and footers", icon: <Icons.PageNumbers size={16} />, run: () => s().openDialog("headers"), group: true, title: "Headers, footers and page numbers: words or numbers along the top and bottom of the pages (Bates numbers too)" },
+    { label: "Watermark", icon: <Icons.Stamp size={16} />, run: () => s().openDialog("watermark"), title: "Add a watermark (words or a picture) to the pages, saved into the PDF" },
+    {
+      label: "Black out",
+      icon: <Icons.BlackOut size={16} />,
+      run: () => (marking ? stopMarking() : startMarking()),
+      active: marking,
+      key: "B",
+      title: "Black out (redact): drag over words or pictures to hide them for good, so they can't be read, copied or found",
+    },
+    {
+      label: "Read words in pictures",
+      icon: <Icons.ReadWords size={16} />,
+      run: () => void readWordsInPictures(),
+      disabled: reading !== null,
+      group: true,
+      title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
+    },
+    {
+      label: "Read words on all scanned pages",
+      icon: <Icons.ReadWords size={16} />,
+      run: () => void readScannedPages(),
+      disabled: reading !== null,
+      title: "Find the words in every page that has none of its own (scans and photos), so the whole PDF can be searched",
+    },
+    { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
+    { label: "Revision table", icon: <Icons.Grid size={16} />, run: () => s().openDialog("revisions"), title: "Revision table: fill in a drawing's revisions (rev, date, what changed, by, checked) and put the table on a page or every page" },
+    { label: "Compare drawings", icon: <Icons.Overlay size={16} />, run: () => s().openDialog("overlay"), title: "Compare drawings: lay this PDF over another (an older revision, say) to see what was added and taken away, in colour" },
+    { label: "Measure", icon: <Icons.Ruler size={16} />, run: () => startMeasuring(), active: measuringNow, key: "M", title: "Measure distances, paths and areas on a drawing, at its scale (1:50 and so on)" },
+    { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
+    { label: "Lock with a password", icon: <Icons.Lock size={16} />, run: () => s().openDialog("lock"), title: "Save a copy that needs a password to open, and choose whether people may print it, copy from it or change it" },
+    { label: "Remove hidden information", icon: <Icons.Eraser size={16} />, run: () => s().openDialog("sanitize"), title: "Before sending the PDF to someone: take out details, notes, attached files, form answers, scripts or bookmarks" },
+    { label: "Make smaller", icon: <Icons.Squeeze size={16} />, run: () => s().openDialog("compress"), title: "Make smaller: shrink the PDF's big pictures and tidy it, for email or the web" },
+    { label: "Save the words as text", icon: <Icons.SaveText size={16} />, run: () => void saveWordsAsText(), title: "Save all the words in this PDF as a text file" },
+  ];
+  shareTools("Add to a page", quick.map((t) => ({ label: t.label, icon: <t.Icon size={16} />, run: t.run, title: t.title, active: t.active, key: t.key })));
+  shareTools("Pages list", pagesItems);
+  shareTools("More list", moreItems);
 
   return (
     <div className="viewbar" role="toolbar" aria-label="Pages and zoom">
@@ -334,145 +478,14 @@ export function ViewBar() {
         icon={<Icons.AddPage size={16} />}
         active={trimming || organizing}
         title={`Turn, move, delete, add, trim or save ${these}`}
-        items={[
-          {
-            label: "Organize pages",
-            icon: <Icons.Grid size={16} />,
-            run: () => s().setOrganize(!s().organize),
-            active: organizing,
-            title: "See all the pages side by side in a grid, big enough to pick and drag into a new order",
-          },
-          { label: "Turn left", icon: <Icons.TurnLeft size={16} />, run: () => void turnChosen(-90), group: true, title: `Turn ${these} a quarter turn anticlockwise` },
-          { label: "Turn right", icon: <Icons.TurnRight size={16} />, run: () => void turnChosen(90), title: `Turn ${these} a quarter turn clockwise` },
-          { label: "Move up", icon: <Icons.MoveUp size={16} />, run: () => void moveChosen(-1), disabled: pages[0] === 0, title: `Move ${these} one place earlier (or drag pages in the page list)` },
-          { label: "Move down", icon: <Icons.MoveDown size={16} />, run: () => void moveChosen(1), disabled: pages[pages.length - 1] === count - 1, title: `Move ${these} one place later (or drag pages in the page list)` },
-          {
-            label: "Delete pages",
-            icon: <Icons.Bin size={16} />,
-            run: () => void deleteChosen(),
-            disabled: pages.length >= count,
-            key: "Del",
-            title: pages.length >= count ? "A PDF needs at least one page" : `Delete ${these} (Delete key when pages are picked)`,
-          },
-          {
-            label: "Reverse page order",
-            icon: <Icons.Reverse size={16} />,
-            run: () => void reverseChosen(),
-            disabled: count < 2,
-            title: selected.length >= 2 ? `Turn the order of the picked pages (${which}) round, last first` : "Turn the order of all the pages round, last first (pick two or more pages to reverse just those)",
-          },
-          {
-            label: "Fronts and backs together",
-            icon: <Icons.Shuffle size={16} />,
-            run: () => s().openDialog("scanOrder"),
-            disabled: count < 2,
-            title: "Double-sided pages scanned one side at a time (all the fronts, then all the backs)? This puts each back just after its front",
-          },
-          { label: "Copy pages", icon: <Icons.Copy size={16} />, run: () => void duplicateChosen(), title: `Put a copy of ${these} just after ${pages.length === 1 ? "it" : "them"}` },
-          { label: "Add a blank page", icon: <Icons.AddPage size={16} />, run: () => void addBlank(), group: true, title: `Add a blank page after ${which}` },
-          { label: "Bring in pages from another PDF or pictures", icon: <Icons.BringIn size={16} />, run: () => void insertFromFile(), title: `Bring in all the pages of another PDF, or pictures (PNG or JPG) as new pages, after ${which}` },
-          {
-            label: "Trim pages",
-            icon: <Icons.Trim size={16} />,
-            run: () => (trimming ? stopTrimming() : startTrimming()),
-            active: trimming,
-            key: "C",
-            title: "Trim (crop) pages: drag a box round the part to keep, and the edges outside it are trimmed off this page or all of them",
-          },
-          {
-            label: "Change paper size",
-            icon: <Icons.PaperSize size={16} />,
-            run: () => s().openDialog("paperSize"),
-            title: "Make pages A4, Letter or another paper size: what's on them is shrunk or enlarged to fit, e.g. to make a mix of scans all the same size",
-          },
-          {
-            label: "Page numbering",
-            icon: <Icons.PageNumbers size={16} />,
-            run: () => s().openDialog("pageLabels"),
-            title: "Number the pages the way they're printed (e.g. i, ii, iii, then 1, 2, 3), in the page box and page list here and in other readers",
-          },
-          { label: "Save pages as a new PDF", icon: <Icons.SaveOut size={16} />, run: () => void saveChosenAsNew(), group: true, title: `Save ${these} as a new PDF` },
-          { label: "Split into several PDFs", icon: <Icons.Split size={16} />, run: () => s().openDialog("split"), title: "Split this PDF into several PDFs: every so many pages, or at each bookmark (saved in a zip file)" },
-          { label: "Save pages as pictures", icon: <Icons.SavePicture size={16} />, run: () => void savePagesAsPictures(), title: `Save ${these} as pictures (PNG; several pages come in a zip file)` },
-        ]}
+        items={pagesItems}
       />
       <ToolMenu
         label="More"
         icon={<Icons.Form size={16} />}
         active={fielding || marking || comparing || linking || measuringNow || reading !== null}
         title="Form boxes, headers and page numbers, black out, make smaller, compare and more"
-        items={[
-          {
-            label: "Add a form box",
-            icon: <Icons.Form size={16} />,
-            run: () => (fielding ? cancelAdding() : void startField()),
-            active: fielding,
-            key: "F",
-            title: "Add a form box: a box to type in, a tick box or a list to choose from, that Acrobat, Preview and other readers can fill in",
-          },
-          ...(form
-            ? [
-                {
-                  label: "Change form boxes",
-                  icon: <Icons.Form size={16} />,
-                  run: () => s().openDialog("formBoxes"),
-                  title: "Change several form boxes at once: line them up, make them the same size, space them out, make them required, or delete them",
-                },
-                { label: "Empty the form", icon: <Icons.Eraser size={16} />, run: () => void emptyForm(), title: "Empty the form: take out everything typed, ticked or picked in its boxes (Undo brings it back)" },
-                { label: "Tab order: across, then down", icon: <Icons.Words size={16} />, run: () => void setFormTabOrder("rows"), title: "Tab goes along each row of form boxes, left to right, then down to the next row (like reading)" },
-                { label: "Tab order: down, then across", icon: <Icons.Down size={16} />, run: () => void setFormTabOrder("columns"), title: "Tab goes down each column of form boxes, then across to the next column" },
-                {
-                  label: "Make the answers part of the pages",
-                  icon: <Icons.Lock size={16} />,
-                  run: () => void fixAnswers(),
-                  title: "Make the answers part of the pages: what's filled in stays where it is, but the form boxes go, so nobody can change the answers (Undo brings them back)",
-                },
-              ]
-            : []),
-          {
-            label: "Add a link",
-            icon: <Icons.Link size={16} />,
-            run: () => (linking ? stopLinking() : startLinking()),
-            active: linking,
-            group: true,
-            key: shortcut(detectPlatform(), "K"),
-            title: "Add a link: drag a box over words or a picture, then type a page number or web address for it to go to",
-          },
-          { label: "Headers and footers", icon: <Icons.PageNumbers size={16} />, run: () => s().openDialog("headers"), group: true, title: "Headers, footers and page numbers: words or numbers along the top and bottom of the pages (Bates numbers too)" },
-          { label: "Watermark", icon: <Icons.Stamp size={16} />, run: () => s().openDialog("watermark"), title: "Add a watermark (words or a picture) to the pages, saved into the PDF" },
-          {
-            label: "Black out",
-            icon: <Icons.BlackOut size={16} />,
-            run: () => (marking ? stopMarking() : startMarking()),
-            active: marking,
-            key: "B",
-            title: "Black out (redact): drag over words or pictures to hide them for good, so they can't be read, copied or found",
-          },
-          {
-            label: "Read words in pictures",
-            icon: <Icons.ReadWords size={16} />,
-            run: () => void readWordsInPictures(),
-            disabled: reading !== null,
-            group: true,
-            title: `Find the words in the pictures on ${which} (a scan or a photo), so they can be picked, copied and found`,
-          },
-          {
-            label: "Read words on all scanned pages",
-            icon: <Icons.ReadWords size={16} />,
-            run: () => void readScannedPages(),
-            disabled: reading !== null,
-            title: "Find the words in every page that has none of its own (scans and photos), so the whole PDF can be searched",
-          },
-          { label: "Compare with another PDF", icon: <Icons.Compare size={16} />, run: () => (comparing ? s().setSidePane("changes") : void startComparing()), active: comparing, title: "Compare: find the words that differ between this PDF and another one (an older version, say)" },
-          { label: "Revision table", icon: <Icons.Grid size={16} />, run: () => s().openDialog("revisions"), title: "Revision table: fill in a drawing's revisions (rev, date, what changed, by, checked) and put the table on a page or every page" },
-          { label: "Compare drawings", icon: <Icons.Overlay size={16} />, run: () => s().openDialog("overlay"), title: "Compare drawings: lay this PDF over another (an older revision, say) to see what was added and taken away, in colour" },
-          { label: "Measure", icon: <Icons.Ruler size={16} />, run: () => startMeasuring(), active: measuringNow, key: "M", title: "Measure distances, paths and areas on a drawing, at its scale (1:50 and so on)" },
-          { label: "PDF details", icon: <Icons.Info size={16} />, run: () => s().openDialog("details"), title: "PDF details: the title, author, subject and keywords saved in the PDF, and facts about the file" },
-          { label: "Lock with a password", icon: <Icons.Lock size={16} />, run: () => s().openDialog("lock"), title: "Save a copy that needs a password to open, and choose whether people may print it, copy from it or change it" },
-          { label: "Remove hidden information", icon: <Icons.Eraser size={16} />, run: () => s().openDialog("sanitize"), title: "Before sending the PDF to someone: take out details, notes, attached files, form answers, scripts or bookmarks" },
-          { label: "Make smaller", icon: <Icons.Squeeze size={16} />, run: () => s().openDialog("compress"), title: "Make smaller: shrink the PDF's big pictures and tidy it, for email or the web" },
-          { label: "Save the words as text", icon: <Icons.SaveText size={16} />, run: () => void saveWordsAsText(), title: "Save all the words in this PDF as a text file" },
-        ]}
+        items={moreItems}
       />
       <div className="topbar-spacer" />
       <span className="doc-facts muted" title="This page's paper size, how many pages the PDF has, and its file size">

@@ -51,6 +51,7 @@ import { stopFullScreen, toggleFullScreen } from "./fullScreen";
 import { forgetRecent, openRecent, useRecent } from "./recentFiles";
 import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
+import { ToolFinder } from "./ToolFinder";
 
 export function App() {
   const pdf = useStore((s) => s.pdf);
@@ -74,12 +75,15 @@ export function App() {
           <PageView />
           <SearchBar />
           <PickedWordsBar />
-          <RedactBar />
-          <TrimBar />
-          <MeasureBar />
-          <LinkBar />
-          <AloudBar />
-          <ScanBar />
+          {/* The bars for what's going on, one under another (never on top of each other). */}
+          <div className="float-bars">
+            <RedactBar />
+            <TrimBar />
+            <MeasureBar />
+            <LinkBar />
+            <AloudBar />
+            <ScanBar />
+          </div>
           {fullScreen && <FullScreenBar />}
         </main>
       ) : (
@@ -114,6 +118,7 @@ export function App() {
       {dialog === "split" && <SplitDialog />}
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}
+      {dialog === "findTool" && <ToolFinder />}
       <Toasts />
     </div>
   );
@@ -287,7 +292,18 @@ function useShortcuts() {
         stepChange(e.shiftKey ? -1 : 1);
         return;
       }
+      // Find a tool: Ctrl+/ anywhere, or / when nothing is being typed.
+      if (mod && !e.altKey && e.key === "/" && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        s.openDialog("findTool");
+        return;
+      }
       if (inPopup(e.target, document) || inTextBox(e.target)) return;
+      if (!mod && !e.altKey && e.key === "/" && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        s.openDialog("findTool");
+        return;
+      }
       // Something being placed or changed: Ctrl+Z steps back in it, Delete takes it off, the arrows nudge it.
       if (s.draft && !e.altKey) {
         const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

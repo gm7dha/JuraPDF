@@ -58,6 +58,11 @@ export function TopBar() {
         {fresh && <span className="badge-dot" aria-label="(new)" />}
       </button>
       <div className="topbar-spacer" />
+      <button type="button" className="finder-button" onClick={() => openDialog("findTool")} title="Find any tool by name: type a few letters, or the word another PDF program uses (rotate, crop, redact…)">
+        <Icons.Search size={16} />
+        <span className="button-label">Find a tool</span>
+        <kbd>/</kbd>
+      </button>
       {!installed && (
         <button
           className="text-button"
