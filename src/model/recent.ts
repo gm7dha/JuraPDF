@@ -83,3 +83,28 @@ export function sizeLabel(bytes: number): string {
 export function keepsRecent(stored: string | null): boolean {
   return stored !== "off";
 }
+
+/** The PDFs that were open in tabs when JuraPDF was last left (kept in localStorage as JSON). */
+export interface OpenTabsNote {
+  /** Recent-list keys, in tab order. */
+  keys: string[];
+  /** The one that was on show. */
+  shown: string | null;
+}
+
+/** Reads the note back, ignoring anything that isn't one. */
+export function readOpenTabs(stored: string | null): OpenTabsNote {
+  try {
+    const v = JSON.parse(stored ?? "") as Partial<OpenTabsNote>;
+    const keys = Array.isArray(v.keys) ? [...new Set(v.keys.filter((k): k is string => typeof k === "string" && k.length > 0))] : [];
+    return { keys, shown: typeof v.shown === "string" && keys.includes(v.shown) ? v.shown : null };
+  } catch {
+    return { keys: [], shown: null };
+  }
+}
+
+/** The recent PDFs that were open, in tab order (those no longer kept left out). Offered only for two or more. */
+export function hadOpen(note: OpenTabsNote, list: readonly RecentPdf[]): RecentPdf[] {
+  const found = note.keys.map((k) => list.find((r) => r.key === k)).filter((r): r is RecentPdf => !!r);
+  return found.length > 1 ? found : [];
+}

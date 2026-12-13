@@ -249,7 +249,7 @@ const Thumb = memo(function Thumb({
       },
       run: async () => {
         try {
-          if (stopped) return;
+          if (stopped || doc.loadingTask.destroyed) return;
           const page = await doc.getPage(index + 1);
           if (stopped) return;
           task = drawStill(page, scale);

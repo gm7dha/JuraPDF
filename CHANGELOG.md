@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.64 — Pick up where you left off, with all your PDFs
+
+- **The PDFs you had open come back together.** If you had two or more PDFs open in tabs when you closed JuraPDF,
+  the start screen now has a button: "Open the 3 PDFs you had open". One click opens them all again, each in its
+  own tab, at the page you were on and with any changes you hadn't saved, showing the one you were looking at.
+- Opening a recent PDF that's already open in a tab now just shows that tab.
+- Fixed: after some page changes followed by Undo, pages could now and then stop being drawn (left blank) until
+  JuraPDF was reloaded. A drawing that never finishes no longer holds up the others.
+
 ## v0.63 — Several PDFs open at once, in tabs
 
 - **Open as many PDFs as you like, each in its own tab.** Opening another PDF (Open, dropping it on the window,

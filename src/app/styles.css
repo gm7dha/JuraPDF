@@ -4834,3 +4834,11 @@ textarea.form-box {
     transition: none;
   }
 }
+
+/* "Open the 3 PDFs you had open" on the start screen (v0.64). */
+.recent-card .open-again {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 12px;
+}
