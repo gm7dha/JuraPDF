@@ -5,6 +5,18 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.60 — Right-click for the tools at hand
+
+- **Right-click on a page** for the tools that fit where you clicked: add words or a note right there, turn,
+  copy, save or delete the page, or add a blank page after it.
+- **Right-click on words you've picked** to copy, highlight, underline or cross them out, make them a link, black
+  them out, or find them elsewhere in the PDF.
+- **Right-click on something you added** (words, a shape, a picture) to change it, make a copy or delete it.
+- **Right-click on a page in the page list** for the same page tools. With several pages picked, they work on all
+  of them.
+- **"Page 3 of 12"** shows at the bottom for a moment whenever you scroll or flick to another page, so you
+  always know where you are without looking up at the bar.
+
 ## v0.59 — Find a tool
 
 - **Find any tool by typing.** JuraPDF has a lot of tools now, tucked into the Pages and More lists. Press **/**

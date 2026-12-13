@@ -262,6 +262,11 @@
   side panel tools are listed in `ownTools`. `src/model/toolFinder.ts` pure: `findTools`, `OTHER_WORDS` (other programs' words,
   add to it for a new tool), used lately in localStorage `jurapdf.recentTools`. styles.css must keep its braces balanced: an
   unclosed @media once hid every style after it on wide windows (fixed in v0.59).
+- Right-click lists (v0.60): `ContextMenu.tsx` (`openContextMenu(x, y, title, ToolItem[])`, its own zustand store, closes on a
+  press elsewhere, Esc or the wheel: not on scroll, as the page list scrolls by itself), built by `src/app/pageMenus.ts`: `pageMenu`
+  (PageView's onContextMenu: picked words → copy/highlight/link/black out/find; a kept item → change/copy/delete via `clickPage`;
+  else add words/note here + `pageTools`) and `thumbMenu`. A page that isn't picked becomes the current page (picks let go).
+  `PageBadge` in PageView ("Page 3 of 12", sticky at the scroller's bottom) shows for a moment when `currentPage` changes.
 - Versions: `package.json` holds the version (shown as e.g. "v0.1" in the top bar); add each version's notes to the top
   of `CHANGELOG.md` in plain English (`## vX.Y — title` then `- ` lines). Clicking the version opens `WhatsNewDialog.tsx`
   (JuraCAD's), which reads CHANGELOG.md into the app (`?raw`, parsed by `src/model/changelog.ts`); a dot shows until

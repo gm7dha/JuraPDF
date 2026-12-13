@@ -52,6 +52,7 @@ import { forgetRecent, openRecent, useRecent } from "./recentFiles";
 import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
 import { ToolFinder } from "./ToolFinder";
+import { ContextMenu } from "./ContextMenu";
 
 export function App() {
   const pdf = useStore((s) => s.pdf);
@@ -119,6 +120,7 @@ export function App() {
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}
       {dialog === "findTool" && <ToolFinder />}
+      <ContextMenu />
       <Toasts />
     </div>
   );

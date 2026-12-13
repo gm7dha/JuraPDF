@@ -19,6 +19,7 @@ import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
 import { drawStill, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { keepSmall } from "./pageCanvases";
+import { thumbMenu } from "./pageMenus";
 import { movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
 import { usePageLabels } from "./labelActions";
@@ -280,6 +281,7 @@ const Thumb = memo(function Thumb({
       aria-pressed={picked}
       title={`Page ${index + 1}. Click to go to it, ${isMac() ? "⌘" : "Ctrl"}-click or Shift-click to pick several, drag to move.`}
       onClick={click}
+      onContextMenu={(e) => thumbMenu(e, index)}
       onDoubleClick={() => {
         // In Organize pages, a double-click opens the page to read.
         const s = useStore.getState();
