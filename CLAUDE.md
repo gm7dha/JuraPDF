@@ -257,6 +257,11 @@
   liveRelay, liveLink, mcpTools.
 - App icons: edit `public/favicon.svg`, then `npm run icons` (set `CHROMIUM_PATH` if Playwright's own browser isn't
   installed).
+- Find a tool (v0.59, `ToolFinder.tsx`, dialog "findTool", key / or Ctrl+/, TopBar "Find a tool"): the ViewBar shares its quick tools and the
+  Pages and More lists' `ToolItem`s with `shareTools` (so a new tool in those lists is found by itself); top bar, view and
+  side panel tools are listed in `ownTools`. `src/model/toolFinder.ts` pure: `findTools`, `OTHER_WORDS` (other programs' words,
+  add to it for a new tool), used lately in localStorage `jurapdf.recentTools`. styles.css must keep its braces balanced: an
+  unclosed @media once hid every style after it on wide windows (fixed in v0.59).
 - Versions: `package.json` holds the version (shown as e.g. "v0.1" in the top bar); add each version's notes to the top
   of `CHANGELOG.md` in plain English (`## vX.Y — title` then `- ` lines). Clicking the version opens `WhatsNewDialog.tsx`
   (JuraCAD's), which reads CHANGELOG.md into the app (`?raw`, parsed by `src/model/changelog.ts`); a dot shows until

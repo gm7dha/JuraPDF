@@ -519,6 +519,29 @@ await step("changing pages: pick, turn, drag to move, delete, add, bring in and 
   await page.keyboard.press("Control+z");
   await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes[0][0] < window.jurapdfStore.getState().pdf.sizes[0][1]);
 
+  // Find a tool: "/" opens it, another program's word ("rotate") finds Turn, and Enter uses it.
+  await page.locator(".page-scroller").focus();
+  await page.keyboard.press("/");
+  const finder = page.getByRole("dialog", { name: "Find a tool" });
+  await finder.waitFor();
+  await page.keyboard.type("rotate r");
+  expect((await finder.locator(".finder-item.at .finder-label").textContent()) === "Turn right", "“rotate r” should find Turn right first");
+  await page.keyboard.press("Enter");
+  // (Undo let go of the picked pages, so it's the page being read that turns.)
+  await page.waitForFunction(() => /^turn page \d+$/.test(window.jurapdfStore.getState().past.at(-1)?.label ?? ""), null, { timeout: 8000 }).catch(async () => {
+    throw new Error(`Turn right from the finder didn't turn a page (last change: ${await page.evaluate(() => window.jurapdfStore.getState().past.at(-1)?.label)})`);
+  });
+  expect(!(await finder.isVisible()), "the finder should close once a tool is used");
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(() => window.jurapdfStore.getState().pdf.sizes[0][0] < window.jurapdfStore.getState().pdf.sizes[0][1]);
+  // Used lately comes first next time.
+  await page.keyboard.press("/");
+  await finder.waitFor();
+  expect((await finder.locator(".finder-item.at .finder-label").textContent()) === "Turn right", "the tool used lately should come first");
+  await page.keyboard.press("Escape");
+  await finder.waitFor({ state: "hidden" });
+  console.log("✓ find a tool: “rotate” finds Turn, and Enter turns the pages");
+
   // Drag page 3 to the top.
   await thumb(3).click();
   await thumb(3).dragTo(thumb(1), { targetPosition: { x: 60, y: 10 } });
