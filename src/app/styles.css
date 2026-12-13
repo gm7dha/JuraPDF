@@ -2586,6 +2586,33 @@ textarea.form-box {
   color: var(--ink);
 }
 
+/* Several of these bars can show at once (measuring a scanned PDF, say): they stack, one under another. */
+.float-bars {
+  position: fixed;
+  z-index: 30;
+  top: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.float-bars:empty {
+  display: none;
+}
+
+.float-bars > .redact-bar {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
 .redact-count {
   font-size: 13px;
 }

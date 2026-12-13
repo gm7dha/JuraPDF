@@ -75,12 +75,15 @@ export function App() {
           <PageView />
           <SearchBar />
           <PickedWordsBar />
-          <RedactBar />
-          <TrimBar />
-          <MeasureBar />
-          <LinkBar />
-          <AloudBar />
-          <ScanBar />
+          {/* The bars for what's going on, one under another (never on top of each other). */}
+          <div className="float-bars">
+            <RedactBar />
+            <TrimBar />
+            <MeasureBar />
+            <LinkBar />
+            <AloudBar />
+            <ScanBar />
+          </div>
           {fullScreen && <FullScreenBar />}
         </main>
       ) : (
