@@ -136,8 +136,9 @@ export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = win
     },
     (e: unknown) => {
       if (isCancelled(e) || cancelled) throw e;
-      // Couldn't be drawn away from the window: this version is drawn here from now on.
-      drawHere(link);
+      // Couldn't be drawn away from the window: this version is drawn here from now on
+      // (unless the worker had just let it go, when only this page is).
+      if (!(e instanceof Error && e.name === "NotOpenThere")) drawHere(link);
       const again = drawHereStill(page, cssScale, pixelRatio);
       cancelAgain = again.cancel;
       return again.promise;

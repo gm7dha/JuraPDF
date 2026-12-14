@@ -30,7 +30,9 @@
   listener is passive unless one page at a time, Ctrl/⌘ held or a trackpad seen (`looksLikeTrackpad`); `npm run bench:scroll`).
   v0.65: `drawStill` hands pages to two page-drawing workers (`src/pdf/drawWorker.ts`, pdf.js again, each with its own reader worker; `drawOffThread.ts`
   sends each version's bytes on first draw (≤ 80 MB), fonts via the worker's `self.fonts`, a stand-in `ownerDocument`); a failure draws that version in the
-  window (`drawHere`), three (or no worker fonts) draw everything there; localStorage `jurapdf.drawHere` (HERE=1 in bench:flick) turns it off.
+  window (`drawHere`), three (or no worker fonts) draw everything there; localStorage `jurapdf.drawHere` (HERE=1 in bench:flick and bench) turns it off.
+  v0.71: a version is sent to every worker on its first draw and drawn in the window until one answers `opened`; workers keep 4 versions and say
+  `closed` when they let one go (a draw that finds it gone fails `notOpen`: that page only is drawn in the window). `jurapdf.drawers` (DRAWERS=n) sets how many.
   v0.58: `drawStill` draws on an OffscreenCanvas and hands it over with `transferToImageBitmap` (falls back to a canvas once if that fails);
   kept drawings share a pixel budget (`MOST_PIXELS`, at least 8 for the version on show); a page not yet drawn shows `quickPicture`
   (another kept drawing or the thumbnail, `keepSmall`) in `.page-quick` with class `preview`; `drawAhead` goes by distance from
