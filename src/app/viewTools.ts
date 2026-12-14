@@ -12,7 +12,13 @@ import { areaOn, dragBox, LEAST_BOX, spotAt, zoomForBox, type Spot } from "../mo
 import { copyAreaPicture } from "./exportActions";
 
 /** What the next box dragged out on the pages is for: zooming into it, or copying a picture of it. */
-export const useViewTools = create<{ area: "zoom" | "picture" | null }>(() => ({ area: null }));
+export const useViewTools = create<{ area: "zoom" | "picture" | null; glass: boolean }>(() => ({ area: null, glass: false }));
+
+/** The magnifying glass: on, or off again. */
+export function toggleGlass(): void {
+  if (!useStore.getState().pdf && !useViewTools.getState().glass) return;
+  useViewTools.setState({ glass: !useViewTools.getState().glass });
+}
 
 /** Zoom into an area: the next drag on the pages (a click zooms in one step there). */
 export function startZoomBox(): void {

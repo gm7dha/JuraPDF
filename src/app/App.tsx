@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 
-import { startZoomBox } from "./viewTools";
+import { startZoomBox, toggleGlass } from "./viewTools";
+import { Magnifier } from "./Magnifier";
 import { anyUnsavedChanges, useStore } from "../model/store";
 import { isPdfName, nameFromFileName, PDF_MIME } from "../model/pdfFile";
 import { stepPdfTab, TabBar } from "./TabBar";
@@ -167,6 +168,7 @@ export function App() {
       {dialog === "findTool" && <ToolFinder />}
       <ContextMenu />
       <Toasts />
+      <Magnifier />
     </div>
   );
 }
@@ -443,6 +445,11 @@ function useShortcuts() {
         if (key === "z") {
           e.preventDefault();
           startZoomBox();
+          return;
+        }
+        if (key === "g") {
+          e.preventDefault();
+          toggleGlass();
           return;
         }
         if (key === "k") {

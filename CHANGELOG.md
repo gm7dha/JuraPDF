@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.70 — A magnifying glass
+
+- **Look closer without zooming.** Press G (or right-click a page and pick "Magnifying glass") and a round glass
+  follows the pointer, showing what's under it three times bigger: small writing on a drawing, a part number, a
+  signature. It's sharp once the pointer rests for a moment. Press G or Esc to put it away. Clicks go straight through
+  it, so you can keep working with it on.
+
 ## v0.69 — Quicker to start and to update
 
 - **Updates download much less.** JuraPDF is now in separate parts: the big pieces that read, draw and write PDFs

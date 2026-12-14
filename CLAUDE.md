@@ -280,6 +280,8 @@
   v0.67 Copy a picture of an area (`area: "picture"`, right-click list, Find a tool): `areaOn` → `copyAreaPicture` (exportActions.ts,
   `areaPicture` in pdfjs.ts at `PICTURE_DPI`; ClipboardItem given the picture's promise at once, else saved as PNG). Smoke: grant clipboard
   permissions only inside that step (granting some refuses the rest, which broke the Connect to Claude advice).
+  v0.70 Magnifying glass (`Magnifier.tsx` in App, `useViewTools.glass`, `toggleGlass`, key G): the page's own canvas stretched while moving,
+  then `drawPart` (pdfjs.ts) sharp after 120 ms at rest.
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.
