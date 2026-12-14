@@ -2205,6 +2205,8 @@ await step("many PDFs at once: two PDFs stamped on every page, saved in one zip"
   const steps = await page.evaluate(() => window.jurapdfStore.getState().past.length);
   await page.getByRole("button", { name: "Many", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Many PDFs at once" });
+  // (Windows are fetched when first opened: wait for this one to be there.)
+  await page.locator(".batch-drop").waitFor();
   await page.evaluate(async (b64) => {
     const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const dt = new DataTransfer();

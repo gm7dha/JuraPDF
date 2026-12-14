@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./app/App";
+import { App, fetchDialogsLater } from "./app/App";
 import "./app/styles.css";
 import { useStore } from "./model/store";
 import { initNightPages, initTheme } from "./app/theme";
@@ -42,6 +42,9 @@ if (import.meta.env.PROD && isInstalledApp()) {
     }, 8000);
   });
 }
+
+// The windows (dialogs) are fetched once the app has started (they're left out of the first download).
+window.addEventListener("load", fetchDialogsLater);
 
 // Recent PDFs (kept in this browser) for the start screen.
 keepRecentUpToDate();

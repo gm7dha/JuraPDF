@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.69 — Quicker to start and to update
+
+- **Updates download much less.** JuraPDF is now in separate parts: the big pieces that read, draw and write PDFs
+  (which hardly ever change), and JuraPDF's own part. After an update your browser keeps the big pieces it already
+  has and only fetches the new part, about a third of what it fetched before.
+- **It starts a little sooner.** The windows (Print, Watermark, Help and the rest) aren't in the first download any
+  more. They're fetched quietly just after JuraPDF starts, so they still open at once and still work offline.
+
 ## v0.68 — Drop a PDF just where its pages should go
 
 - **Drag a PDF onto the page list to put its pages in.** Drag a PDF (or a PNG or JPG picture) from your computer onto

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 
 import { startZoomBox } from "./viewTools";
 import { anyUnsavedChanges, useStore } from "../model/store";
@@ -6,32 +6,11 @@ import { isPdfName, nameFromFileName, PDF_MIME } from "../model/pdfFile";
 import { stepPdfTab, TabBar } from "./TabBar";
 import { zoomIn, zoomOut } from "../model/zoom";
 import { openFile, openFromFile, saveToFile } from "./fileActions";
-import { HelpDialog } from "./HelpDialog";
-import { NewPdfDialog } from "./NewPdfDialog";
 import { cancelAdding, startField, deleteDraft, duplicateDraft, finishAdding, nudgeDraft, startChanging, startInk, startShape, startWords, undoDraft } from "./addActions";
 import type { ShapeKind } from "../model/additions";
 import { deleteChosen } from "./pageActions";
 import { Icons } from "./icons";
 import { PageView } from "./PageView";
-import { PasswordDialog } from "./PasswordDialog";
-import { PrintDialog } from "./PrintDialog";
-import { WatermarkDialog } from "./WatermarkDialog";
-import { HeadersDialog } from "./HeadersDialog";
-import { SignDialog } from "./SignDialog";
-import { CompressDialog } from "./CompressDialog";
-import { PageLabelsDialog } from "./PageLabelsDialog";
-import { BatchDialog } from "./BatchDialog";
-import { LockDialog } from "./LockDialog";
-import { OverlayDialog } from "./OverlayDialog";
-import { RevisionDialog } from "./RevisionDialog";
-import { PaperSizeDialog } from "./PaperSizeDialog";
-import { ScanOrderDialog } from "./ScanOrderDialog";
-import { SanitizeDialog } from "./SanitizeDialog";
-import { DetailsDialog } from "./DetailsDialog";
-import { FormBoxesDialog } from "./FormBoxesDialog";
-import { SplitDialog } from "./SplitDialog";
-import { StampDialog } from "./StampDialog";
-import { WhatsNewDialog } from "./WhatsNewDialog";
 import { inPopup, inTextBox } from "./popupGuard";
 import { PickedWordsBar } from "./PickedWordsBar";
 import { RedactBar } from "./RedactBar";
@@ -56,6 +35,61 @@ import { sizeLabel, whenLabel } from "../model/recent";
 import { ViewBar } from "./ViewBar";
 import { ToolFinder } from "./ToolFinder";
 import { ContextMenu } from "./ContextMenu";
+
+// The windows (dialogs) are fetched when first opened, so the app itself starts sooner. They're all fetched
+// quietly once it has started, so an installed app has them for when it's offline.
+const HelpDialog = lazy(() => import("./HelpDialog").then((m) => ({ default: m.HelpDialog })));
+const NewPdfDialog = lazy(() => import("./NewPdfDialog").then((m) => ({ default: m.NewPdfDialog })));
+const PasswordDialog = lazy(() => import("./PasswordDialog").then((m) => ({ default: m.PasswordDialog })));
+const PrintDialog = lazy(() => import("./PrintDialog").then((m) => ({ default: m.PrintDialog })));
+const WatermarkDialog = lazy(() => import("./WatermarkDialog").then((m) => ({ default: m.WatermarkDialog })));
+const HeadersDialog = lazy(() => import("./HeadersDialog").then((m) => ({ default: m.HeadersDialog })));
+const SignDialog = lazy(() => import("./SignDialog").then((m) => ({ default: m.SignDialog })));
+const CompressDialog = lazy(() => import("./CompressDialog").then((m) => ({ default: m.CompressDialog })));
+const PageLabelsDialog = lazy(() => import("./PageLabelsDialog").then((m) => ({ default: m.PageLabelsDialog })));
+const BatchDialog = lazy(() => import("./BatchDialog").then((m) => ({ default: m.BatchDialog })));
+const LockDialog = lazy(() => import("./LockDialog").then((m) => ({ default: m.LockDialog })));
+const OverlayDialog = lazy(() => import("./OverlayDialog").then((m) => ({ default: m.OverlayDialog })));
+const RevisionDialog = lazy(() => import("./RevisionDialog").then((m) => ({ default: m.RevisionDialog })));
+const PaperSizeDialog = lazy(() => import("./PaperSizeDialog").then((m) => ({ default: m.PaperSizeDialog })));
+const ScanOrderDialog = lazy(() => import("./ScanOrderDialog").then((m) => ({ default: m.ScanOrderDialog })));
+const SanitizeDialog = lazy(() => import("./SanitizeDialog").then((m) => ({ default: m.SanitizeDialog })));
+const DetailsDialog = lazy(() => import("./DetailsDialog").then((m) => ({ default: m.DetailsDialog })));
+const FormBoxesDialog = lazy(() => import("./FormBoxesDialog").then((m) => ({ default: m.FormBoxesDialog })));
+const SplitDialog = lazy(() => import("./SplitDialog").then((m) => ({ default: m.SplitDialog })));
+const StampDialog = lazy(() => import("./StampDialog").then((m) => ({ default: m.StampDialog })));
+const WhatsNewDialog = lazy(() => import("./WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog })));
+const DIALOG_FILES = [
+  () => import("./HelpDialog"),
+  () => import("./NewPdfDialog"),
+  () => import("./PasswordDialog"),
+  () => import("./PrintDialog"),
+  () => import("./WatermarkDialog"),
+  () => import("./HeadersDialog"),
+  () => import("./SignDialog"),
+  () => import("./CompressDialog"),
+  () => import("./PageLabelsDialog"),
+  () => import("./BatchDialog"),
+  () => import("./LockDialog"),
+  () => import("./OverlayDialog"),
+  () => import("./RevisionDialog"),
+  () => import("./PaperSizeDialog"),
+  () => import("./ScanOrderDialog"),
+  () => import("./SanitizeDialog"),
+  () => import("./DetailsDialog"),
+  () => import("./FormBoxesDialog"),
+  () => import("./SplitDialog"),
+  () => import("./StampDialog"),
+  () => import("./WhatsNewDialog"),
+];
+export function fetchDialogsLater(): void {
+  const go = () => {
+    for (const load of DIALOG_FILES) void load().catch(() => {});
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 5000 });
+  else setTimeout(go, 3000);
+}
+
 
 export function App() {
   const pdf = useStore((s) => s.pdf);
@@ -107,6 +141,7 @@ export function App() {
           </div>
         </div>
       )}
+      <Suspense fallback={null}>
       {dialog === "help" && <HelpDialog />}
       {dialog === "newPdf" && <NewPdfDialog />}
       {dialog === "password" && <PasswordDialog />}
@@ -128,6 +163,7 @@ export function App() {
       {dialog === "split" && <SplitDialog />}
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}
+      </Suspense>
       {dialog === "findTool" && <ToolFinder />}
       <ContextMenu />
       <Toasts />

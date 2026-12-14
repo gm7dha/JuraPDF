@@ -259,6 +259,9 @@
   (async: the client handles one message at a time). CI builds, packs (`dist/jurapdf-claude.mcpb`, linked from Help)
   and checks it (`scripts/check-claude-extension.mjs`); the smoke test drives it live. Tests: liveProtocol,
   liveRelay, liveLink, mcpTools.
+- Download (v0.69): `manualChunks` in vite.config.ts puts pdf-lib (+pako, fonts, upng), pdfjs-dist and react/zustand in chunks of their own
+  (stable between releases); App.tsx loads every dialog with `lazy` (`DIALOG_FILES`, fetched at idle by `fetchDialogsLater` from main.tsx so
+  they work offline). Smoke steps must wait for a dialog's own element before poking it with `querySelector`.
 - App icons: edit `public/favicon.svg`, then `npm run icons` (set `CHROMIUM_PATH` if Playwright's own browser isn't
   installed).
 - Find a tool (v0.59, `ToolFinder.tsx`, dialog "findTool", key / or Ctrl+/, TopBar "Find a tool"): the ViewBar shares its quick tools and the
