@@ -2,7 +2,7 @@
  * What the right-click lists offer: on picked words, on something JuraPDF
  * added, anywhere else on a page, and on a page in the page list.
  */
-import { startZoomBox } from "./viewTools";
+import { startAreaPicture, startZoomBox } from "./viewTools";
 import { createElement } from "react";
 
 import { keptAt } from "../model/additions";
@@ -122,6 +122,7 @@ export function pageMenu(e: { clientX: number; clientY: number; preventDefault()
         },
         { label: "Add a note here", icon: icon(Icons.Note), run: () => placeNote(page, x, y), key: "N" },
         { label: "Zoom into an area", icon: icon(Icons.ZoomArea), run: startZoomBox, key: "Z", title: "Drag a box round the part of the page to see close up" },
+        { label: "Copy a picture of an area", icon: icon(Icons.SavePicture), run: startAreaPicture, title: "Drag a box round part of the page to copy it as a picture, to paste into an email or a document" },
       ];
   openContextMenu(e.clientX, e.clientY, hit ? "What you added" : `Page ${page + 1}`, [...mine, ...pageTools(page)]);
 }

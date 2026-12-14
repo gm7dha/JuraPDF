@@ -350,6 +350,24 @@ export async function pagePicture(doc: PDFDocumentProxy, index: number, dpi: num
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+/**
+ * A picture of part of a page (points from its top-left as shown), `dpi` dots
+ * to the inch (fewer for a very big part), as a PNG.
+ */
+export async function areaPicture(doc: PDFDocumentProxy, index: number, area: { x: number; y: number; width: number; height: number }, dpi: number): Promise<Blob> {
+  const page = await doc.getPage(index + 1);
+  const scale = Math.min(dpi / 72, Math.sqrt(MAX_PIXELS / Math.max(1, area.width * area.height)));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(area.width * scale));
+  canvas.height = Math.max(1, Math.round(area.height * scale));
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("This browser couldn't draw the page.");
+  await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale }), transform: [1, 0, 0, 1, -area.x * scale, -area.y * scale] }).promise;
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("This browser couldn't make the picture.");
+  return blob;
+}
+
 /** True when an error is just a drawing that was stopped on purpose (the page scrolled away or the zoom changed). */
 export function isCancelled(e: unknown): boolean {
   return e instanceof Error && e.name === "RenderingCancelledException";

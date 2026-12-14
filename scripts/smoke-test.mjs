@@ -2341,6 +2341,39 @@ await step("moving round a page: zoom into an area, then grab and drag the view"
   await page.evaluate(() => window.jurapdfStore.getState().setZoom("width"));
 });
 
+await step("copy a picture of part of a page, from the right-click list", async () => {
+  // (Only for this step: granting some permissions refuses all the others, such as reaching Claude on this computer.)
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+  const target = page.locator('.page[data-page="1"]');
+  await target.scrollIntoViewIfNeeded();
+  await target.click({ button: "right", position: { x: 100, y: 100 } });
+  await page.getByRole("menu").getByRole("menuitem", { name: "Copy a picture of an area" }).click();
+  await page.waitForFunction(() => document.querySelector(".page-scroller.area-picture-on"));
+  const box = await target.boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 40 + 300, box.y + 40 + 150, { steps: 4 });
+  await page.mouse.up();
+  await page.locator(".toast", { hasText: /Copied a picture of that part of page 1|Saved that part of the page/ }).waitFor({ timeout: 10_000 });
+  const size = await page.evaluate(async () => {
+    try {
+      const [item] = await navigator.clipboard.read();
+      const bitmap = await createImageBitmap(await item.getType("image/png"));
+      return [bitmap.width, bitmap.height];
+    } catch {
+      return null;
+    }
+  });
+  // 300 × 150 CSS pixels at the zoom shown, made at 200 dots to the inch.
+  if (size) {
+    const zoom = await page.evaluate(() => window.jurapdfStore.getState().shownZoom);
+    const want = (300 / (zoom * 96 / 72)) * (200 / 72);
+    expect(Math.abs(size[0] - want) < want * 0.05 && Math.abs(size[0] / size[1] - 2) < 0.1, `the picture is the part dragged round, sharp (${size} for about ${Math.round(want)} wide)`);
+  }
+  await context.clearPermissions();
+  expect(!(await page.locator(".page-scroller.area-picture-on").count()), "copying a picture ends after one box");
+});
+
 await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
   const tabs = page.locator(".pdf-tab");
   const count = await tabs.count();

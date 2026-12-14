@@ -45,6 +45,7 @@ export function helpRows(p: Platform) {
     ["Zoom (towards the pointer)", mac ? `${k.mod} + scroll, or pinch on a trackpad` : `${k.mod} + scroll, or pinch on a trackpad`],
     ["Move round a big page", "Hold the middle mouse button (the wheel) and drag, or hold Space and drag"],
     ["Zoom into an area", "Press Z (or right-click the page), then drag a box round it; a click zooms in a step, Alt-click out"],
+    ["Copy a picture of part of a page", "Right-click the page, pick “Copy a picture of an area”, then drag a box round it"],
     ["Go to a page", "Click it in the page list on the left, or type its number in the box at the top"],
     ["Pick several pages", `${k.mod}-click them in the page list, or click one and Shift-click another for all those between`],
     ["Move pages", "Drag them up or down the page list, or use the move buttons at the top"],

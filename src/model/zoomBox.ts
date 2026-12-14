@@ -63,3 +63,27 @@ export function scrollToSpot(boxes: PageBox[], stackWidth: number, zoom: number,
 export function dragBox(x1: number, y1: number, x2: number, y2: number): { x: number; y: number; width: number; height: number } {
   return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
 }
+
+/** A part of one page, in points from its top-left as shown. */
+export interface Area {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The part of a page a box dragged out on the view covers (the page under its middle; the rest is cut off). */
+export function areaOn(boxes: PageBox[], stackWidth: number, zoom: number, box: { x: number; y: number; width: number; height: number }): Area | null {
+  const middle = spotAt(boxes, stackWidth, zoom, box.x + box.width / 2, box.y + box.height / 2);
+  if (!middle) return null;
+  const b = boxes[middle.page];
+  const k = zoom * CSS_PER_PT;
+  const left = pageLeft(b, stackWidth);
+  const x1 = Math.max(0, (box.x - left) / k);
+  const y1 = Math.max(0, (box.y - b.top) / k);
+  const x2 = Math.min(b.width / k, (box.x + box.width - left) / k);
+  const y2 = Math.min(b.height / k, (box.y + box.height - b.top) / k);
+  if (x2 - x1 < 1 || y2 - y1 < 1) return null;
+  return { page: middle.page, x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}

@@ -4857,6 +4857,10 @@ textarea.form-box {
 .page-scroller.zoom-box-on * {
   cursor: zoom-in !important;
 }
+.page-scroller.area-picture-on,
+.page-scroller.area-picture-on * {
+  cursor: crosshair !important;
+}
 .zoom-drag {
   position: absolute;
   z-index: 20;

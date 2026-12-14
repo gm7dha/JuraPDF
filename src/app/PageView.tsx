@@ -134,7 +134,9 @@ export function PageView() {
   const zoomSpot = useRef<Spot | null>(null);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
-  useViewGrab(scroller, layoutRef, zoomRef, (spot, next) => {
+  const firstRef = useRef(first);
+  firstRef.current = first;
+  useViewGrab(scroller, layoutRef, zoomRef, firstRef, (spot, next) => {
     const el = scroller.current;
     if (Math.abs(next - zoomRef.current) < 1e-6) {
       // Already as far in as it goes: just bring the spot to the middle.
