@@ -85,6 +85,7 @@ export function helpRows(p: Platform) {
     [`${k.mod} + Z (while placing)`, "Take back the last move or change to what's being placed"],
     ["Enter / Esc", "Put what's picked on the page / leave it as it was"],
     ["Z", "Zoom into an area (drag a box round it)"],
+    ["G", "Magnifying glass on or off: what's under the pointer, three times bigger"],
     ["Space (held)", "Drag to move the page round (a tap scrolls down a screenful, Shift + Space up)"],
     ["/", "Find any tool by name"],
     ["?", "Show this help"],

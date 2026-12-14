@@ -2405,6 +2405,47 @@ await step("a PDF dropped on the page list goes in where it was dropped", async 
   await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, before.steps);
 });
 
+await step("the magnifying glass shows the page three times bigger, sharp once the pointer rests", async () => {
+  await page.evaluate(() => window.jurapdfStore.getState().setZoom("width"));
+  await page.evaluate(() => (document.querySelector(".page-scroller").scrollTop = 0));
+  await page.waitForTimeout(300);
+  await page.locator(".page-scroller").focus();
+  await page.keyboard.press("g");
+  // A spot with ink on a page that's in the window (words or a box).
+  const spot = await page.evaluate(() => {
+    const scroller = document.querySelector(".page-scroller").getBoundingClientRect();
+    for (const c of document.querySelectorAll(".page.drawn .page-canvas canvas")) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < scroller.top + 20 || r.top > scroller.bottom - 20) continue;
+      const d = window.readable(c).getImageData(0, 0, c.width, c.height).data;
+      const k = c.width / r.width;
+      for (let y = Math.max(r.top, scroller.top + 20); y < Math.min(r.bottom, scroller.bottom - 20); y += 3)
+        for (let x = Math.max(r.left, scroller.left) + 10; x < Math.min(r.right, scroller.right) - 10; x += 3) {
+          const i = (Math.floor((y - r.top) * k) * c.width + Math.floor((x - r.left) * k)) * 4;
+          if (d[i] < 180) return { x, y };
+        }
+    }
+    return null;
+  });
+  expect(!!spot, "there's something dark on a page to look at");
+  await page.mouse.move(spot.x - 4, spot.y - 4);
+  await page.mouse.move(spot.x, spot.y, { steps: 2 });
+  const glass = page.locator(".magnifier");
+  await glass.waitFor({ state: "visible", timeout: 5000 });
+  await page.waitForTimeout(600);
+  // Somewhere in it there's ink (the page's own words or box), not just white.
+  const dark = await page.evaluate(() => {
+    const c = document.querySelector(".magnifier canvas");
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 200) n++;
+    return n;
+  });
+  expect(dark > 50, `the glass shows the page (${dark} dark dots)`);
+  await page.keyboard.press("Escape");
+  await glass.waitFor({ state: "detached" });
+});
+
 await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
   const tabs = page.locator(".pdf-tab");
   const count = await tabs.count();

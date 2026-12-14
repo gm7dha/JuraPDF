@@ -351,6 +351,17 @@ export async function pagePicture(doc: PDFDocumentProxy, index: number, dpi: num
 }
 
 /**
+ * Draw part of a page onto a canvas the size it already is: `scale` canvas
+ * pixels per point, the canvas's top-left at (`left`, `top`) canvas pixels from
+ * the page's top-left (the magnifying glass).
+ */
+export function drawPart(page: PDFPageProxy, canvas: HTMLCanvasElement, scale: number, left: number, top: number): RenderTask {
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("This browser couldn't draw the page.");
+  return page.render({ canvasContext: ctx, viewport: page.getViewport({ scale }), transform: [1, 0, 0, 1, -left, -top] });
+}
+
+/**
  * A picture of part of a page (points from its top-left as shown), `dpi` dots
  * to the inch (fewer for a very big part), as a PNG.
  */

@@ -3,7 +3,7 @@
  * where typing a few letters, or another program's word for it ("rotate",
  * "crop", "redact"), finds any of JuraPDF's tools, and Enter runs it.
  */
-import { startAreaPicture, startZoomBox } from "./viewTools";
+import { startAreaPicture, startZoomBox, toggleGlass } from "./viewTools";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cleanRecentTools, findTools, withRecentTool } from "../model/toolFinder";
@@ -72,6 +72,7 @@ function ownTools(): Found[] {
       { place: "View", label: "Zoom out", icon: <Icons.Minus size={16} />, run: () => s.setZoom(zoomOut(s.shownZoom)), key: shortcut(platform, "−") },
       { place: "View", label: "Fit the page's width", icon: <Icons.FitWidth size={16} />, run: () => s.setZoom("width"), key: shortcut(platform, "0") },
       { place: "View", label: "Fit the whole page", icon: <Icons.FitPage size={16} />, run: () => s.setZoom("page") },
+      { place: "View", label: "Magnifying glass", icon: <Icons.Search size={16} />, run: () => toggleGlass(), key: "G", title: "A round glass that follows the pointer and shows what's under it three times bigger" },
       { place: "View", label: "Copy a picture of an area", icon: <Icons.SavePicture size={16} />, run: () => startAreaPicture(), title: "Drag a box round part of the page to copy it as a picture, to paste into an email or a document" },
       { place: "View", label: "Zoom into an area", icon: <Icons.ZoomArea size={16} />, run: () => startZoomBox(), key: "Z", title: "Drag a box round the part of the page to see close up" },
       { place: "View", label: "Real size (100%)", icon: <Icons.Fit size={16} />, run: () => s.setZoom(1), key: shortcut(platform, "1") },
