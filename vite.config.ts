@@ -139,6 +139,8 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  // The page-drawing worker (src/pdf/drawWorker.ts) is a module, like pdf.js itself.
+  worker: { format: "es" },
   build: {
     target: "es2022",
     // pdf.js is large by nature; don't warn about it.

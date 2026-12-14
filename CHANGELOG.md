@@ -5,6 +5,16 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.65 — Flicking through scans without the wait
+
+- **Pages are now painted in the background.** Until now, the window itself painted every page, and a big scanned
+  page could keep it busy for a tenth of a second, so the wheel and arrow keys had to wait. Now two helpers working
+  beside the window paint the pages and hand each one over ready to show, so the window is always free to move.
+- **Flicking quickly through a scanned PDF is much smoother.** In our test (a page every tenth of a second), the
+  slowest pages used to take about 140 thousandths of a second to appear and about one look in eight found a blank
+  page; now they appear in about 20 and none are blank.
+- If your browser can't paint pages in the background (some older ones), JuraPDF quietly paints them the old way.
+
 ## v0.64 — Pick up where you left off, with all your PDFs
 
 - **The PDFs you had open come back together.** If you had two or more PDFs open in tabs when you closed JuraPDF,

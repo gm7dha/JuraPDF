@@ -10,7 +10,7 @@
   there: `styles.css`, `Modal`, `TopBar`'s settings menu, `popupGuard.ts`, `theme.ts`, `install.ts`, `download.ts`,
   `platform.ts`, `easterEgg.ts` and the smoke test all began as JuraCUT's. Design and roadmap: `docs/DESIGN.md`.
 - Stack: TypeScript (strict, no unused locals or parameters), React 18, Vite 5, Zustand 5. PDFs are read and drawn by
-  `pdfjs-dist` (pinned; `src/pdf/pdfjs.ts` is the only file that talks to it). Writing PDFs (watermarks and every edit
+  `pdfjs-dist` (pinned; `src/pdf/pdfjs.ts` is the only file that talks to it, besides the page-drawing worker `src/pdf/drawWorker.ts`). Writing PDFs (watermarks and every edit
   after) uses `pdf-lib` (MIT, pinned), only in `src/pdf/`. Reading words in pictures uses `tesseract.js` 5.1.1 with
   `@tesseract.js-data/eng` (Apache 2.0, pinned; Kevin chose it), only in `src/pdf/ocr.ts`, loaded on first use. Pack fonts are
   written with `@pdf-lib/fontkit` (MIT, pinned; Kevin asked for font packs), only in `src/pdf/packFonts.ts`, imported on first use
@@ -28,6 +28,9 @@
   `drawStill` hands each finished drawing to a "bitmaprenderer" canvas, so scrolling never re-copies it: read one with `pixelsOf`,
   or `window.readable` in the smoke test; the words layer waits until the page is drawn and the browser is idle; the wheel
   listener is passive unless one page at a time, Ctrl/⌘ held or a trackpad seen (`looksLikeTrackpad`); `npm run bench:scroll`).
+  v0.65: `drawStill` hands pages to two page-drawing workers (`src/pdf/drawWorker.ts`, pdf.js again, each with its own reader worker; `drawOffThread.ts`
+  sends each version's bytes on first draw (≤ 80 MB), fonts via the worker's `self.fonts`, a stand-in `ownerDocument`); a failure draws that version in the
+  window (`drawHere`), three (or no worker fonts) draw everything there; localStorage `jurapdf.drawHere` (HERE=1 in bench:flick) turns it off.
   v0.58: `drawStill` draws on an OffscreenCanvas and hands it over with `transferToImageBitmap` (falls back to a canvas once if that fails);
   kept drawings share a pixel budget (`MOST_PIXELS`, at least 8 for the version on show); a page not yet drawn shows `quickPicture`
   (another kept drawing or the thumbnail, `keepSmall`) in `.page-quick` with class `preview`; `drawAhead` goes by distance from

@@ -226,6 +226,8 @@ await step("pages and thumbnails are drawn", async () => {
   // Page 3 is landscape: wider than tall.
   const box = await page.locator('.page[data-page="3"]').boundingBox();
   expect(box && box.width > box.height, "page 3 should be landscape");
+  // Drawn by the page-drawing workers, away from the window.
+  expect((await page.evaluate(() => window.__drawnOff ?? 0)) > 0, "pages should be drawn away from the window");
 });
 
 await step("the words can be selected", async () => {
