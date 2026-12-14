@@ -192,7 +192,8 @@
   `pageCount`, `cleanNewPdf` (localStorage `jurapdf.newPdf`, name not kept); `blankPdf` in src/pdf/pages.ts, also used by Claude's
   new_pdf): `startNewPdf` (fileActions.ts) asks before losing unsaved changes, then opens the bytes through `openFile`.
 - Bring in and save out: Bring in (`insertFromFile` → `bringIn` in pageActions.ts, `pickFiles` in fileActions.ts) takes PDFs and
-  PNG/JPG (`insertPictures` in src/pdf/pages.ts: one page each, sized like its neighbours, turned to suit). `exportActions.ts`:
+  PNG/JPG (`insertPictures` in src/pdf/pages.ts: one page each, sized like its neighbours, turned to suit). v0.68: files dropped on the page list
+  go in at the drop line (`bringInAt`; Thumbnails' onDrop prevents the default so App's window drop leaves them alone). `exportActions.ts`:
   `savePagesAsPictures` (`pagePicture` in pdfjs.ts at `PICTURE_DPI` 200; several pages in a zip from `makeZip`, src/model/zip.ts,
   stored not squeezed), `saveSplit` (v0.35, `SplitDialog.tsx`; `duplicatePages`/`splitPdf` in src/pdf/pages.ts) and `saveWordsAsText` (`pageText`/`documentText`, src/model/textOut.ts). Saving goes through `writeFile`.
 - Phone photos (v0.23): every PNG/JPG goes into a PDF through `embedPicture` (src/pdf/embedPicture.ts). A JPG whose camera

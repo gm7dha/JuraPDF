@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.68 — Drop a PDF just where its pages should go
+
+- **Drag a PDF onto the page list to put its pages in.** Drag a PDF (or a PNG or JPG picture) from your computer onto
+  the page list on the left: a line shows where its pages will go, between the pages you're over. Let go and they're
+  put in right there, picked so you can see them, as one step that Undo takes back. Dropping a PDF anywhere else still
+  opens it in a tab of its own.
+
 ## v0.67 — Copy a picture of part of a page
 
 - **Copy just the part you need.** Right-click a page and pick "Copy a picture of an area" (or find it with the /

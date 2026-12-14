@@ -146,7 +146,7 @@ export function insertFromFile(): Promise<void> {
 }
 
 /** Bring in PDFs' pages and pictures (each picture as a page of its own), in the order given, after the chosen pages. */
-export async function bringIn(files: File[]): Promise<void> {
+export async function bringIn(files: File[], where?: number): Promise<void> {
   const pictures: PictureFile[] = [];
   const pdfs: File[] = [];
   for (const f of files) {
@@ -155,10 +155,12 @@ export async function bringIn(files: File[]): Promise<void> {
     if (type) pictures.push({ bytes, type, name: f.name });
     else pdfs.push(f);
   }
-  for (const f of pdfs) await insertFile(f);
+  // Each one goes after the one before (dropped on the page list: from where it was dropped).
+  let next = where;
+  for (const f of pdfs) next = await insertFile(f, next);
   if (!pictures.length) return;
   const pages = chosenPages();
-  const at = pages[pages.length - 1] + 1;
+  const at = next ?? pages[pages.length - 1] + 1;
   const bytes = await insertPictures(useStore.getState().pdf!.bytes, pictures, at);
   const label = pictures.length === 1 ? pictures[0].name : `${pictures.length} pictures`;
   await applyChange(bytes, `bring in ${label} as ${pictures.length === 1 ? "a page" : "pages"}`);
@@ -168,13 +170,14 @@ export async function bringIn(files: File[]): Promise<void> {
   s.showToast(`Brought in ${label} as ${pictures.length === 1 ? "a new page" : `${pictures.length} new pages`}. Save to keep ${pictures.length === 1 ? "it" : "them"}.`, "success");
 }
 
-async function insertFile(file: File): Promise<void> {
+/** Bring in a PDF's pages (after the chosen pages, or at `where`); gives where the next one would go. */
+async function insertFile(file: File, where?: number): Promise<number | undefined> {
   const other = new Uint8Array(await file.arrayBuffer());
   if (!looksLikePdf(other)) {
     throw new PageProblem(isPdfName(file.name) ? `${file.name} doesn't look like a PDF inside. It may be damaged.` : `${file.name} isn't a PDF or a PNG or JPG picture, so it can't be brought in.`);
   }
   const pages = chosenPages();
-  const at = pages[pages.length - 1] + 1;
+  const at = where ?? pages[pages.length - 1] + 1;
   const out = await insertPdf(useStore.getState().pdf!.bytes, other, file.name, at);
   const label = `${out.added} ${out.added === 1 ? "page" : "pages"} from ${file.name}`;
   await applyChange(out.bytes, `bring in ${label}`);
@@ -182,6 +185,12 @@ async function insertFile(file: File): Promise<void> {
   s.setSelected(Array.from({ length: out.added }, (_, k) => at + k));
   s.goToPage(at);
   s.showToast(`Brought in ${label}. Save to keep ${out.added === 1 ? "it" : "them"}.`, "success");
+  return where === undefined ? undefined : at + out.added;
+}
+
+/** PDFs or pictures dropped on the page list: their pages go in just where they were dropped. */
+export function bringInAt(files: File[], at: number): Promise<void> {
+  return run("bring the pages in", () => bringIn(files, at));
 }
 
 /** Put copies of the chosen pages just after them. */

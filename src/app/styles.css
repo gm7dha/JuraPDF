@@ -4868,3 +4868,8 @@ textarea.form-box {
   background: color-mix(in srgb, var(--accent, #2f6fde) 12%, transparent);
   pointer-events: none;
 }
+
+/* Files dragged over the page list go in where the line shows, so the "drop to open" card stands aside (v0.68). */
+.app:has(.thumb.drop-before, .thumb.drop-after) .drop-overlay {
+  display: none;
+}

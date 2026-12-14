@@ -53,6 +53,7 @@ export function helpRows(p: Platform) {
     ["Select and copy words", `Drag across them, then ${k.mod} + C`],
     ["Highlight, underline or cross out words", "Drag across them, then use the little bar that appears by them"],
     ["Change something you added", "Click it (the pointer shows a hand over it): drag it, its round handles, or use its bar"],
+    ["Put another PDF's pages in", "Drop the PDF (or a picture) onto the page list, between the pages where it should go"],
     ["Open a PDF", "Drag it onto the window (drop several to open them all, each in its own tab)"],
     ["Right-click a page", "A short list of what you can do there (with words picked: copy, highlight, link, black out)"],
     ["Back to where you were", "Your mouse's back and forward buttons, or the “Back to page” chip after a jump"],
