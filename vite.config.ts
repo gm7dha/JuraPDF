@@ -145,6 +145,19 @@ export default defineConfig({
     target: "es2022",
     // pdf.js is large by nature; don't warn about it.
     chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        // The big libraries go in files of their own. They hardly ever change, so after an update the browser keeps
+        // its saved copies and only fetches JuraPDF's own (much smaller) part again.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/node_modules\/(pdf-lib|@pdf-lib\/(standard-fonts|upng)|pako)\//.test(id)) return "pdf-lib";
+          if (id.includes("node_modules/pdfjs-dist/")) return "pdfjs";
+          if (/node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)) return "react";
+          return undefined;
+        },
+      },
+    },
   },
   test: {
     environment: "node",
