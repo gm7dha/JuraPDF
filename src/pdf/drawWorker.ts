@@ -46,6 +46,7 @@ function forgetOld(): void {
     if (docs.size <= KEEP) break;
     if (busy.get(id)) continue;
     docs.delete(id);
+    scope.postMessage({ type: "closed", doc: id });
     doc.then((d) => d.destroy()).catch(() => {});
   }
 }
@@ -66,14 +67,20 @@ function open(id: number, bytes: Uint8Array, password?: string): void {
     isImageDecoderSupported: true,
     ownerDocument: stand as unknown as Document,
   }).promise;
-  doc.catch(() => docs.delete(id));
+  doc.then(
+    () => docs.get(id) === doc && scope.postMessage({ type: "opened", doc: id }),
+    () => {
+      docs.delete(id);
+      scope.postMessage({ type: "closed", doc: id });
+    },
+  );
   docs.set(id, doc);
   forgetOld();
 }
 
 async function draw(m: Extract<ToDrawer, { type: "draw" }>): Promise<void> {
   const doc = docs.get(m.doc);
-  if (!doc) throw new Error("not open");
+  if (!doc) throw Object.assign(new Error("not open"), { name: "NotOpen" });
   // Most recently used last, so it's kept longest.
   docs.delete(m.doc);
   docs.set(m.doc, doc);
@@ -114,7 +121,7 @@ scope.addEventListener("message", (e) => {
   } else if (m.type === "draw") {
     draw(m).catch((err: unknown) => {
       const name = err instanceof Error ? err.name : "Error";
-      scope.postMessage({ type: "failed", job: m.job, cancelled: name === "RenderingCancelledException", message: String(err) });
+      scope.postMessage({ type: "failed", job: m.job, cancelled: name === "RenderingCancelledException", message: String(err), notOpen: name === "NotOpen" });
     });
   }
 });

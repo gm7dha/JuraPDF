@@ -2,7 +2,7 @@
  * How quick JuraPDF feels with a big PDF: builds a long PDF (500 pages of
  * words and drawings), drops it on the built app in headless Chromium and
  * times opening, the first page showing, jumping far, zooming, a page change
- * and Undo. Run `npm run build` first, then `node scripts/bench.mjs`.
+ * and Undo. Run `npm run build` first, then `node scripts/bench.mjs` (HERE=1 draws in the window).
  */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -46,6 +46,9 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
 page.on("pageerror", (e) => console.log("page error", e.message));
 await page.goto(`http://127.0.0.1:4175${base}?smoke`);
+// HERE=1: pages drawn in the window, not the page-drawing workers (to compare).
+if (process.env.HERE) await page.evaluate(() => localStorage.setItem("jurapdf.drawHere", "1"));
+if (process.env.DRAWERS) await page.evaluate((n) => localStorage.setItem("jurapdf.drawers", n), process.env.DRAWERS);
 await page.getByText("Open a PDF to get started").waitFor();
 
 const results = [];

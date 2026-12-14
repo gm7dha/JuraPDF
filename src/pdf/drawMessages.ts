@@ -8,4 +8,7 @@ export type ToDrawer =
 export type FromDrawer =
   | { type: "ready"; works: boolean }
   | { type: "drawn"; job: number; picture: ImageBitmap }
-  | { type: "failed"; job: number; cancelled: boolean; message: string };
+  | { type: "failed"; job: number; cancelled: boolean; message: string; notOpen?: boolean }
+  /** A version is read and ready to draw, or was let go (only a few are kept). */
+  | { type: "opened"; doc: number }
+  | { type: "closed"; doc: number };

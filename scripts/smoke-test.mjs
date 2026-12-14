@@ -226,8 +226,18 @@ await step("pages and thumbnails are drawn", async () => {
   // Page 3 is landscape: wider than tall.
   const box = await page.locator('.page[data-page="3"]').boundingBox();
   expect(box && box.width > box.height, "page 3 should be landscape");
-  // Drawn by the page-drawing workers, away from the window.
-  expect((await page.evaluate(() => window.__drawnOff ?? 0)) > 0, "pages should be drawn away from the window");
+  // Drawn by the page-drawing workers, away from the window, once they've read the PDF (the first pages are drawn
+  // in the window meanwhile): zoom in and out so the pages are drawn again.
+  let off = false;
+  for (let i = 0; i < 10 && !off; i++) {
+    await page.evaluate((k) => window.jurapdfStore.getState().setZoom(k % 2 ? "width" : 1.1), i);
+    off = await page
+      .waitForFunction(() => (window.__drawnOff ?? 0) > 0, null, { timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  await page.evaluate(() => window.jurapdfStore.getState().setZoom("width"));
+  expect(off, "pages should be drawn away from the window");
 });
 
 await step("the words can be selected", async () => {

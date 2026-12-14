@@ -5,6 +5,14 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.71 — The first page shows sooner
+
+- **Opening a PDF shows its first page sooner** (about a sixth of a second sooner on a 500-page PDF in our test). The
+  first pages of a PDF just opened, or just changed, are now drawn straight away while the background painters read
+  it, and they take over from there.
+- **Fixed:** after a lot of changes and Undo, the background painters could stop helping, so flicking slowed down
+  again until JuraPDF was reloaded.
+
 ## v0.70 — A magnifying glass
 
 - **Look closer without zooming.** Press G (or right-click a page and pick "Magnifying glass") and a round glass
