@@ -549,6 +549,14 @@ export const Icons = {
     </Svg>
   ),
   /** Find words: a magnifying glass. */
+  /** Zoom into an area: a magnifying glass over a dotted box. */
+  ZoomArea: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3 9V4h5M3 14v1M14 3h1" strokeDasharray="2 2" />
+      <circle cx="13" cy="13" r="5" />
+      <path d="m17 17 4 4M11 13h4M13 11v4" />
+    </Svg>
+  ),
   Search: (p: IconProps) => (
     <Svg {...p}>
       <circle cx="10.5" cy="10.5" r="6" />

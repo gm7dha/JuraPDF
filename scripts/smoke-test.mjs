@@ -2303,6 +2303,44 @@ await step("a scanned PDF: JuraPDF offers to read its words, and they can then b
   await page.keyboard.press("Escape");
 });
 
+await step("moving round a page: zoom into an area, then grab and drag the view", async () => {
+  await page.evaluate(() => window.jurapdfStore.getState().setZoom("page"));
+  await page.waitForTimeout(300);
+  const before = await page.evaluate(() => window.jurapdfStore.getState().shownZoom);
+  await page.locator(".page-scroller").click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("z");
+  await page.waitForFunction(() => document.querySelector(".page-scroller.zoom-box-on"));
+  const box = await page.locator('.page[data-page="1"]').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForFunction((z) => window.jurapdfStore.getState().shownZoom > z * 2, before, { timeout: 5000 });
+  expect(!(await page.locator(".page-scroller.zoom-box-on").count()), "zooming into an area ends after one box");
+  // The middle button grabs the view: dragging up moves further down the page.
+  const scroller = page.locator(".page-scroller");
+  const at = await scroller.evaluate((el) => ({ top: el.scrollTop, left: el.scrollLeft }));
+  const r = await scroller.boundingBox();
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(r.x + r.width / 2 - 60, r.y + r.height / 2 - 120, { steps: 5 });
+  await page.mouse.up({ button: "middle" });
+  const moved = await scroller.evaluate((el) => ({ top: el.scrollTop, left: el.scrollLeft }));
+  expect(Math.abs(moved.top - at.top - 120) < 3 && Math.abs(moved.left - at.left - 60) < 3, `the view follows the drag: ${JSON.stringify({ at, moved })}`);
+  // Space held: the left button grabs too, and nothing is picked or opened on the page.
+  await page.keyboard.down(" ");
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2 + 80, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up(" ");
+  const back = await scroller.evaluate((el) => el.scrollTop);
+  expect(Math.abs(moved.top - 80 - back) < 3, `Space and drag moves the view back up (${moved.top} → ${back})`);
+  expect(await page.evaluate(() => !window.jurapdfStore.getState().draft), "nothing was opened on the page");
+  await page.evaluate(() => window.jurapdfStore.getState().setZoom("width"));
+});
+
 await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
   const tabs = page.locator(".pdf-tab");
   const count = await tabs.count();

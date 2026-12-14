@@ -43,6 +43,8 @@ export function helpRows(p: Platform) {
     ["Scroll through the pages", "Scroll wheel, trackpad, or drag the scroll bar"],
     ["One whole page at a time", "The one-page button at the top: then scrolling, the arrow keys and Page Up / Down flip pages"],
     ["Zoom (towards the pointer)", mac ? `${k.mod} + scroll, or pinch on a trackpad` : `${k.mod} + scroll, or pinch on a trackpad`],
+    ["Move round a big page", "Hold the middle mouse button (the wheel) and drag, or hold Space and drag"],
+    ["Zoom into an area", "Press Z (or right-click the page), then drag a box round it; a click zooms in a step, Alt-click out"],
     ["Go to a page", "Click it in the page list on the left, or type its number in the box at the top"],
     ["Pick several pages", `${k.mod}-click them in the page list, or click one and Shift-click another for all those between`],
     ["Move pages", "Drag them up or down the page list, or use the move buttons at the top"],
@@ -80,6 +82,8 @@ export function helpRows(p: Platform) {
     [`${k.mod} + D`, "Copy what's picked"],
     [`${k.mod} + Z (while placing)`, "Take back the last move or change to what's being placed"],
     ["Enter / Esc", "Put what's picked on the page / leave it as it was"],
+    ["Z", "Zoom into an area (drag a box round it)"],
+    ["Space (held)", "Drag to move the page round (a tap scrolls down a screenful, Shift + Space up)"],
     ["/", "Find any tool by name"],
     ["?", "Show this help"],
   ];

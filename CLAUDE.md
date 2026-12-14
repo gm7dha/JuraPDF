@@ -270,6 +270,9 @@
   (PageView's onContextMenu: picked words → copy/highlight/link/black out/find; a kept item → change/copy/delete via `clickPage`;
   else add words/note here + `pageTools`) and `thumbMenu`. A page that isn't picked becomes the current page (picks let go).
   `PageBadge` in PageView ("Page 3 of 12", sticky at the scroller's bottom) shows for a moment when `currentPage` changes.
+- Moving round big pages (v0.66, `src/app/viewTools.ts`, used by PageView): middle-button drag or Space + drag grabs the view (a Space tap
+  scrolls a screenful); Zoom into an area (`useViewTools.zoomBox`, key Z, page right-click list, Find a tool) drags a box, `src/model/zoomBox.ts`
+  pure (`spotAt`, `zoomForBox`, `scrollToSpot`), and PageView's zoom layout effect scrolls the spot to the middle (`zoomSpot`).
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.

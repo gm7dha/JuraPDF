@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.66 — Move round big pages
+
+- **Grab the page and move it.** Hold down the middle mouse button (the wheel) and drag, and the page follows your
+  hand, as in CAD programs. Or hold Space and drag with the left button. A quick tap of Space still scrolls down a
+  screenful (Shift + Space up), and with one page at a time it turns to the next page at the bottom.
+- **Zoom into an area.** Press Z (or right-click a page and pick "Zoom into an area"), then drag a box round the part
+  you want to see close up: it fills the window. A plain click zooms in one step right there, Alt + click zooms out.
+  Esc leaves without zooming.
+
 ## v0.65 — Flicking through scans without the wait
 
 - **Pages are now painted in the background.** Until now, the window itself painted every page, and a big scanned
