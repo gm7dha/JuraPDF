@@ -32,6 +32,10 @@ export function HelpDialog() {
         night; printing and saving aren't changed by it.
       </p>
       <p>
+        To move round a big page (a drawing, say), <strong>grab it</strong>: hold the middle mouse button (the wheel) and drag, or hold Space and drag. <strong>Zoom into an area</strong> (press
+        <kbd>Z</kbd>, or right-click the page) lets you drag a box round the part you want to see close up; a click zooms in a step there, Alt+click out.
+      </p>
+      <p>
         <strong>Print</strong> can write <strong>UNCONTROLLED DOCUMENT</strong> and words of your own (such as a work order number) across every printed page. Only the printout is
         marked; your PDF isn't changed. It can also put 2 or 4 pages on each sheet of paper, smaller.
       </p>

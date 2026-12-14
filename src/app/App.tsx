@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
+import { startZoomBox } from "./viewTools";
 import { anyUnsavedChanges, useStore } from "../model/store";
 import { isPdfName, nameFromFileName, PDF_MIME } from "../model/pdfFile";
 import { stepPdfTab, TabBar } from "./TabBar";
@@ -401,6 +402,11 @@ function useShortcuts() {
         if (key === "m") {
           e.preventDefault();
           startMeasuring();
+          return;
+        }
+        if (key === "z") {
+          e.preventDefault();
+          startZoomBox();
           return;
         }
         if (key === "k") {

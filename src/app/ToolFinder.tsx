@@ -3,6 +3,7 @@
  * where typing a few letters, or another program's word for it ("rotate",
  * "crop", "redact"), finds any of JuraPDF's tools, and Enter runs it.
  */
+import { startZoomBox } from "./viewTools";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cleanRecentTools, findTools, withRecentTool } from "../model/toolFinder";
@@ -71,6 +72,7 @@ function ownTools(): Found[] {
       { place: "View", label: "Zoom out", icon: <Icons.Minus size={16} />, run: () => s.setZoom(zoomOut(s.shownZoom)), key: shortcut(platform, "−") },
       { place: "View", label: "Fit the page's width", icon: <Icons.FitWidth size={16} />, run: () => s.setZoom("width"), key: shortcut(platform, "0") },
       { place: "View", label: "Fit the whole page", icon: <Icons.FitPage size={16} />, run: () => s.setZoom("page") },
+      { place: "View", label: "Zoom into an area", icon: <Icons.ZoomArea size={16} />, run: () => startZoomBox(), key: "Z", title: "Drag a box round the part of the page to see close up" },
       { place: "View", label: "Real size (100%)", icon: <Icons.Fit size={16} />, run: () => s.setZoom(1), key: shortcut(platform, "1") },
       { place: "View", label: s.onePage ? "Pages one under another" : "One page at a time", icon: <Icons.OnePage size={16} />, run: () => s.setOnePage(!s.onePage) },
       { place: "View", label: s.sideBySide && !s.onePage ? "Pages one under another" : "Pages side by side", icon: <Icons.TwoPages size={16} />, run: () => s.setSideBySide(!(s.sideBySide && !s.onePage)) },

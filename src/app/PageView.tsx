@@ -10,6 +10,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useStore } from "../model/store";
+import { scrollToSpot, type Spot } from "../model/zoomBox";
+import { useViewGrab } from "./viewTools";
 import { CSS_PER_PT, PAGE_MARGIN_Y, currentPageAt, keepSpotInView, layoutPages, pagesAhead, pagesInView, resolveZoom, WHEEL_PAUSE, looksLikeTrackpad, wheelFlip, wheelResting, type PageBox, type Size } from "../model/zoom";
 import { drawStill, drawTextLayer, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { drawAhead, drawQueue, keepCanvas, keptCanvas, quickPicture, readingPage, warmAround } from "./pageCanvases";
@@ -128,10 +130,34 @@ export function PageView() {
   const anchor = useRef(0);
   const before = useRef<{ boxes: PageBox[]; width: number; zoom: number } | null>(null);
 
+  // Zooming into an area: the spot to bring to the middle of the window once the new zoom is laid out.
+  const zoomSpot = useRef<Spot | null>(null);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useViewGrab(scroller, layoutRef, zoomRef, (spot, next) => {
+    const el = scroller.current;
+    if (Math.abs(next - zoomRef.current) < 1e-6) {
+      // Already as far in as it goes: just bring the spot to the middle.
+      const lay = layoutRef.current;
+      const middle = el && scrollToSpot(lay.boxes, Math.max(el.clientWidth, lay.width), next, spot, el.clientWidth, el.clientHeight);
+      if (el && middle) el.scrollTo(middle);
+      return;
+    }
+    zoomSpot.current = spot;
+    useStore.getState().setZoom(next);
+  });
+
   useLayoutEffect(() => {
     const el = scroller.current;
     const prev = before.current;
-    if (el && prev && prev.zoom !== zoom && prev.boxes.length === layout.boxes.length) {
+    const spot = zoomSpot.current;
+    zoomSpot.current = null;
+    const middle = el && spot ? scrollToSpot(layout.boxes, Math.max(el.clientWidth, layout.width), zoom, spot, el.clientWidth, el.clientHeight) : null;
+    if (el && middle) {
+      el.scrollTop = middle.top;
+      el.scrollLeft = middle.left;
+      scrollPos.current = { top: el.scrollTop, left: el.scrollLeft };
+    } else if (el && prev && prev.zoom !== zoom && prev.boxes.length === layout.boxes.length) {
       const top = keepSpotInView(prev.boxes, layout.boxes, scrollPos.current.top, anchor.current);
       const middle = scrollPos.current.left + el.clientWidth / 2;
       const left = Math.max(0, (middle * layout.width) / Math.max(1, prev.width) - el.clientWidth / 2);
@@ -200,8 +226,6 @@ export function PageView() {
 
   // Ctrl + scroll (or a trackpad pinch) zooms towards the pointer.
   // One page at a time: the wheel flips pages (once the page has scrolled as far as it goes, if it's zoomed in).
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
   const onePageRef = useRef(onePage);
   onePageRef.current = onePage;
   /** Listen to the wheel in the way that's needed now (set by the effect below). */

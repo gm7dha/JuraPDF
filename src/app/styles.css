@@ -4842,3 +4842,25 @@ textarea.form-box {
   gap: 8px;
   margin: 2px 0 12px;
 }
+
+/* Grabbing the view (middle button, or Space and drag) and zooming into an area (v0.66). */
+.page-scroller.grab-ready,
+.page-scroller.grab-ready * {
+  cursor: grab !important;
+}
+.page-scroller.grabbing,
+.page-scroller.grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.page-scroller.zoom-box-on,
+.page-scroller.zoom-box-on * {
+  cursor: zoom-in !important;
+}
+.zoom-drag {
+  position: absolute;
+  z-index: 20;
+  border: 1.5px dashed var(--accent, #2f6fde);
+  background: color-mix(in srgb, var(--accent, #2f6fde) 12%, transparent);
+  pointer-events: none;
+}

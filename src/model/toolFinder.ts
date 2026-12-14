@@ -19,6 +19,9 @@ export interface FindableTool {
  */
 export const OTHER_WORDS: Record<string, string[]> = {
   rotate: ["turn"],
+  marquee: ["zoom into an area"],
+  magnify: ["zoom into an area", "zoom in"],
+  pan: ["zoom into an area"],
   tab: ["open pdf", "close this pdf"],
   switch: ["next open pdf"],
   exit: ["close this pdf"],
