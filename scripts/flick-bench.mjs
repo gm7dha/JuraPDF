@@ -4,7 +4,10 @@
  * headless Chromium and presses a key FLIPS times, GAP ms apart: → in the
  * usual view, ↓ with one page at a time (ONE=1). For each flip it notes how
  * long until something showed on the new page (a quick picture counts) and
- * until it was sharp, and how often the page in the window was blank.
+ * until it was sharp, how often the page in the window was blank, how long the
+ * flips really took (a busy window holds up the keys) and how long the window
+ * was busy in all ("long tasks"). HERE=1 draws pages in the window, not in the
+ * page-drawing workers, to compare.
  * Run `npm run build` first, then `npm run bench:flick`.
  */
 import { createServer } from "node:http";
@@ -38,7 +41,7 @@ await new Promise((r) => server.listen(4177, "127.0.0.1", r));
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: Number(process.env.DPR || 2) });
 const page = await ctx.newPage();
-await page.goto(`http://127.0.0.1:4177${base}?smoke${process.env.NOWARM ? "&nowarm" : ""}`);
+await page.goto(`http://127.0.0.1:4177${base}?smoke${process.env.NOWARM ? "&nowarm" : ""}${process.env.HERE ? "&drawhere" : ""}`);
 await page.getByText("Open a PDF to get started").waitFor();
 
 const doc = await PDFDocument.create();
@@ -89,6 +92,7 @@ for (let p = 0; p < PAGES; p++) {
 const pdf = Buffer.from(await doc.save());
 await page.evaluate((one) => {
   if (window.location.search.includes("nowarm")) localStorage.setItem("jurapdf.noWarm", "1");
+  if (window.location.search.includes("drawhere")) localStorage.setItem("jurapdf.drawHere", "1");
   localStorage.setItem("jurapdf.onePage", one ? "1" : "0");
   window.jurapdfStore.getState().setOnePage(one);
 }, ONE);
@@ -101,7 +105,10 @@ await page.evaluate(async (b64) => {
 await page.waitForFunction(() => document.querySelector('.page[data-page="1"].drawn'), null, { timeout: 60000 });
 await page.waitForTimeout(1500);
 await page.evaluate(() => {
-  const w = (window.__flick = { asked: {}, seen: {}, sharp: {}, blank: 0, samples: 0 });
+  const w = (window.__flick = { asked: {}, seen: {}, sharp: {}, blank: 0, samples: 0, busy: 0 });
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) w.busy += e.duration;
+  }).observe({ type: "longtask" });
   const tick = () => {
     const cur = window.jurapdfStore.getState().currentPage + 1;
     const p = document.querySelector(`.page[data-page="${cur}"]`);
@@ -117,11 +124,13 @@ await page.evaluate(() => {
 });
 await page.mouse.move(700, 500);
 const key = ONE ? "ArrowDown" : "ArrowRight";
+const loopStart = Date.now();
 for (let i = 0; i < FLIPS; i++) {
   await page.evaluate(() => (window.__flick.asked[window.jurapdfStore.getState().currentPage + 2] = performance.now()));
   await page.keyboard.press(key);
   await page.waitForTimeout(GAP);
 }
+const loopMs = Date.now() - loopStart;
 await page.waitForTimeout(1500);
 const r = await page.evaluate(() => {
   cancelAnimationFrame(window.__flick.raf);
@@ -138,12 +147,14 @@ console.log(
     view: ONE ? "one page" : "scrolling",
     scans: SCANS,
     gap: GAP,
+    msPerFlip: Math.round(loopMs / FLIPS),
     showP50: q(seen, 0.5),
     showP95: q(seen, 0.95),
     sharpP50: q(sharp, 0.5),
     sharpP95: q(sharp, 0.95),
     flickedPastBlank: asked.filter((n) => !r.seen[n]).length,
     blankShare: (r.blank / Math.max(1, r.samples)).toFixed(2),
+    windowBusyMs: Math.round(r.busy),
   }),
 );
 await browser.close();

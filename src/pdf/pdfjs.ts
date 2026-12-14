@@ -6,6 +6,7 @@
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import workerUrl from "virtual:pdfjs-worker-url";
+import { canDrawOff, drawHere, drawOff, noteForDrawing } from "./drawOffThread";
 
 import type { Size } from "../model/zoom";
 import { formBoxesFrom, type FormBox } from "../model/forms";
@@ -47,7 +48,10 @@ export async function loadPdf(bytes: Uint8Array, password?: string): Promise<PDF
     isImageDecoderSupported: true,
   });
   try {
-    return await task.promise;
+    const doc = await task.promise;
+    // Pages are drawn away from the window where the browser allows (see drawWorker.ts).
+    noteForDrawing(linkOf(doc), bytes, workerUrl, password);
+    return doc;
   } catch (e) {
     if (e instanceof Error && e.name === "PasswordException") {
       throw new NeedsPassword((e as Error & { code?: number }).code === pdfjs.PasswordResponses.INCORRECT_PASSWORD);
@@ -66,6 +70,9 @@ export async function pageSizes(doc: PDFDocumentProxy): Promise<Size[]> {
   });
 }
 
+/** pdf.js's own link between a document and its pages (the same object for both). */
+const linkOf = (of: PDFDocumentProxy | PDFPageProxy): object => (of as unknown as { _transport: object })._transport;
+
 /** Largest canvas we draw, in pixels (big canvases crash some browsers, Safari especially). */
 const MAX_PIXELS = 16_000_000;
 
@@ -74,11 +81,9 @@ const MAX_PIXELS = 16_000_000;
  * high-resolution screens. Returns the task so it can be cancelled.
  */
 export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement | OffscreenCanvas, cssScale: number, pixelRatio = window.devicePixelRatio || 1): RenderTask {
-  const viewport = page.getViewport({ scale: cssScale });
-  let ratio = pixelRatio;
-  if (viewport.width * viewport.height * ratio * ratio > MAX_PIXELS) ratio = Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height));
-  canvas.width = Math.max(1, Math.floor(viewport.width * ratio));
-  canvas.height = Math.max(1, Math.floor(viewport.height * ratio));
+  const { viewport, ratio, width, height } = drawSize(page, cssScale, pixelRatio);
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d", { alpha: false }) as CanvasRenderingContext2D | null;
   if (!ctx) throw new Error("This browser couldn't draw the page.");
   return page.render({
@@ -88,13 +93,73 @@ export function drawPage(page: PDFPageProxy, canvas: HTMLCanvasElement | Offscre
   });
 }
 
+/** How big a page's drawing is, in pixels, and how many pixels to a CSS pixel. */
+function drawSize(page: PDFPageProxy, cssScale: number, pixelRatio: number) {
+  const viewport = page.getViewport({ scale: cssScale });
+  let ratio = pixelRatio;
+  if (viewport.width * viewport.height * ratio * ratio > MAX_PIXELS) ratio = Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height));
+  return { viewport, ratio, width: Math.max(1, Math.floor(viewport.width * ratio)), height: Math.max(1, Math.floor(viewport.height * ratio)) };
+}
+
+/** A finished picture on a still ("bitmaprenderer") canvas, or an ordinary one where there are none. */
+function stillOf(picture: ImageBitmap): HTMLCanvasElement {
+  const still = document.createElement("canvas");
+  still.width = picture.width;
+  still.height = picture.height;
+  const shower = still.getContext("bitmaprenderer");
+  if (shower) shower.transferFromImageBitmap(picture);
+  else {
+    still.getContext("2d")?.drawImage(picture, 0, 0);
+    picture.close();
+  }
+  return still;
+}
+
+/**
+ * Draw a page as a still picture, away from the window where the browser
+ * allows it (so scrolling never waits on it), else in the window (`drawHereStill`).
+ */
+export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = window.devicePixelRatio || 1): { promise: Promise<HTMLCanvasElement>; cancel(): void } {
+  const link = linkOf(page);
+  if (!canDrawOff(link)) return drawHereStill(page, cssScale, pixelRatio);
+  const { ratio, width, height } = drawSize(page, cssScale, pixelRatio);
+  const off = drawOff(link, page.pageNumber - 1, cssScale, ratio, width, height);
+  let cancelled = false;
+  let cancelAgain = () => {};
+  const promise = off.promise.then(
+    (picture) => {
+      if (cancelled) {
+        picture.close();
+        throw Object.assign(new Error("Rendering cancelled"), { name: "RenderingCancelledException" });
+      }
+      return stillOf(picture);
+    },
+    (e: unknown) => {
+      if (isCancelled(e) || cancelled) throw e;
+      // Couldn't be drawn away from the window: this version is drawn here from now on.
+      drawHere(link);
+      const again = drawHereStill(page, cssScale, pixelRatio);
+      cancelAgain = again.cancel;
+      return again.promise;
+    },
+  );
+  return {
+    promise,
+    cancel: () => {
+      cancelled = true;
+      off.cancel();
+      cancelAgain();
+    },
+  };
+}
+
 /**
  * Draw a page as a still picture: drawn on a canvas that isn't on the page, then
  * handed to a "bitmaprenderer" canvas. The browser shows a still picture as it
  * is, instead of copying the whole drawing again each time the window is painted
  * (which made scrolling stutter). Same sizes as `drawPage`.
  */
-export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = window.devicePixelRatio || 1): { promise: Promise<HTMLCanvasElement>; cancel(): void } {
+function drawHereStill(page: PDFPageProxy, cssScale: number, pixelRatio: number): { promise: Promise<HTMLCanvasElement>; cancel(): void } {
   // Drawn off the page where the browser allows it, so the finished drawing is handed over as it is,
   // without being copied (copying a big page took the browser a twentieth of a second or more each time).
   const off = typeof OffscreenCanvas === "function" && offscreenWorks ? new OffscreenCanvas(1, 1) : null;
@@ -134,7 +199,7 @@ export function drawStill(page: PDFPageProxy, cssScale: number, pixelRatio = win
       if (off && !isCancelled(e)) {
         offscreenWorks = false;
         if (!cancelled) {
-          const again = drawStill(page, cssScale, pixelRatio);
+          const again = drawHereStill(page, cssScale, pixelRatio);
           cancelAgain = again.cancel;
           return again.promise;
         }
