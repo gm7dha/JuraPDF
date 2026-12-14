@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragBox, scrollToSpot, spotAt, zoomForBox } from "../src/model/zoomBox";
+import { areaOn, dragBox, scrollToSpot, spotAt, zoomForBox } from "../src/model/zoomBox";
 import { CSS_PER_PT, MAX_ZOOM, layoutPages } from "../src/model/zoom";
 
 describe("zooming into an area", () => {
@@ -35,5 +35,17 @@ describe("zooming into an area", () => {
 
   it("makes a box whichever way the drag went", () => {
     expect(dragBox(50, 60, 10, 20)).toEqual({ x: 10, y: 20, width: 40, height: 40 });
+  });
+
+  it("finds the part of a page a box covers, cut off at the page's edges", () => {
+    const k = CSS_PER_PT;
+    const left = stack / 2 - boxes[0].width / 2;
+    const area = areaOn(boxes, stack, 1, { x: left - 20, y: boxes[0].top + 100 * k, width: 120 * k + 20, height: 50 * k })!;
+    expect(area.page).toBe(0);
+    expect(area.x).toBe(0);
+    expect(area.y).toBeCloseTo(100, 5);
+    expect(area.width).toBeCloseTo(120, 0);
+    expect(area.height).toBeCloseTo(50, 5);
+    expect(areaOn(boxes, stack, 1, { x: 0, y: 0, width: 2, height: 2 })).toBeNull();
   });
 });

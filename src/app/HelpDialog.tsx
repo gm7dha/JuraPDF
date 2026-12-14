@@ -34,6 +34,8 @@ export function HelpDialog() {
       <p>
         To move round a big page (a drawing, say), <strong>grab it</strong>: hold the middle mouse button (the wheel) and drag, or hold Space and drag. <strong>Zoom into an area</strong> (press
         <kbd>Z</kbd>, or right-click the page) lets you drag a box round the part you want to see close up; a click zooms in a step there, Alt+click out.
+        <strong> Copy a picture of an area</strong> (right-click the page) works the same way: drag a box, and that part of the page is copied as a picture, ready to paste into an
+        email or a document.
       </p>
       <p>
         <strong>Print</strong> can write <strong>UNCONTROLLED DOCUMENT</strong> and words of your own (such as a work order number) across every printed page. Only the printout is

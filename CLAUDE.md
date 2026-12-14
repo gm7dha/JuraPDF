@@ -273,6 +273,9 @@
 - Moving round big pages (v0.66, `src/app/viewTools.ts`, used by PageView): middle-button drag or Space + drag grabs the view (a Space tap
   scrolls a screenful); Zoom into an area (`useViewTools.zoomBox`, key Z, page right-click list, Find a tool) drags a box, `src/model/zoomBox.ts`
   pure (`spotAt`, `zoomForBox`, `scrollToSpot`), and PageView's zoom layout effect scrolls the spot to the middle (`zoomSpot`).
+  v0.67 Copy a picture of an area (`area: "picture"`, right-click list, Find a tool): `areaOn` → `copyAreaPicture` (exportActions.ts,
+  `areaPicture` in pdfjs.ts at `PICTURE_DPI`; ClipboardItem given the picture's promise at once, else saved as PNG). Smoke: grant clipboard
+  permissions only inside that step (granting some refuses the rest, which broke the Connect to Claude advice).
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.

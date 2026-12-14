@@ -1,25 +1,34 @@
 /**
  * Moving around big pages (drawings especially): grab the view and move it
- * (hold the middle mouse button, or hold Space and drag), and zoom into an
- * area by dragging a box round it (key Z, or the zoom-into-area button).
+ * (hold the middle mouse button, or hold Space and drag), zoom into an area
+ * by dragging a box round it (key Z), or copy a picture of an area the same way.
  */
 import { useEffect, type RefObject } from "react";
 import { create } from "zustand";
 
 import { useStore } from "../model/store";
 import { zoomIn, zoomOut, type PageBox } from "../model/zoom";
-import { dragBox, LEAST_BOX, spotAt, zoomForBox, type Spot } from "../model/zoomBox";
+import { areaOn, dragBox, LEAST_BOX, spotAt, zoomForBox, type Spot } from "../model/zoomBox";
+import { copyAreaPicture } from "./exportActions";
 
-export const useViewTools = create<{ zoomBox: boolean }>(() => ({ zoomBox: false }));
+/** What the next box dragged out on the pages is for: zooming into it, or copying a picture of it. */
+export const useViewTools = create<{ area: "zoom" | "picture" | null }>(() => ({ area: null }));
 
 /** Zoom into an area: the next drag on the pages (a click zooms in one step there). */
 export function startZoomBox(): void {
   if (!useStore.getState().pdf) return;
-  useViewTools.setState({ zoomBox: !useViewTools.getState().zoomBox });
+  useViewTools.setState({ area: useViewTools.getState().area === "zoom" ? null : "zoom" });
+}
+
+/** Copy a picture of an area: the next drag on the pages. */
+export function startAreaPicture(): void {
+  if (!useStore.getState().pdf) return;
+  useViewTools.setState({ area: useViewTools.getState().area === "picture" ? null : "picture" });
+  useStore.getState().showToast("Drag a box round the part of the page to copy as a picture (Esc to stop).", "info");
 }
 
 export function stopZoomBox(): void {
-  useViewTools.setState({ zoomBox: false });
+  useViewTools.setState({ area: null });
 }
 
 /** Typing, or a button that Space would press: Space is theirs. */
@@ -40,9 +49,10 @@ function swallowNextClick(): void {
 
 /**
  * Grabbing and zooming into areas on the scrolling view. `zoomTo` is told the
- * spot to put in the middle of the window and the zoom to show it at.
+ * spot to put in the middle of the window and the zoom to show it at; `first`
+ * is the page laid out first (one page at a time, the page on show).
  */
-export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: RefObject<{ boxes: PageBox[]; width: number }>, zoom: RefObject<number>, zoomTo: (spot: Spot, zoom: number) => void): void {
+export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: RefObject<{ boxes: PageBox[]; width: number }>, zoom: RefObject<number>, first: RefObject<number>, zoomTo: (spot: Spot, zoom: number) => void): void {
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -93,6 +103,7 @@ export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: 
         Object.assign(shown.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.width}px`, height: `${b.height}px` });
       };
       const up = (ev: PointerEvent) => {
+        const mode = useViewTools.getState().area;
         shown.remove();
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerup", up);
@@ -102,9 +113,14 @@ export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: 
         if (ev.type === "pointercancel") return;
         const b = dragBox(x1, y1, x2, y2);
         const z = zoom.current ?? 1;
+        const lay = layout.current;
+        if (mode === "picture") {
+          const area = lay && areaOn(lay.boxes, Math.max(el.clientWidth, lay.width), z, b);
+          if (area) copyAreaPicture({ ...area, page: area.page + (first.current ?? 0) });
+          return;
+        }
         const small = b.width < LEAST_BOX || b.height < LEAST_BOX;
         const next = small ? (ev.altKey ? zoomOut(z) : zoomIn(z)) : zoomForBox(z, b.width, b.height, el.clientWidth, el.clientHeight);
-        const lay = layout.current;
         const spot = lay && spotAt(lay.boxes, Math.max(el.clientWidth, lay.width), z, b.x + b.width / 2, b.y + b.height / 2);
         if (spot) zoomTo(spot, next);
       };
@@ -119,7 +135,7 @@ export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: 
         e.preventDefault();
         e.stopPropagation();
         grab(e);
-      } else if (e.button === 0 && useViewTools.getState().zoomBox && !typingIn(e.target)) {
+      } else if (e.button === 0 && useViewTools.getState().area && !typingIn(e.target)) {
         e.preventDefault();
         e.stopPropagation();
         boxOut(e);
@@ -130,7 +146,7 @@ export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: 
 
     const keyDown = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (e.key === "Escape" && useViewTools.getState().zoomBox) {
+      if (e.key === "Escape" && useViewTools.getState().area) {
         stopZoomBox();
         return;
       }
@@ -160,7 +176,10 @@ export function useViewGrab(scroller: RefObject<HTMLDivElement | null>, layout: 
       spaceHeld = false;
       el.classList.remove("grab-ready");
     };
-    const zoomBoxShown = useViewTools.subscribe((t) => el.classList.toggle("zoom-box-on", t.zoomBox));
+    const zoomBoxShown = useViewTools.subscribe((t) => {
+      el.classList.toggle("zoom-box-on", t.area === "zoom");
+      el.classList.toggle("area-picture-on", t.area === "picture");
+    });
 
     el.addEventListener("pointerdown", down, { capture: true });
     el.addEventListener("mousedown", noCircle);

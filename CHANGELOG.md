@@ -5,6 +5,13 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.67 — Copy a picture of part of a page
+
+- **Copy just the part you need.** Right-click a page and pick "Copy a picture of an area" (or find it with the /
+  key), then drag a box round a detail of a drawing, a table or a signature. A sharp picture of exactly that part is
+  copied, ready to paste into an email, a report or a chat. If your browser won't copy pictures, it's saved as a PNG
+  picture instead.
+
 ## v0.66 — Move round big pages
 
 - **Grab the page and move it.** Hold down the middle mouse button (the wheel) and drag, and the page follows your

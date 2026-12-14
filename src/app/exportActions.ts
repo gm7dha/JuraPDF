@@ -10,7 +10,8 @@ import { makeZip } from "../model/zip";
 import { partName } from "../model/pages";
 import { splitPdf } from "../pdf/pages";
 import { LockedPdf } from "../pdf/watermark";
-import { pagePicture, pageTextBits } from "../pdf/pdfjs";
+import { areaPicture, pagePicture, pageTextBits } from "../pdf/pdfjs";
+import type { Area } from "../model/zoomBox";
 import { safeFileName } from "./download";
 import { writeFile, type FileKind } from "./fileActions";
 
@@ -102,4 +103,33 @@ export async function saveSplit(groups: number[][], titles?: (string | undefined
   } finally {
     busy = false;
   }
+}
+
+/**
+ * Copy a picture of part of a page, to paste into an email or a document. If the
+ * browser won't put pictures on the clipboard, it's saved as a PNG instead.
+ */
+export function copyAreaPicture(area: Area): void {
+  const s = useStore.getState();
+  const doc = s.pdf?.doc;
+  if (!doc) return;
+  const index = area.page;
+  // Made at once (a promise of the picture), while the browser still counts it as the click's doing.
+  const picture = areaPicture(doc, index, area, PICTURE_DPI);
+  const name = `${baseName()} - page ${index + 1} (part).png`;
+  const saveInstead = async () => {
+    try {
+      saidSaved("that part of the page", await writeFile(await picture, name, KINDS.png));
+    } catch {
+      say("Sorry, that part of the page couldn't be made into a picture.", "error");
+    }
+  };
+  if (typeof ClipboardItem !== "function" || !navigator.clipboard?.write) {
+    void saveInstead();
+    return;
+  }
+  navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]).then(
+    () => say(`Copied a picture of that part of page ${index + 1}: paste it into an email or a document.`, "success"),
+    () => void saveInstead(),
+  );
 }
