@@ -2374,6 +2374,35 @@ await step("copy a picture of part of a page, from the right-click list", async 
   expect(!(await page.locator(".page-scroller.area-picture-on").count()), "copying a picture ends after one box");
 });
 
+await step("a PDF dropped on the page list goes in where it was dropped", async () => {
+  const before = await page.evaluate(() => ({ count: window.jurapdfStore.getState().pdf.sizes.length, tabs: window.jurapdfStore.getState().tabs.length, steps: window.jurapdfStore.getState().past.length }));
+  const thumb = page.locator('.thumb[data-thumb="2"]');
+  await thumb.scrollIntoViewIfNeeded();
+  const box = await thumb.boundingBox();
+  // A copy of the PDF itself, dropped on the top half of page 2: its pages go in before page 2.
+  await page.evaluate(
+    async ({ x, y }) => {
+      const bytes = window.jurapdfStore.getState().pdf.bytes;
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], "Dropped.pdf", { type: "application/pdf" }));
+      const at = document.elementFromPoint(x, y);
+      for (const type of ["dragenter", "dragover"]) at.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: x, clientY: y }));
+      await new Promise((r) => setTimeout(r, 50));
+      at.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    },
+    { x: box.x + box.width / 2, y: box.y + box.height * 0.25 },
+  );
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n + 1, before.steps, { timeout: 15_000 });
+  const after = await page.evaluate(() => ({ count: window.jurapdfStore.getState().pdf.sizes.length, tabs: window.jurapdfStore.getState().tabs.length, selected: window.jurapdfStore.getState().selected, label: window.jurapdfStore.getState().past.at(-1).label }));
+  const added = after.count - before.count;
+  expect(added === before.count, `all the dropped PDF's pages went in (${added})`);
+  expect(after.selected[0] === 1 && after.selected.length === added, `they went in just before page 2 (${JSON.stringify(after.selected)})`);
+  expect(after.tabs === before.tabs, "the dropped PDF wasn't opened in a tab of its own");
+  expect(/from Dropped\.pdf/.test(after.label), `the Undo step says what came in: ${after.label}`);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction((n) => window.jurapdfStore.getState().past.length === n, before.steps);
+});
+
 await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
   const tabs = page.locator(".pdf-tab");
   const count = await tabs.count();

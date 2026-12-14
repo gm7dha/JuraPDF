@@ -24,7 +24,7 @@ import { distanceFromWindow } from "../model/drawQueue";
 /** Thumbnails wait behind every page near the main window. */
 const THUMBS_AFTER = 1e6;
 import { thumbMenu } from "./pageMenus";
-import { movePagesTo } from "./pageActions";
+import { bringInAt, movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";
 import { usePageLabels } from "./labelActions";
 
@@ -105,9 +105,11 @@ export function Thumbnails() {
   const picked = new Set(selected);
 
   const onDragOver = (e: DragEvent, i: number) => {
-    if (!dragging) return;
+    // Files from the computer can be dropped between pages too (not only pages moved within the list).
+    const files = !dragging && e.dataTransfer.types.includes("Files");
+    if (!dragging && !files) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
+    e.dataTransfer.dropEffect = files ? "copy" : "move";
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
     // In the grid pages go side by side, so it's which half across.
     const before = layoutRef.current.lefts ? e.clientX < box.left + box.width / 2 : e.clientY < box.top + box.height / 2;
@@ -115,6 +117,14 @@ export function Thumbnails() {
     if (at !== dropAt) setDropAt(at);
   };
   const onDrop = (e: DragEvent) => {
+    if (!dragging && dropAt !== null && e.dataTransfer.files.length) {
+      // Dropped files: brought in here, not opened in a tab of their own.
+      e.preventDefault();
+      const at = dropAt;
+      setDropAt(null);
+      void bringInAt([...e.dataTransfer.files], at);
+      return;
+    }
     if (!dragging || dropAt === null) return;
     e.preventDefault();
     const pages = dragging;

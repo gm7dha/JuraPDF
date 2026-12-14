@@ -42,7 +42,7 @@ export function HelpDialog() {
         marked; your PDF isn't changed. It can also put 2 or 4 pages on each sheet of paper, smaller.
       </p>
       <p>
-        <strong>Watermark</strong> saves words or a picture into the pages. The <strong>Pages</strong> list in the bar under the top bar turns, moves, deletes, adds and trims pages, brings in pages from another PDF, and
+        <strong>Watermark</strong> saves words or a picture into the pages. The <strong>Pages</strong> list in the bar under the top bar turns, moves, deletes, adds and trims pages, brings in pages from another PDF (or drop a PDF or a picture onto the page list, just where you want its pages to go), and
         saves some pages as a new PDF. <strong>Copy pages</strong> puts a copy just after them, and <strong>Split into several PDFs</strong> shares the pages out into new PDFs (every so many pages, or at each bookmark), saved in a zip file. Less-used tools (form boxes, headers and footers, black out, compare, make smaller and more) are in the <strong>More</strong> list beside it. They work on the pages picked in the page list, or else the page you're on. <strong>Undo</strong> takes back any change.
       </p>
       <p>
