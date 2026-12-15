@@ -5,6 +5,17 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.72 — Pages that scroll by themselves
+
+- **Scroll by itself**, for hands-free reading: right-click a page and pick "Scroll by itself" (or press Ctrl+Shift+H,
+  or find it with /). The pages glide slowly up the window; ↑ makes it slower, ↓ faster (nine speeds, remembered),
+  and Esc or Stop ends it. A small bar shows the speed with Pause and Stop buttons. You can still scroll by hand while
+  it runs: it carries on from wherever you moved to.
+- With **one page at a time** (or full screen) it turns the pages for you every few seconds instead, quicker at
+  higher speeds. A zoomed-in page is scrolled down first, then turned.
+- **Ctrl+G goes to a page**: the page number box is ready to type in. (With words found in the search bar, Ctrl+G
+  still goes to the next place found.)
+
 ## v0.71 — The first page shows sooner
 
 - **Opening a PDF shows its first page sooner** (about a sixth of a second sooner on a 500-page PDF in our test). The

@@ -284,6 +284,10 @@
   permissions only inside that step (granting some refuses the rest, which broke the Connect to Claude advice).
   v0.70 Magnifying glass (`Magnifier.tsx` in App, `useViewTools.glass`, `toggleGlass`, key G): the page's own canvas stretched while moving,
   then `drawPart` (pdfjs.ts) sharp after 120 ms at rest.
+- Scroll by itself (v0.72, `src/app/autoScroll.ts`, own zustand store `useAutoScroll`; `src/model/autoScroll.ts` pure: `SCROLL_SPEEDS`,
+  `PAGE_SECONDS`, `scrollBy`; speed in localStorage `jurapdf.scrollSpeed`): a rAF loop moves `.page-scroller` (a hand scroll, a wheel or
+  a key holds it 450 ms, then it carries on from there); one page at a time it turns pages. `ScrollBar.tsx` in float-bars; Ctrl+Shift+H,
+  right-click list, Find a tool; while on, ↑/↓ change speed and Esc stops (App's shortcuts). Ctrl+G focuses the page number box.
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.

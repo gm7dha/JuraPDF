@@ -20,6 +20,8 @@ import { MeasureBar } from "./MeasureBar";
 import { finishMeasure, startMeasuring, stopMeasuring, undoPoint } from "./measureActions";
 import { LinkBar } from "./LinkBar";
 import { AloudBar } from "./AloudBar";
+import { ScrollBar } from "./ScrollBar";
+import { changeScrollSpeed, stopAutoScroll, toggleAutoScroll, useAutoScroll } from "./autoScroll";
 import { startLinking } from "./linkActions";
 import { startTrimming } from "./trimActions";
 import { startNoting } from "./noteActions";
@@ -127,6 +129,7 @@ export function App() {
             <MeasureBar />
             <LinkBar />
             <AloudBar />
+            <ScrollBar />
             <ScanBar />
           </div>
           {fullScreen && <FullScreenBar />}
@@ -348,6 +351,13 @@ function useShortcuts() {
         openSearch();
         return;
       }
+      // Scroll by itself (Acrobat's key for it too).
+      if (mod && !e.altKey && e.shiftKey && key === "h" && s.pdf) {
+        if (document.querySelector('[aria-modal="true"]')) return;
+        e.preventDefault();
+        toggleAutoScroll();
+        return;
+      }
       if (mod && !e.altKey && key === "h" && s.pdf) {
         if (document.querySelector('[aria-modal="true"]')) return;
         e.preventDefault();
@@ -365,6 +375,16 @@ function useShortcuts() {
         e.preventDefault();
         stepChange(e.shiftKey ? -1 : 1);
         return;
+      }
+      // Go to a page: the page number box, ready to type in.
+      if (mod && !e.altKey && !e.shiftKey && key === "g" && s.pdf && !document.querySelector('[aria-modal="true"]')) {
+        const box = document.querySelector<HTMLInputElement>('input[aria-label="Page number"]');
+        if (box) {
+          e.preventDefault();
+          box.focus();
+          box.select();
+          return;
+        }
       }
       // Find a tool: Ctrl+/ anywhere, or / when nothing is being typed.
       if (mod && !e.altKey && e.key === "/" && !document.querySelector('[aria-modal="true"]')) {
@@ -509,6 +529,19 @@ function useShortcuts() {
         e.preventDefault();
         stopFullScreen();
         return;
+      }
+      // While the pages scroll by themselves: ↑ slower, ↓ faster, Esc stops.
+      if (useAutoScroll.getState().on && !mod && !s.placing && !s.draft) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          stopAutoScroll();
+          return;
+        }
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          changeScrollSpeed(e.key === "ArrowUp" ? -1 : 1);
+          return;
+        }
       }
       const last = s.pdf.sizes.length - 1;
       if ((e.key === "Delete" || e.key === "Backspace") && s.selected.length) void deleteChosen();

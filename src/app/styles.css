@@ -3263,6 +3263,12 @@ textarea.form-box {
   pointer-events: none;
 }
 
+.scroll-speed {
+  min-width: 6.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .aloud-rate {
   display: inline-flex;
   align-items: center;

@@ -14,6 +14,7 @@ import { startFullScreen } from "./fullScreen";
 import { closePdfTab, stepPdfTab } from "./TabBar";
 import { Icons } from "./icons";
 import { detectPlatform, shortcut } from "./platform";
+import { toggleAutoScroll, useAutoScroll } from "./autoScroll";
 import { canReadAloud, startReadingAloud } from "./readAloud";
 import { openSearch } from "./searchActions";
 import { nightPages, resolveTheme, setNightPages, setThemeChoice, themeChoice } from "./theme";
@@ -78,6 +79,8 @@ function ownTools(): Found[] {
       { place: "View", label: "Real size (100%)", icon: <Icons.Fit size={16} />, run: () => s.setZoom(1), key: shortcut(platform, "1") },
       { place: "View", label: s.onePage ? "Pages one under another" : "One page at a time", icon: <Icons.OnePage size={16} />, run: () => s.setOnePage(!s.onePage) },
       { place: "View", label: s.sideBySide && !s.onePage ? "Pages one under another" : "Pages side by side", icon: <Icons.TwoPages size={16} />, run: () => s.setSideBySide(!(s.sideBySide && !s.onePage)) },
+      { place: "View", label: useAutoScroll.getState().on ? "Stop scrolling by itself" : "Scroll by itself", icon: <Icons.AutoScroll size={16} />, run: () => toggleAutoScroll(), key: shortcut(platform, "H", { shift: true }), title: "The pages glide up the window by themselves for hands-free reading (↑ slower, ↓ faster, Esc stops)" },
+      { place: "View", label: "Go to a page", icon: <Icons.Down size={16} />, run: () => document.querySelector<HTMLInputElement>('input[aria-label="Page number"]')?.focus(), key: shortcut(platform, "G") },
       { place: "View", label: "Read full screen", icon: <Icons.FullScreen size={16} />, run: () => void startFullScreen(), key: shortcut(platform, "L") },
       { place: "View", label: s.sidebar ? "Hide the page list" : "Show the page list", icon: <Icons.Sidebar size={16} />, run: () => s.toggleSidebar() },
       { place: "Side panel", label: "Bookmarks", icon: <Icons.Bookmark size={16} />, run: () => (useStore.setState({ sidebar: true }), s.setSidePane("bookmarks")) },

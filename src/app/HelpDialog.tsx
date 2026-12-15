@@ -29,7 +29,8 @@ export function HelpDialog() {
       <p>
         For reading, the buttons beside the zoom show <strong>one page at a time</strong>, <strong>pages side by side</strong> like an open book, or{" "}
         <strong>Read full screen</strong> (just the pages; Space flips them, Escape leaves). Settings (the cog) can show the pages dark with light words for reading at
-        night; printing and saving aren't changed by it.
+        night; printing and saving aren't changed by it. <strong>Scroll by itself</strong> (right-click the page, or {platform === "mac" ? "⇧⌘H" : "Ctrl+Shift+H"}) glides the
+        pages up the window for hands-free reading; ↑ and ↓ make it slower and faster, and Esc stops. One page at a time, it turns the pages every few seconds instead.
       </p>
       <p>
         To move round a big page (a drawing, say), <strong>grab it</strong>: hold the middle mouse button (the wheel) and drag, or hold Space and drag. <strong>Zoom into an area</strong> (press
