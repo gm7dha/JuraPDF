@@ -2456,6 +2456,38 @@ await step("the magnifying glass shows the page three times bigger, sharp once t
   await glass.waitFor({ state: "detached" });
 });
 
+await step("scroll by itself: the pages glide up, faster with ↓, and Esc stops; Ctrl+G goes to a page", async () => {
+  await page.evaluate(() => window.jurapdfStore.getState().setZoom("width"));
+  await page.evaluate(() => (document.querySelector(".page-scroller").scrollTop = 0));
+  await page.waitForTimeout(300);
+  await page.locator(".page-scroller").focus();
+  await page.keyboard.press("Control+Shift+H");
+  const bar = page.locator(".scroll-bar");
+  await bar.waitFor({ state: "visible", timeout: 5000 });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const speed = await page.locator(".scroll-speed").textContent();
+  expect(/Speed 6 of 9/.test(speed ?? ""), `two steps faster (${speed})`);
+  await page.waitForTimeout(1200);
+  const top = await page.evaluate(() => document.querySelector(".page-scroller").scrollTop);
+  expect(top > 20, `the pages scrolled by themselves (${top} px)`);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Escape");
+  await bar.waitFor({ state: "detached" });
+  const after = await page.evaluate(() => document.querySelector(".page-scroller").scrollTop);
+  await page.waitForTimeout(400);
+  const still = await page.evaluate(() => document.querySelector(".page-scroller").scrollTop);
+  expect(Math.abs(still - after) < 2, `stopped (${after} → ${still})`);
+  await page.locator(".page-scroller").focus();
+  await page.keyboard.press("Control+G");
+  const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+  expect(focused === "Page number", `Ctrl+G is ready to type a page number (${focused})`);
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.jurapdfStore.getState().currentPage === 1, null, { timeout: 5000 });
+});
+
 await step("several PDFs open at once, each in its own tab, with its own page and Undo", async () => {
   const tabs = page.locator(".pdf-tab");
   const count = await tabs.count();

@@ -137,6 +137,12 @@ export const Icons = {
       <path d="M12 19V5M5 12l7-7 7 7" />
     </Svg>
   ),
+  AutoScroll: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M12 7.5v7M9 11.5l3 3 3-3" />
+    </Svg>
+  ),
   Down: (p: IconProps) => (
     <Svg {...p}>
       <path d="M12 5v14M5 12l7 7 7-7" />

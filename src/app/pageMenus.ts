@@ -9,6 +9,7 @@ import { keptAt } from "../model/additions";
 import { pagesLabel } from "../model/pages";
 import { useStore } from "../model/store";
 import { keptIn, keptKnown } from "../pdf/items";
+import { toggleAutoScroll, useAutoScroll } from "./autoScroll";
 import { clickPage, deleteDraft, duplicateDraft, highlightPicked, placeAt, startWords } from "./addActions";
 import { openContextMenu } from "./ContextMenu";
 import { savePagesAsPictures } from "./exportActions";
@@ -124,6 +125,7 @@ export function pageMenu(e: { clientX: number; clientY: number; preventDefault()
         { label: "Zoom into an area", icon: icon(Icons.ZoomArea), run: startZoomBox, key: "Z", title: "Drag a box round the part of the page to see close up" },
         { label: "Magnifying glass", icon: icon(Icons.Search), run: toggleGlass, key: "G", title: "A round glass that follows the pointer and shows what's under it three times bigger (Esc or G puts it away)" },
         { label: "Copy a picture of an area", icon: icon(Icons.SavePicture), run: startAreaPicture, title: "Drag a box round part of the page to copy it as a picture, to paste into an email or a document" },
+        { label: useAutoScroll.getState().on ? "Stop scrolling by itself" : "Scroll by itself", icon: icon(Icons.AutoScroll), run: toggleAutoScroll, group: true, title: "The pages glide up the window by themselves for hands-free reading (↑ slower, ↓ faster, Esc stops)" },
       ];
   openContextMenu(e.clientX, e.clientY, hit ? "What you added" : `Page ${page + 1}`, [...mine, ...pageTools(page)]);
 }
