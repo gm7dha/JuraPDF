@@ -12,9 +12,17 @@ export interface DrawJob {
   run(): Promise<void>;
 }
 
+/**
+ * Jobs this far off or more (the page list's pictures, pages drawn ahead of time) are "for later": only one of
+ * them is drawn at a time, so a page coming into the window always finds a free place straight away.
+ */
+export const LATER = 1e6;
+
 export class DrawQueue {
   private waiting: DrawJob[] = [];
   busy = 0;
+  /** How many of those busy are jobs for later. */
+  private busyLater = 0;
 
   /**
    * `longest`: after this many ms a drawing still going no longer holds its place, so the next can start. pdf.js can
@@ -52,8 +60,12 @@ export class DrawQueue {
           best = i;
         }
       });
+      const later = bestDistance >= LATER;
+      // Keep a place free for the pages in the window (unless there's only one place).
+      if (later && this.atOnce > 1 && this.busyLater >= this.atOnce - 1) return;
       const [job] = this.waiting.splice(best, 1);
       this.busy++;
+      if (later) this.busyLater++;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const tooLong = new Promise<void>((done) => {
         timer = setTimeout(done, this.longest);
@@ -61,6 +73,7 @@ export class DrawQueue {
       void Promise.race([job.run().catch(() => {}), tooLong]).finally(() => {
         clearTimeout(timer);
         this.busy--;
+        if (later) this.busyLater--;
         this.next();
       });
     }

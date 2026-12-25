@@ -5,6 +5,17 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.73.1 — Opens sooner, and the page in the window always comes first
+
+- **The first PDF you open shows sooner** (about a sixth sooner in our test with a 500-page PDF). The part of
+  JuraPDF that reads PDFs now gets ready while the start screen is sitting there, instead of when you open one.
+- **The page you're looking at is always drawn first.** The little pictures in the page list, and pages drawn
+  ahead of time, now take only one of the two drawing places, so a page coming into the window never waits behind
+  them. Jumping to a far page right after opening is quicker too.
+- **Stepping through with the arrow keys** (with the pages one under another) now draws the next few pages ahead,
+  as one page at a time already did, so they're ready when you get there.
+- Checked: while a PDF just sits open, JuraPDF does no work at all, so it doesn't run your battery down.
+
 ## v0.73 — Save to OneDrive on an iPad
 
 - **On an iPad or iPhone, Save now asks where to put the PDF**: OneDrive, Save to Files, or any other app that takes

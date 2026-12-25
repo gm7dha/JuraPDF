@@ -9,6 +9,7 @@ import { keepRecentUpToDate } from "./app/recentFiles";
 import { isInstalledApp } from "./app/install";
 import { PACK_FONTS } from "./model/fontPack";
 import { warmFontkit } from "./pdf/packFonts";
+import { warmReader } from "./pdf/pdfjs";
 import { installTooltips } from "./app/tooltips";
 
 const root = document.getElementById("root");
@@ -44,7 +45,12 @@ if (import.meta.env.PROD && isInstalledApp()) {
 }
 
 // The windows (dialogs) are fetched once the app has started (they're left out of the first download).
-window.addEventListener("load", fetchDialogsLater);
+// So do the PDF reader's helpers (they run beside the window), ready for the first PDF opened.
+window.addEventListener("load", () => {
+  fetchDialogsLater();
+  if ("requestIdleCallback" in window) requestIdleCallback(() => warmReader(), { timeout: 1500 });
+  else setTimeout(warmReader, 300);
+});
 
 // Recent PDFs (kept in this browser) for the start screen.
 keepRecentUpToDate();

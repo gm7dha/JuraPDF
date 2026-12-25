@@ -1,10 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { DrawQueue, distanceFromWindow } from "../src/model/drawQueue";
+import { DrawQueue, LATER, distanceFromWindow } from "../src/model/drawQueue";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe("DrawQueue", () => {
+  it("draws only one job for later at a time, keeping a place for a page coming into the window", async () => {
+    const q = new DrawQueue(2);
+    const started: number[] = [];
+    const finish: (() => void)[] = [];
+    const job = (d: number) => ({ distance: () => d, run: () => new Promise<void>((done) => (started.push(d), finish.push(done))) });
+    q.add(job(LATER));
+    q.add(job(LATER + 1));
+    await tick();
+    expect(started).toEqual([LATER]);
+    q.add(job(0));
+    await tick();
+    expect(started).toEqual([LATER, 0]);
+    finish.shift()!();
+    await tick();
+    expect(started).toEqual([LATER, 0, LATER + 1]);
+    // With one place only, a job for later still runs.
+    const one = new DrawQueue(1);
+    let ran = false;
+    one.add({ distance: () => LATER, run: async () => void (ran = true) });
+    await tick();
+    expect(ran).toBe(true);
+  });
+
   it("draws the nearest pages first, a couple at a time", async () => {
     const q = new DrawQueue(2);
     const order: number[] = [];
