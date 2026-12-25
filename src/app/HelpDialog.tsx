@@ -201,6 +201,24 @@ export function HelpDialog() {
           ))}
         </tbody>
       </table>
+      <h3 className="help-heading">On an iPad: OneDrive and other cloud folders</h3>
+      <ul className="small help-steps">
+        <li>
+          <b>To open:</b> tap Open, then Browse, and pick OneDrive under Locations. The list belongs to the iPad, so JuraPDF can only open what the iPad shows there.
+        </li>
+        <li>
+          <b>If OneDrive isn't in the list:</b> open the OneDrive app once and check you're signed in. Then in the iPad's own Files app tap Browse, the ⋯ button, Edit, and
+          switch OneDrive on.
+        </li>
+        <li>
+          <b>If it's there but its folders won't open:</b> switch it off in that same list, restart the iPad, and switch it on again. If that doesn't help, deleting the OneDrive
+          app and installing it again often does. (Anything already in OneDrive online is safe, but let it finish uploading first.)
+        </li>
+        <li>
+          <b>To save:</b> tap Save and pick OneDrive from the row of apps, or Save to Files. If OneDrive's folders are greyed out in Save to Files, use the OneDrive app in the row
+          instead.
+        </li>
+      </ul>
       <h3 className="help-heading">Use JuraPDF with Claude</h3>
       <p className="small">
         Ask Claude, in the Claude desktop app, to do things with your PDFs in plain English. For example: "put a DRAFT watermark on every page", "join these two PDFs", "turn the

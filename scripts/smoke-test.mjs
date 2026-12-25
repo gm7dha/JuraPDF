@@ -394,6 +394,37 @@ await step("saving", async () => {
   await page.locator(".save-state", { hasText: "Saved" }).waitFor();
 });
 
+await step("saving on an iPad: the Share list is offered, asking for another tap when it's needed", async () => {
+  // A stand-in for the iPad's Share list, which turns down the first try as if the tap was too long ago.
+  await page.evaluate(() => {
+    window.shared = [];
+    const fake = {
+      platform: "MacIntel",
+      maxTouchPoints: 5,
+      canShare: () => true,
+      share: async (d) => {
+        window.shared.push(d.files[0].name);
+        if (window.shared.length === 1) throw new DOMException("no", "NotAllowedError");
+      },
+    };
+    for (const [k, value] of Object.entries(fake)) Object.defineProperty(navigator, k, { value, configurable: true });
+  });
+  try {
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const ready = page.getByRole("dialog", { name: "Ready to save" });
+    await ready.waitFor();
+    if (process.env.SMOKE_SCREENSHOT) await page.screenshot({ path: "smoke-ready-to-save.png" });
+    await ready.getByRole("button", { name: "Choose where to save" }).click();
+    await ready.waitFor({ state: "detached" });
+    const shared = await page.evaluate(() => window.shared);
+    expect(shared.join() === "Smoke test.pdf,Smoke test.pdf", `shared ${shared}`);
+  } finally {
+    await page.evaluate(() => {
+      for (const k of ["platform", "maxTouchPoints", "canShare", "share"]) delete navigator[k];
+    });
+  }
+});
+
 await step("adding a watermark, undo and redo, and saving it", async () => {
   await page.getByRole("button", { name: "Watermark" }).click();
   const dialog = page.getByRole("dialog", { name: "Watermark" });

@@ -32,6 +32,7 @@ import { closeSearch, openSearch, step } from "./searchActions";
 import { stepChange } from "./compareActions";
 import { SidePanel } from "./SidePanel";
 import { TopBar } from "./TopBar";
+import { useShareReady } from "./shareOut";
 import { stopFullScreen, toggleFullScreen } from "./fullScreen";
 import { forgetRecent, openAllAgain, openRecent, useHadOpen, useRecent } from "./recentFiles";
 import { sizeLabel, whenLabel } from "../model/recent";
@@ -61,6 +62,7 @@ const DetailsDialog = lazy(() => import("./DetailsDialog").then((m) => ({ defaul
 const FormBoxesDialog = lazy(() => import("./FormBoxesDialog").then((m) => ({ default: m.FormBoxesDialog })));
 const SplitDialog = lazy(() => import("./SplitDialog").then((m) => ({ default: m.SplitDialog })));
 const StampDialog = lazy(() => import("./StampDialog").then((m) => ({ default: m.StampDialog })));
+const ShareReadyDialog = lazy(() => import("./ShareReadyDialog").then((m) => ({ default: m.ShareReadyDialog })));
 const WhatsNewDialog = lazy(() => import("./WhatsNewDialog").then((m) => ({ default: m.WhatsNewDialog })));
 const DIALOG_FILES = [
   () => import("./HelpDialog"),
@@ -83,6 +85,7 @@ const DIALOG_FILES = [
   () => import("./FormBoxesDialog"),
   () => import("./SplitDialog"),
   () => import("./StampDialog"),
+  () => import("./ShareReadyDialog"),
   () => import("./WhatsNewDialog"),
 ];
 export function fetchDialogsLater(): void {
@@ -103,6 +106,7 @@ export function App() {
   const fullScreen = useStore((s) => s.fullScreen && !!s.pdf);
   const organize = useStore((s) => s.organize);
   const tabbed = useStore((s) => s.tabs.length > 1);
+  const shareReady = useShareReady((s) => !!s.waiting);
   const dropping = useDropToOpen();
   useShortcuts();
   useWarnBeforeLeaving();
@@ -167,6 +171,7 @@ export function App() {
       {dialog === "split" && <SplitDialog />}
       {dialog === "stamp" && <StampDialog />}
       {dialog === "whatsNew" && <WhatsNewDialog />}
+      {shareReady && <ShareReadyDialog />}
       </Suspense>
       {dialog === "findTool" && <ToolFinder />}
       <ContextMenu />

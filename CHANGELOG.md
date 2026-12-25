@@ -5,6 +5,15 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
+## v0.73 — Save to OneDrive on an iPad
+
+- **On an iPad or iPhone, Save now asks where to put the PDF**: OneDrive, Save to Files, or any other app that takes
+  PDFs. Before, it could only go to the Downloads folder. Everything else that saves a file (some pages as a new
+  PDF, pictures, a locked copy and so on) does the same. If a file takes a while to make, a small "Ready to save"
+  window asks for one more tap first, as the iPad insists on it.
+- **Help has a new part for iPads**: how to open PDFs from OneDrive, and what to do when OneDrive is missing from
+  the list or its folders won't open (those are settings on the iPad, which JuraPDF can't change).
+
 ## v0.72 — Pages that scroll by themselves
 
 - **Scroll by itself**, for hands-free reading: right-click a page and pick "Scroll by itself" (or press Ctrl+Shift+H,
