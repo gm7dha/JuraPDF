@@ -3,7 +3,7 @@
  *
  * In Chrome and Edge this uses the browser's real Open and Save windows.
  * Other browsers (Safari, Firefox) open with the ordinary file picker and
- * save by downloading.
+ * save by downloading, or through the Share list on an iPad.
  */
 import { isPdfName, looksLikePdf, openProblem, PDF_EXTENSION, PDF_MIME, nameFromFileName } from "../model/pdfFile";
 import { useStore } from "../model/store";
@@ -13,6 +13,7 @@ import { primeForEditing, sizesNow } from "../pdf/watermark";
 import { blankPdf } from "../pdf/pages";
 import { newPageSize, pageCount, type NewPdfChoice } from "../model/newPdf";
 import { downloadFile, safeFileName } from "./download";
+import { isIPadOrIPhone, shareFile } from "./shareOut";
 
 /** From this many pages on, page sizes are read with pdf-lib when opening (see sizesNow). */
 const MANY_PAGES = 300;
@@ -94,7 +95,8 @@ export interface FileKind {
 export const PDF_KIND: FileKind = { description: "PDF document", mime: PDF_MIME, ext: PDF_EXTENSION };
 
 /**
- * Write a file to the computer: the Save window where there is one, else a
+ * Write a file to the computer: the Save window where there is one, the Share
+ * list on an iPad or iPhone (shareOut.ts: OneDrive, Save to Files…), else a
  * download. Gives the name it was saved as and whether it was downloaded, or
  * null if the Save window was closed.
  */
@@ -111,6 +113,11 @@ export async function writeFile(data: Blob, suggested: string, kind: FileKind): 
       if (isCancel(e)) return null;
       throw e;
     }
+  }
+  if (isIPadOrIPhone()) {
+    const shared = await shareFile(data, suggested, kind.mime);
+    if (shared === "cancelled") return null;
+    if (shared === "shared") return { name: suggested, downloaded: false };
   }
   downloadFile(data, suggested, kind.mime);
   return { name: suggested, downloaded: true };

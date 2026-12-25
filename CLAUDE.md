@@ -31,7 +31,7 @@
   v0.65: `drawStill` hands pages to two page-drawing workers (`src/pdf/drawWorker.ts`, pdf.js again, each with its own reader worker; `drawOffThread.ts`
   sends each version's bytes on first draw (≤ 80 MB), fonts via the worker's `self.fonts`, a stand-in `ownerDocument`); a failure draws that version in the
   window (`drawHere`), three (or no worker fonts) draw everything there; localStorage `jurapdf.drawHere` (HERE=1 in bench:flick and bench) turns it off.
-  v0.73: `warmReader` (pdfjs.ts, from main.tsx at idle after load) starts pdf.js's reader worker early (open ~440 → ~370 ms on 500 pages; starting
+  v0.73.1: `warmReader` (pdfjs.ts, from main.tsx at idle after load) starts pdf.js's reader worker early (open ~440 → ~370 ms on 500 pages; starting
   the drawing workers early too gained nothing). `drawQueue` jobs at or past `LATER` (thumbnails, drawAhead, warmAround) share one place, so
   the other is free for pages near the window; pages one under another also `drawAhead` the next three pages when `currentPage` changes.
   Reading pdf-lib's sizes alongside pdf.js's open gained nothing (both need the main thread). Bench noise here is ±80 ms: compare medians of repeats.
@@ -292,6 +292,10 @@
   `PAGE_SECONDS`, `scrollBy`; speed in localStorage `jurapdf.scrollSpeed`): a rAF loop moves `.page-scroller` (a hand scroll, a wheel or
   a key holds it 450 ms, then it carries on from there); one page at a time it turns pages. `ScrollBar.tsx` in float-bars; Ctrl+Shift+H,
   right-click list, Find a tool; while on, ↑/↓ change speed and Esc stops (App's shortcuts). Ctrl+G focuses the page number box.
+- Saving on an iPad (v0.73, `src/app/shareOut.ts`, `ShareReadyDialog.tsx`): `writeFile` hands the file to `navigator.share` on an iPad or
+  iPhone (`isIPadOrIPhone`; an iPad says it's a Mac, with touch), so OneDrive and Save to Files are offered. A share needs a recent tap: when making the
+  file took too long (NotAllowedError) `useShareReady` shows "Ready to save" (outside `dialog`, as another window may be open). Can't share → download.
+  Opening goes through the iPad's own file list; OneDrive missing there is an iPad setting (steps are in Help).
 - Back and Forward (v0.61): `trail` in the store (`src/model/pageTrail.ts` pure: `noteJump` remembers jumps of more than a page made
   through `goToPage`; `stepBack`/`stepForward`), `goBack`/`goForward`; Alt+←/→ and mouse buttons 3/4 in App's shortcuts;
   `BackChip` in PageView shows for 8 s after a jump.

@@ -5,7 +5,7 @@ request that undoes everything after that point. Your PDFs are ordinary files an
 
 The point in the history for each version is the commit shown (see https://github.com/gm7dha/JuraPDF/commits/main).
 
-## v0.73 — Opens sooner, and the page in the window always comes first
+## v0.73.1 — Opens sooner, and the page in the window always comes first
 
 - **The first PDF you open shows sooner** (about a sixth sooner in our test with a 500-page PDF). The part of
   JuraPDF that reads PDFs now gets ready while the start screen is sitting there, instead of when you open one.
@@ -15,6 +15,15 @@ The point in the history for each version is the commit shown (see https://githu
 - **Stepping through with the arrow keys** (with the pages one under another) now draws the next few pages ahead,
   as one page at a time already did, so they're ready when you get there.
 - Checked: while a PDF just sits open, JuraPDF does no work at all, so it doesn't run your battery down.
+
+## v0.73 — Save to OneDrive on an iPad
+
+- **On an iPad or iPhone, Save now asks where to put the PDF**: OneDrive, Save to Files, or any other app that takes
+  PDFs. Before, it could only go to the Downloads folder. Everything else that saves a file (some pages as a new
+  PDF, pictures, a locked copy and so on) does the same. If a file takes a while to make, a small "Ready to save"
+  window asks for one more tap first, as the iPad insists on it.
+- **Help has a new part for iPads**: how to open PDFs from OneDrive, and what to do when OneDrive is missing from
+  the list or its folders won't open (those are settings on the iPad, which JuraPDF can't change).
 
 ## v0.72 — Pages that scroll by themselves
 
