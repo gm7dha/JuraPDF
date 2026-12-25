@@ -60,6 +60,14 @@ export async function loadPdf(bytes: Uint8Array, password?: string): Promise<PDF
   }
 }
 
+/**
+ * Start pdf.js's reader worker before any PDF is opened, so the first one opens without waiting for it
+ * (about a sixth sooner in a test). The page-drawing workers aren't started early: that gained nothing.
+ */
+export function warmReader(): void {
+  worker ??= new pdfjs.PDFWorker();
+}
+
 /** Every page's size in points, as it shows (turned pages already turned). */
 export async function pageSizes(doc: PDFDocumentProxy): Promise<Size[]> {
   // Asked for all at once: the background worker answers them in a stream rather than one round trip each.

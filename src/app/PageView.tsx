@@ -124,6 +124,23 @@ export function PageView() {
     return () => clearTimeout(timer);
   }, [onePage, pdf, shownPage, zoomMode, view, allSizes]);
 
+  // Pages one under another: the same, for flicking through quickly with the keys (or jumping a page at a
+  // time), so the pages coming are drawn before they reach the window.
+  const lastAt = useRef({ page: 0, way: 1 as 1 | -1 });
+  useEffect(() => {
+    if (onePage || !pdf || view[0] <= 0) return;
+    const doc = pdf.doc;
+    const last = lastAt.current;
+    if (current === last.page) return;
+    last.way = current < last.page ? -1 : 1;
+    last.page = current;
+    const way = last.way;
+    const timer = setTimeout(() => {
+      for (const n of pagesAhead(current, way, allSizes.length)) void drawAhead(doc, n, zoom * CSS_PER_PT);
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [onePage, pdf, current, zoom, view, allSizes]);
+
   // Where the window was scrolled to, kept as it scrolls (the browser may clamp it before we can read it after a zoom).
   const scrollPos = useRef({ top: 0, left: 0 });
   // Where the zoom should stay put: a height in the window (the pointer for Ctrl + scroll, otherwise the top).

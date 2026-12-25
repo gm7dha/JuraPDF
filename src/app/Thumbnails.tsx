@@ -19,10 +19,10 @@ import { useStore } from "../model/store";
 import { pagesInView, type Size } from "../model/zoom";
 import { drawStill, isCancelled, type PDFDocumentProxy } from "../pdf/pdfjs";
 import { drawQueue, keepSmall } from "./pageCanvases";
-import { distanceFromWindow } from "../model/drawQueue";
+import { distanceFromWindow, LATER } from "../model/drawQueue";
 
 /** Thumbnails wait behind every page near the main window. */
-const THUMBS_AFTER = 1e6;
+const THUMBS_AFTER = LATER;
 import { thumbMenu } from "./pageMenus";
 import { bringInAt, movePagesTo } from "./pageActions";
 import { detectPlatform } from "./platform";

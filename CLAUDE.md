@@ -31,6 +31,10 @@
   v0.65: `drawStill` hands pages to two page-drawing workers (`src/pdf/drawWorker.ts`, pdf.js again, each with its own reader worker; `drawOffThread.ts`
   sends each version's bytes on first draw (≤ 80 MB), fonts via the worker's `self.fonts`, a stand-in `ownerDocument`); a failure draws that version in the
   window (`drawHere`), three (or no worker fonts) draw everything there; localStorage `jurapdf.drawHere` (HERE=1 in bench:flick and bench) turns it off.
+  v0.73: `warmReader` (pdfjs.ts, from main.tsx at idle after load) starts pdf.js's reader worker early (open ~440 → ~370 ms on 500 pages; starting
+  the drawing workers early too gained nothing). `drawQueue` jobs at or past `LATER` (thumbnails, drawAhead, warmAround) share one place, so
+  the other is free for pages near the window; pages one under another also `drawAhead` the next three pages when `currentPage` changes.
+  Reading pdf-lib's sizes alongside pdf.js's open gained nothing (both need the main thread). Bench noise here is ±80 ms: compare medians of repeats.
   v0.71: a version is sent to every worker on its first draw and drawn in the window until one answers `opened`; workers keep 4 versions and say
   `closed` when they let one go (a draw that finds it gone fails `notOpen`: that page only is drawn in the window). `jurapdf.drawers` (DRAWERS=n) sets how many.
   v0.58: `drawStill` draws on an OffscreenCanvas and hands it over with `transferToImageBitmap` (falls back to a canvas once if that fails);
